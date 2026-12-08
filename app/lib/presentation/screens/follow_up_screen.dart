@@ -6,6 +6,7 @@ import '../../core/constants/triage_enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../domain/entities/triage_models.dart';
+import '../../domain/triage/follow_up_flow.dart';
 import '../../domain/triage/red_flag_engine.dart';
 import '../../l10n/app_strings.dart';
 import '../state/language_provider.dart';
@@ -56,13 +57,16 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
         );
   }
 
-  void _nextStep() {
+  Future<void> _nextStep(bool isBangla) async {
     _syncState();
     if (_currentStep < 2) {
       setState(() => _currentStep++);
     } else {
-      // Final step: evaluate and navigate to result
-      ref.read(triageProvider.notifier).evaluateTriage();
+      // Final step: evaluate with FTS5 WHO guidelines and auto-save to Drift.
+      await ref
+          .read(triageProvider.notifier)
+          .evaluateAndSaveTriage(isBangla: isBangla);
+      if (!mounted) return;
       Navigator.of(context).pushNamed(AppRoutes.triageResult);
     }
   }
@@ -83,9 +87,7 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
     final isBangla = activeLanguage == AppLanguage.bn;
 
     // Filter red-flag rules applicable to current patient category
-    final applicableRules = RedFlagEngine.rules.where((rule) {
-      return rule.applicableForWhom == null || rule.applicableForWhom == forWhom;
-    }).toList();
+    final applicableRules = FollowUpFlow.applicableRedFlags(forWhom);
 
     return PopScope(
       canPop: _currentStep == 0,
@@ -167,7 +169,7 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
                     Expanded(
                       flex: 2,
                       child: ElevatedButton(
-                        onPressed: _nextStep,
+                        onPressed: () => _nextStep(isBangla),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [

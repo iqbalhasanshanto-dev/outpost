@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/app_routes.dart';
 import '../../core/constants/triage_enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -8,18 +9,22 @@ import '../state/language_provider.dart';
 
 /// Reusable application bar matching the Outpost Figma design specifications.
 ///
-/// Features the brand wordmark "outpost", an optional back button, and an
-/// interactive "বাংলা / EN" language toggle button connected to Riverpod.
+/// Features the brand wordmark "outpost", an optional back button, a quick
+/// Case History shortcut button, and an interactive "বাংলা / EN" language toggle.
 class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
   /// Creates an [OutpostAppBar].
   const OutpostAppBar({
     super.key,
     this.showBackButton = true,
+    this.showHistoryButton = true,
     this.title,
   });
 
   /// Whether to display a navigation back arrow.
   final bool showBackButton;
+
+  /// Whether to display the Case History shortcut icon.
+  final bool showHistoryButton;
 
   /// Optional custom title text overriding the default brand wordmark.
   final String? title;
@@ -30,6 +35,7 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentLanguage = ref.watch(languageProvider);
+    final strings = ref.watch(stringsProvider);
 
     return SafeArea(
       bottom: false,
@@ -56,6 +62,19 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     ),
               ),
             ),
+            if (showHistoryButton) ...[
+              IconButton(
+                tooltip: strings.navHistory,
+                icon: const Icon(
+                  Icons.history_rounded,
+                  color: AppColors.primaryTeal,
+                ),
+                onPressed: () {
+                  Navigator.of(context).pushNamed(AppRoutes.caseHistory);
+                },
+              ),
+              const SizedBox(width: AppSpacing.xs),
+            ],
             // Language switch toggle button (বাংলা / EN)
             InkWell(
               borderRadius: AppSpacing.badgeBorderRadius,
@@ -72,9 +91,7 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   borderRadius: AppSpacing.badgeBorderRadius,
                 ),
                 child: Text(
-                  currentLanguage == AppLanguage.bn
-                      ? 'English'
-                      : 'বাংলা',
+                  currentLanguage == AppLanguage.bn ? 'English' : 'বাংলা',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: AppColors.primaryTeal,
                         fontWeight: FontWeight.w600,

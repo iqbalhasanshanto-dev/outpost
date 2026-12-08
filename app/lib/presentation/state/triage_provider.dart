@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/triage_enums.dart';
 import '../../domain/entities/triage_models.dart';
 import '../../domain/triage/triage_engine.dart';
+import 'database_provider.dart';
 
 /// State representation for the active patient intake and triage evaluation.
 class TriageState {
@@ -104,7 +105,7 @@ class TriageNotifier extends Notifier<TriageState> {
     state = state.copyWith(followUpAnswers: answers);
   }
 
-  /// Evaluates current state using [TriageEngine] and updates [state.result].
+  /// Evaluates current state synchronously using [TriageEngine] and updates [state.result].
   TriageResult evaluateTriage() {
     final evaluated = _triageEngine.evaluate(
       forWhom: state.forWhom,
@@ -112,6 +113,36 @@ class TriageNotifier extends Notifier<TriageState> {
       answers: state.followUpAnswers,
     );
     state = state.copyWith(result: () => evaluated);
+    return evaluated;
+  }
+
+  /// Evaluates current state with offline FTS5 WHO guideline retrieval and
+  /// auto-saves the completed case to Drift with `syncStatus = pending`.
+  Future<TriageResult> evaluateAndSaveTriage({required bool isBangla}) async {
+    final guidelineRepo = ref.read(guidelineRepositoryProvider);
+    final caseRepo = ref.read(caseRepositoryProvider);
+
+    // Ensure bundled WHO guidelines are seeded before FTS5 retrieval.
+    await guidelineRepo.seedIfEmpty();
+
+    final evaluated = await _triageEngine.evaluateWithGuidelines(
+      forWhom: state.forWhom,
+      symptoms: state.selectedSymptoms,
+      answers: state.followUpAnswers,
+      guidelineRepository: guidelineRepo,
+    );
+    state = state.copyWith(result: () => evaluated);
+
+    // Auto-save locally so offline cases and review-flagged cases are never lost.
+    await caseRepo.saveCase(
+      forWhom: state.forWhom,
+      symptoms: state.selectedSymptoms.toList(),
+      answers: state.followUpAnswers,
+      redFlags: state.followUpAnswers.dangerSigns.toList(),
+      triageResult: evaluated,
+      isBangla: isBangla,
+    );
+
     return evaluated;
   }
 

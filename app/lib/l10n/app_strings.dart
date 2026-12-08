@@ -94,6 +94,17 @@ class AppStrings {
     required this.statusClosed,
     required this.callFacility,
     required this.offlineBadge,
+    required this.historyTitle,
+    required this.historySubtitle,
+    required this.syncNowLabel,
+    required this.syncPhase3Notice,
+    required this.syncStatusPending,
+    required this.syncStatusSynced,
+    required this.syncStatusFailed,
+    required this.needsReviewBadge,
+    required this.noCasesTitle,
+    required this.noCasesSubtitle,
+    required this.historyErrorMessage,
   });
 
   final String appName;
@@ -184,6 +195,24 @@ class AppStrings {
   final String statusClosed;
   final String callFacility;
   final String offlineBadge;
+  final String historyTitle;
+  final String historySubtitle;
+  final String syncNowLabel;
+  final String syncPhase3Notice;
+  final String syncStatusPending;
+  final String syncStatusSynced;
+  final String syncStatusFailed;
+  final String needsReviewBadge;
+  final String noCasesTitle;
+  final String noCasesSubtitle;
+  final String historyErrorMessage;
+
+  /// Returns localized count of cases awaiting sync.
+  String pendingCasesLabel(int count) {
+    return this == bangla
+        ? '$countটি কেস সিঙ্কের অপেক্ষায়'
+        : '$count case(s) waiting to sync';
+  }
 
   /// Returns localized progress text (e.g. "Question 1 of 3").
   String questionProgress(int current, int total) {
@@ -285,6 +314,17 @@ class AppStrings {
     statusClosed: 'আপাতত বন্ধ',
     callFacility: 'কল',
     offlineBadge: 'অফলাইন • ইন্টারনেট প্রয়োজন নেই',
+    historyTitle: 'রোগীর ইতিহাস',
+    historySubtitle: 'অফলাইনে সংরক্ষিত মূল্যায়ন ও সিঙ্ক অবস্থা',
+    syncNowLabel: 'এখনই সিঙ্ক করুন',
+    syncPhase3Notice: 'অনলাইন সিঙ্ক সুবিধা ফেজ ৩-এ চালু হবে',
+    syncStatusPending: 'সিঙ্ক বাকি',
+    syncStatusSynced: 'সিঙ্ক সম্পন্ন',
+    syncStatusFailed: 'সিঙ্ক ব্যর্থ',
+    needsReviewBadge: 'চিকিৎসকের পর্যালোচনা প্রয়োজন',
+    noCasesTitle: 'এখনো কোনো মূল্যায়ন সংরক্ষিত নেই',
+    noCasesSubtitle: 'সম্পন্ন হওয়া প্রতিটি ট্রায়াজ অফলাইনে এখানে সংরক্ষিত হবে।',
+    historyErrorMessage: 'ইতিহাস লোড করা যায়নি। পুনরায় চেষ্টা করুন।',
   );
 
   /// English (en) translation map.
@@ -379,6 +419,17 @@ class AppStrings {
     statusClosed: 'Closed',
     callFacility: 'Call',
     offlineBadge: 'Offline • No signal needed',
+    historyTitle: 'Case history',
+    historySubtitle: 'Saved offline assessments and sync status',
+    syncNowLabel: 'Sync Now',
+    syncPhase3Notice: 'Online sync will be enabled in Phase 3',
+    syncStatusPending: 'Pending',
+    syncStatusSynced: 'Synced',
+    syncStatusFailed: 'Failed',
+    needsReviewBadge: 'Needs review',
+    noCasesTitle: 'No saved assessments yet',
+    noCasesSubtitle: 'Completed triage checks will appear here offline.',
+    historyErrorMessage: 'Could not load case history. Please try again.',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

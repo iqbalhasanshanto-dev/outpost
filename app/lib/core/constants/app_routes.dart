@@ -17,4 +17,7 @@ abstract final class AppRoutes {
 
   /// Offline cached map and nearest health facilities list screen.
   static const String nearestFacility = '/facility';
+
+  /// Offline saved triage case history and sync status screen.
+  static const String caseHistory = '/history';
 }

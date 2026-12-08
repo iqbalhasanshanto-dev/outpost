@@ -1,0 +1,198 @@
+[
+  {
+    "id": "imci_01",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "General Danger Signs (2 months - 5 years)",
+    "text": "Check all sick children for general danger signs: unable to drink or breastfeed, vomits everything, convulsions during this illness, or lethargic/unconscious. A child with any general danger sign needs urgent referral to hospital immediately.",
+    "tags": "child convulsions unconscious lethargic vomiting unable_to_drink danger_sign emergency"
+  },
+  {
+    "id": "imci_02",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Cough or Difficult Breathing — Pneumonia Assessment",
+    "text": "Count breaths in one full minute when the child is calm. Fast breathing (50 or more breaths/min in age 2-11 months; 40 or more in age 12 months-5 years) or chest indrawing indicates urgent respiratory illness requiring same-day clinical assessment.",
+    "tags": "child cough dyspnea breathing fast_breathing chest_indrawing pneumonia respiratory"
+  },
+  {
+    "id": "imci_03",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Cough or Cold — Supportive Home Care",
+    "text": "If a child has cough or cold without fast breathing or chest indrawing, soothe the throat with safe warm fluids, continue breastfeeding or regular feeding, and advise the caregiver to return immediately if breathing becomes fast or difficult.",
+    "tags": "child cough cold home_care fluids feeding respiratory"
+  },
+  {
+    "id": "imci_04",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Diarrhoea — Severe Dehydration Signs",
+    "text": "Assess a child with diarrhoea for lethargy, sunken eyes, inability to drink or drinking poorly, and skin pinch going back very slowly. Two or more of these signs indicate severe dehydration requiring urgent hospital fluid management.",
+    "tags": "child diarrhea dehydration sunken_eyes lethargic unable_to_drink emergency"
+  },
+  {
+    "id": "imci_05",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Diarrhoea — No Dehydration Home Care",
+    "text": "For a child with diarrhoea and no dehydration signs, give extra fluids (such as clean water, rice water, or oral rehydration solution), continue frequent breastfeeding and small nutritious meals, and watch for blood in stool or poor drinking.",
+    "tags": "child diarrhea vomiting dehydration home_care fluids breastfeeding"
+  },
+  {
+    "id": "imci_06",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Fever — Stiff Neck and Danger Signs",
+    "text": "In any child with fever, check for stiff neck, bulging fontanelle in infants, lethargy, or persistent vomiting. Fever with stiff neck or altered consciousness is a severe febrile emergency requiring immediate hospital referral.",
+    "tags": "child fever stiff_neck meningitis convulsions unconscious emergency"
+  },
+  {
+    "id": "imci_07",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Fever — Persistent Fever (3+ Days)",
+    "text": "A child with fever lasting 3 days or more, or fever in a malaria-endemic area, must be evaluated by a clinician today. Keep the child lightly clothed, offer frequent fluids, and monitor for any danger signs.",
+    "tags": "child fever prolonged three_plus_days clinician_today fluids"
+  },
+  {
+    "id": "imci_08",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Young Infant (0 - 2 months) — Severe Bacterial Infection",
+    "text": "Young infants under 2 months with poor feeding, convulsions, fast breathing (60 or more/min), severe chest indrawing, fever, or low body temperature require immediate hospital referral.",
+    "tags": "child infant newborn fever dyspnea convulsions poor_feeding emergency"
+  },
+  {
+    "id": "imci_09",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Skin Rash with Fever",
+    "text": "A child with generalized rash and fever, especially with red eyes, cough, or mouth sores, should be assessed by a clinician today. Keep the child hydrated and avoid scratching or unverified topical mixtures.",
+    "tags": "child rash fever cough clinician_today"
+  },
+  {
+    "id": "imci_10",
+    "source": "WHO IMCI Chart Booklet",
+    "section": "Caregiver Counseling — When to Return Immediately",
+    "text": "Advise every caregiver to return immediately to the nearest health facility if the child becomes unable to drink or breastfeed, develops fast or difficult breathing, becomes sicker, or develops blood in stool.",
+    "tags": "child counseling warning_signs home_care danger_sign"
+  },
+  {
+    "id": "mcpc_01",
+    "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
+    "section": "Section S-1: Vaginal Bleeding in Pregnancy",
+    "text": "Any vaginal bleeding during pregnancy—whether light spotting or heavy haemorrhage—is an obstetric warning sign. Heavy bleeding, dizziness, or severe abdominal pain requires immediate emergency hospital transfer.",
+    "tags": "pregnant pregnancy_bleeding bleeding abdominal_pain dizziness emergency"
+  },
+  {
+    "id": "mcpc_02",
+    "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
+    "section": "Section S-5: Severe Pre-eclampsia and Eclampsia",
+    "text": "Severe headache, blurred vision, epigastric or upper abdominal pain, or convulsions during pregnancy or after childbirth are danger signs of severe pre-eclampsia/eclampsia. Refer immediately for emergency obstetric care.",
+    "tags": "pregnant headache blurred_vision convulsions abdominal_pain preeclampsia emergency"
+  },
+  {
+    "id": "mcpc_03",
+    "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
+    "section": "Section S-7: Fever During Pregnancy or Postpartum",
+    "text": "High fever, chills, foul-smelling discharge, or burning urination in a pregnant or postpartum woman requires same-day evaluation by a skilled clinician to rule out severe maternal infection.",
+    "tags": "pregnant fever infection clinician_today"
+  },
+  {
+    "id": "mcpc_04",
+    "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
+    "section": "Section S-2: Reduced Fetal Movement or Leaking Fluid",
+    "text": "If a pregnant woman notices decreased fetal movements, watery fluid leaking before labour, or persistent painful contractions, she must be examined at a health facility today.",
+    "tags": "pregnant pregnancy fetal_movement abdominal_pain clinician_today"
+  },
+  {
+    "id": "mcpc_05",
+    "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
+    "section": "Antenatal Supportive Guidance",
+    "text": "For mild, brief discomfort in pregnancy without any danger signs, encourage rest on the left side, adequate clean water intake, and small balanced meals, and advise prompt clinic review if symptoms persist.",
+    "tags": "pregnant home_care rest fluids mild"
+  },
+  {
+    "id": "pen_01",
+    "source": "WHO Package of Essential NCD Interventions (PEN)",
+    "section": "Protocol 1: Acute Chest Pain and Suspected Cardiac Emergency",
+    "text": "Sudden, severe chest pain, pressure, or tightness—especially radiating to the arm, neck, jaw, or back, or accompanied by sweating, nausea, or shortness of breath—requires immediate emergency referral.",
+    "tags": "adult chest_pain dyspnea sweating dizziness emergency cardiac"
+  },
+  {
+    "id": "etat_01",
+    "source": "WHO Emergency Triage Assessment and Treatment (ETAT)",
+    "section": "Section 1: Airway and Severe Breathing Difficulty",
+    "text": "Any patient with severe shortness of breath, inability to speak in full sentences, bluish lips, noisy breathing, or exhaustion requires immediate emergency airway and oxygen assessment.",
+    "tags": "adult child pregnant dyspnea breathing respiratory emergency"
+  },
+  {
+    "id": "etat_02",
+    "source": "WHO Emergency Triage Assessment and Treatment (ETAT)",
+    "section": "Section 2: Uncontrolled Bleeding and Shock",
+    "text": "Active bleeding that does not stop with firm direct pressure, or bleeding accompanied by cold clammy skin, rapid pulse, or fainting, is a life-threatening emergency. Apply firm clean pressure and transfer immediately.",
+    "tags": "adult child pregnant bleeding uncontrolled_bleeding dizziness shock emergency"
+  },
+  {
+    "id": "etat_03",
+    "source": "WHO Emergency Triage Assessment and Treatment (ETAT)",
+    "section": "Section 3: Trauma and Severe Injury",
+    "text": "Head injury with loss of consciousness, severe vomiting, unequal pupils, deep wounds, or suspected bone fracture requires urgent stabilization and immediate hospital transport.",
+    "tags": "adult child injury trauma unconscious vomiting bleeding emergency"
+  },
+  {
+    "id": "pcg_01",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 4: Fever with Meningeal or Neurological Signs",
+    "text": "High fever accompanied by stiff neck, severe light sensitivity, acute confusion, or seizures indicates possible central nervous system infection and requires immediate emergency hospital care.",
+    "tags": "adult fever headache stiff_neck confusion convulsions meningitis emergency"
+  },
+  {
+    "id": "pcg_02",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 5: Acute Abdominal Pain",
+    "text": "Severe or worsening abdominal pain, rigid abdomen, persistent vomiting, or inability to pass stool or gas requires same-day surgical or clinical assessment. Avoid heavy meals until evaluated.",
+    "tags": "adult abdominal_pain stomach vomiting clinician_today"
+  },
+  {
+    "id": "pcg_03",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 6: Adult Diarrhoea and Vomiting",
+    "text": "Adults with frequent watery diarrhoea or vomiting should drink clean fluids and oral rehydration solution frequently. Seek care today if unable to keep fluids down, dizzy on standing, or stool contains blood.",
+    "tags": "adult diarrhea vomiting dehydration dizziness clinician_today home_care"
+  },
+  {
+    "id": "pcg_04",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 7: Persistent Cough and Respiratory Symptoms",
+    "text": "A cough lasting more than 3 days, or accompanied by fever, chest discomfort, or shortness of breath, requires same-day clinical evaluation. Rest, stay hydrated, and cover coughs to protect household members.",
+    "tags": "adult cough dyspnea fever prolonged clinician_today"
+  },
+  {
+    "id": "pcg_05",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 8: Dizziness and Fainting (Syncope)",
+    "text": "Sudden dizziness, fainting, or loss of consciousness—especially with chest pain, palpitations, or dehydration—requires urgent clinical assessment. Help the person lie flat with legs slightly elevated if safe.",
+    "tags": "adult dizziness fainting unconscious chest_pain clinician_today emergency"
+  },
+  {
+    "id": "pcg_06",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 9: Skin Rash and Allergic Reactions",
+    "text": "A sudden widespread rash with swelling of the face or lips, or difficulty breathing, is an acute emergency. Mild localized rashes without fever or breathing difficulty can be monitored with clean skin hygiene.",
+    "tags": "adult rash dyspnea swelling home_care emergency"
+  },
+  {
+    "id": "pcg_07",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 10: Mild Headache and Supportive Rest",
+    "text": "Mild headache without fever, stiff neck, vision changes, or head injury can be managed with quiet rest, adequate hydration, and reduced screen or bright-light exposure. Seek care if it worsens or persists beyond 2 days.",
+    "tags": "adult headache mild home_care rest fluids"
+  },
+  {
+    "id": "pcg_08",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Chapter 11: Minor Injury and Wound Hygiene",
+    "text": "Clean minor superficial scrapes gently with clean running water and cover with a clean dry cloth or bandage. Seek same-day clinical care for deep cuts, animal bites, burns, or signs of spreading redness.",
+    "tags": "adult child injury wound home_care clinician_today"
+  },
+  {
+    "id": "pcg_09",
+    "source": "WHO Primary Care Clinical Guidelines",
+    "section": "Section 1.4: Uncertainty and Safe Escalation",
+    "text": "Whenever symptom history is incomplete, unclear, or the patient or caregiver is uncertain about danger signs, escalate urgency to same-day clinician review and flag the case for follow-up.",
+    "tags": "uncertain unclear other needs_review safety clinician_today"
+  }
+]

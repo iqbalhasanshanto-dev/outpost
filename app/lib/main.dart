@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'presentation/screens/case_history_screen.dart';
 import 'presentation/screens/follow_up_screen.dart';
 import 'presentation/screens/nearest_facility_screen.dart';
 import 'presentation/screens/splash_screen.dart';
@@ -60,6 +61,7 @@ class OutpostApp extends ConsumerWidget {
         AppRoutes.followUp: (context) => const FollowUpScreen(),
         AppRoutes.triageResult: (context) => const TriageResultScreen(),
         AppRoutes.nearestFacility: (context) => const NearestFacilityScreen(),
+        AppRoutes.caseHistory: (context) => const CaseHistoryScreen(),
       },
     );
   }

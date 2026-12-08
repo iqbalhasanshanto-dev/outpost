@@ -37,7 +37,9 @@ class CaseRepository {
     bool isBangla = true,
   }) async {
     // Validate inputs at the repository boundary.
-    if (symptoms.isEmpty && redFlags.isEmpty) {
+    if (symptoms.isEmpty &&
+        redFlags.isEmpty &&
+        !triageResult.needsClinicianReview) {
       return const Result<Case, Failure>.failure(
         ValidationFailure(
           message: 'At least one symptom or red flag is required to save a case.',
