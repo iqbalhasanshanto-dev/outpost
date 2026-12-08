@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/app_routes.dart';
 import '../../core/constants/triage_enums.dart';
@@ -123,14 +124,23 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.emergencyRed,
                   ),
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.of(context).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(strings.emergencyDialerLaunchedNotice),
-                        backgroundColor: AppColors.emergencyRed,
-                      ),
-                    );
+                    final uri = Uri(scheme: 'tel', path: '999');
+                    var launched = false;
+                    try {
+                      launched = await launchUrl(uri);
+                    } on Object {
+                      launched = false;
+                    }
+                    if (!launched && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(strings.emergencyDialerLaunchedNotice),
+                          backgroundColor: AppColors.emergencyRed,
+                        ),
+                      );
+                    }
                   },
                   child: Text(
                     strings.emergencyCallConfirm,

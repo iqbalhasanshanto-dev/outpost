@@ -52,12 +52,19 @@ class SplashScreen extends ConsumerWidget {
                 style: Theme.of(context).textTheme.displayLarge,
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(
-                strings.appOneLineTagline,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+              SizedBox(
+                height: 68,
+                child: Center(
+                  child: Text(
+                    strings.appOneLineTagline,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                  ),
+                ),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(

@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/app_routes.dart';
 import '../../core/theme/app_colors.dart';
@@ -36,6 +37,7 @@ class NearestFacilityScreen extends ConsumerStatefulWidget {
 class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
   double _originLat = FacilityRepository.defaultCenterLat;
   double _originLon = FacilityRepository.defaultCenterLon;
+  bool _usingLiveGps = false;
   List<NearbyFacility> _facilities = const <NearbyFacility>[];
   bool _loading = true;
   _FacilityFilter _filter = _FacilityFilter.all;
@@ -65,6 +67,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
           );
           _originLat = pos.latitude;
           _originLon = pos.longitude;
+          _usingLiveGps = true;
         }
       }
     } on Object catch (error) {
@@ -134,6 +137,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
               _FacilityMapHeader(
                 originLat: _originLat,
                 originLon: _originLon,
+                usingLiveGps: _usingLiveGps,
                 facilities: visibleFacilities,
                 strings: strings,
                 isBangla: isBangla,
@@ -219,6 +223,7 @@ class _FacilityMapHeader extends StatelessWidget {
   const _FacilityMapHeader({
     required this.originLat,
     required this.originLon,
+    required this.usingLiveGps,
     required this.facilities,
     required this.strings,
     required this.isBangla,
@@ -226,6 +231,7 @@ class _FacilityMapHeader extends StatelessWidget {
 
   final double originLat;
   final double originLon;
+  final bool usingLiveGps;
   final List<NearbyFacility> facilities;
   final AppStrings strings;
   final bool isBangla;
@@ -323,7 +329,9 @@ class _FacilityMapHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Text(
-                      strings.offlineMapPreview,
+                      usingLiveGps
+                          ? strings.liveGpsMapLabel
+                          : strings.offlineMapPreview,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.bold,
@@ -464,15 +472,24 @@ class _FacilityCard extends StatelessWidget {
             ),
             icon: const Icon(Icons.phone_rounded, size: 20),
             tooltip: strings.callFacility,
-            onPressed: () {
+            onPressed: () async {
               final displayName = isBangla ? item.nameBn : item.nameEn;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    strings.callingFacilityNotice(displayName, item.phone),
+              final uri = Uri(scheme: 'tel', path: item.phone);
+              var launched = false;
+              try {
+                launched = await launchUrl(uri);
+              } on Object {
+                launched = false;
+              }
+              if (!launched && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      strings.callingFacilityNotice(displayName, item.phone),
+                    ),
                   ),
-                ),
-              );
+                );
+              }
             },
           ),
         ],

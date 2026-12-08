@@ -93,7 +93,7 @@ class FacilityRepository {
             readsFrom: {_db.facilities},
           )
           .getSingle();
-      if (countRow.read<int>('total') > 0) {
+      if (countRow.read<int>('total') >= 10) {
         return const Result<int, Failure>.success(0);
       }
 

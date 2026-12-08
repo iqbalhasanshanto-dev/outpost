@@ -78,5 +78,65 @@
     "lon": 88.5877,
     "phone": "0721772150",
     "address": "Laxmipur, Rajshahi"
+  },
+  {
+    "id": "dmch_dhaka",
+    "nameBn": "ঢাকা মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Dhaka Medical College Hospital",
+    "type": "hospital",
+    "lat": 23.7258,
+    "lon": 90.3976,
+    "phone": "0255165088",
+    "address": "Secretariat Road, Dhaka"
+  },
+  {
+    "id": "shishu_dhaka",
+    "nameBn": "বাংলাদেশ শিশু হাসপাতাল ও ইনস্টিটিউট",
+    "nameEn": "Bangladesh Shishu Hospital & Institute",
+    "type": "hospital",
+    "lat": 23.7731,
+    "lon": 90.3679,
+    "phone": "0248110117",
+    "address": "Sher-e-Bangla Nagar, Dhaka"
+  },
+  {
+    "id": "kurmitola_dhaka",
+    "nameBn": "কুর্মিটোলা জেনারেল হাসপাতাল",
+    "nameEn": "Kurmitola General Hospital",
+    "type": "hospital",
+    "lat": 23.8169,
+    "lon": 90.4094,
+    "phone": "0255062201",
+    "address": "Cantonment, Dhaka"
+  },
+  {
+    "id": "mugda_dhaka",
+    "nameBn": "মুগদা মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Mugda Medical College Hospital",
+    "type": "hospital",
+    "lat": 23.7317,
+    "lon": 90.4282,
+    "phone": "027275313",
+    "address": "Mugda, Dhaka"
+  },
+  {
+    "id": "dhanmondi_clinic_dhaka",
+    "nameBn": "ধানমন্ডি নগর স্বাস্থ্য কেন্দ্র",
+    "nameEn": "Dhanmondi Urban Primary Health Center",
+    "type": "clinic",
+    "lat": 23.7461,
+    "lon": 90.3742,
+    "phone": "01711000201",
+    "address": "Dhanmondi, Dhaka"
+  },
+  {
+    "id": "lazz_pharma_dhaka",
+    "nameBn": "লাজ ফার্মা কলাবাগান",
+    "nameEn": "Lazz Pharma Kalabagan",
+    "type": "pharmacy",
+    "lat": 23.7484,
+    "lon": 90.3821,
+    "phone": "01711000202",
+    "address": "Kalabagan, Dhaka"
   }
 ]

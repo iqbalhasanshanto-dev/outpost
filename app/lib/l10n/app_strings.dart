@@ -139,6 +139,8 @@ class AppStrings {
     required this.urlSavedNotice,
     required this.syncSectionTitle,
     required this.emergencyDialerLaunchedNotice,
+    required this.voiceNoMatchNotice,
+    required this.liveGpsMapLabel,
   });
 
   final String appName;
@@ -274,6 +276,8 @@ class AppStrings {
   final String urlSavedNotice;
   final String syncSectionTitle;
   final String emergencyDialerLaunchedNotice;
+  final String voiceNoMatchNotice;
+  final String liveGpsMapLabel;
 
   /// Returns localized snackbar text when tapping Call on a facility.
   String callingFacilityNotice(String name, String phone) {
@@ -467,6 +471,9 @@ class AppStrings {
     urlSavedNotice: 'API ঠিকানা সংরক্ষণ করা হয়েছে',
     syncSectionTitle: 'সিঙ্ক অবস্থা',
     emergencyDialerLaunchedNotice: 'ডায়ালারে ৯৯৯ প্রস্তুত করা হয়েছে',
+    voiceNoMatchNotice:
+        'বলা কথা থেকে নির্দিষ্ট কার্ড পাওয়া যায়নি — নিচ থেকে একটি লক্ষণ বেছে নিন',
+    liveGpsMapLabel: 'লাইভ জিপিএস অবস্থান • নিকটস্থ কেন্দ্র',
   );
 
   /// English (en) translation map.
@@ -608,6 +615,9 @@ class AppStrings {
     urlSavedNotice: 'Backend API URL updated',
     syncSectionTitle: 'Sync Status',
     emergencyDialerLaunchedNotice: 'Dialer opened with 999 ready',
+    voiceNoMatchNotice:
+        'Could not match a specific card — please tap a symptom below',
+    liveGpsMapLabel: 'Live GPS location • Nearest clinics',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

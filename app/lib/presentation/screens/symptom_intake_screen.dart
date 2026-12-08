@@ -111,6 +111,14 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
                 ),
               );
             }
+          } else if (result.finalResult && words.trim().isNotEmpty) {
+            final strings = ref.read(stringsProvider);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(strings.voiceNoMatchNotice),
+                backgroundColor: AppColors.clinicianTodayAmber,
+              ),
+            );
           }
         },
       );
@@ -184,6 +192,16 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
         id: 'pregnancy',
         label: strings.symptomPregnancy,
         icon: Icons.pregnant_woman_rounded,
+      ),
+      (
+        id: 'injury',
+        label: strings.symptomInjury,
+        icon: Icons.healing_rounded,
+      ),
+      (
+        id: 'other',
+        label: strings.symptomOther,
+        icon: Icons.more_horiz_rounded,
       ),
     ];
 
