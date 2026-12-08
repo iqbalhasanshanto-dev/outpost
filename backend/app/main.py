@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db.database import init_db
-from app.routers import cases, sync
+from app.routers import cases, explain, sync, transcribe
 
 
 @asynccontextmanager
@@ -48,6 +48,8 @@ def create_app() -> FastAPI:
 
     application.include_router(sync.router)
     application.include_router(cases.router)
+    application.include_router(explain.router)
+    application.include_router(transcribe.router)
     return application
 
 
