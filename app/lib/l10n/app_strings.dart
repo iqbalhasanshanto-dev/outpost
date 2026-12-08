@@ -138,6 +138,7 @@ class AppStrings {
     required this.saveUrlButton,
     required this.urlSavedNotice,
     required this.syncSectionTitle,
+    required this.emergencyDialerLaunchedNotice,
   });
 
   final String appName;
@@ -272,6 +273,7 @@ class AppStrings {
   final String saveUrlButton;
   final String urlSavedNotice;
   final String syncSectionTitle;
+  final String emergencyDialerLaunchedNotice;
 
   /// Returns localized snackbar text when tapping Call on a facility.
   String callingFacilityNotice(String name, String phone) {
@@ -464,6 +466,7 @@ class AppStrings {
     saveUrlButton: 'সংরক্ষণ করুন',
     urlSavedNotice: 'API ঠিকানা সংরক্ষণ করা হয়েছে',
     syncSectionTitle: 'সিঙ্ক অবস্থা',
+    emergencyDialerLaunchedNotice: 'ডায়ালারে ৯৯৯ প্রস্তুত করা হয়েছে',
   );
 
   /// English (en) translation map.
@@ -604,6 +607,7 @@ class AppStrings {
     saveUrlButton: 'Save URL',
     urlSavedNotice: 'Backend API URL updated',
     syncSectionTitle: 'Sync Status',
+    emergencyDialerLaunchedNotice: 'Dialer opened with 999 ready',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

@@ -126,9 +126,8 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
                   onPressed: () {
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content:
-                            Text('Simulated opening tel:999 in device dialer'),
+                      SnackBar(
+                        content: Text(strings.emergencyDialerLaunchedNotice),
                         backgroundColor: AppColors.emergencyRed,
                       ),
                     );
