@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+:root {
+  --outpost-primary-teal: #006b60;
+  --outpost-primary-light: #eaf5f2;
+  --outpost-text-primary: #173c38;
+  --outpost-text-secondary: #536c68;
+  --outpost-emergency-red: #b3261e;
+  --outpost-emergency-red-light: #fce9e7;
+  --outpost-clinician-amber: #825500;
+  --outpost-clinician-amber-light: #fff0d2;
+  --outpost-home-green: #226c39;
+  --outpost-home-green-light: #e7f4e9;
+  --outpost-surface-card: #f2f8f6;
+  --outpost-outline-border: #d6e5e1;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--outpost-text-primary);
+  font-family: "Inter", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+}
