@@ -9,16 +9,19 @@ import '../../data/db/app_database.dart';
 import '../../l10n/app_strings.dart';
 import '../state/database_provider.dart';
 import '../state/language_provider.dart';
+import '../state/sync_provider.dart';
 import '../state/triage_provider.dart';
 import '../widgets/offline_status_banner.dart';
 import '../widgets/outpost_app_bar.dart';
+import '../widgets/sync_button.dart';
 
 /// Screen displaying locally saved offline triage cases and sync status.
 ///
-/// Implements Figma frame `11 · Case history`:
-/// - Displays pending sync count and a Phase 3 `Sync Now` placeholder button.
+/// Implements Figma frame `11 · Case history` and sync feedback (`14`):
+/// - Displays live pending sync count, "Saved locally, will sync" status, and
+///   an interactive [SyncButton].
 /// - Lists saved Drift [Case] entries with urgency badge, timestamp, patient
-///   category, rationale, WHO citation, and sync status badge.
+///   category, rationale, WHO citation, clinician review notes, and sync status.
 class CaseHistoryScreen extends ConsumerWidget {
   /// Creates the [CaseHistoryScreen].
   const CaseHistoryScreen({super.key});
@@ -27,6 +30,7 @@ class CaseHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
     final casesAsync = ref.watch(caseHistoryProvider);
+    final syncState = ref.watch(syncProvider);
 
     return Scaffold(
       appBar: OutpostAppBar(
@@ -52,7 +56,7 @@ class CaseHistoryScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // Sync summary banner + Phase 3 Sync Now placeholder
+              // Sync summary banner + live Sync Now button
               casesAsync.when(
                 data: (cases) {
                   final pendingCount = cases
@@ -64,15 +68,18 @@ class CaseHistoryScreen extends ConsumerWidget {
                       .length;
                   return _SyncSummaryCard(
                     pendingCount: pendingCount,
+                    syncState: syncState,
                     strings: strings,
                   );
                 },
                 loading: () => _SyncSummaryCard(
                   pendingCount: 0,
+                  syncState: syncState,
                   strings: strings,
                 ),
                 error: (_, _) => _SyncSummaryCard(
                   pendingCount: 0,
+                  syncState: syncState,
                   strings: strings,
                 ),
               ),
@@ -133,18 +140,23 @@ class CaseHistoryScreen extends ConsumerWidget {
   }
 }
 
-/// Top summary card showing pending sync count and a wired placeholder Sync Now button.
+/// Top summary card showing pending sync count, offline queue message, and [SyncButton].
 class _SyncSummaryCard extends StatelessWidget {
   const _SyncSummaryCard({
     required this.pendingCount,
+    required this.syncState,
     required this.strings,
   });
 
   final int pendingCount;
+  final SyncUiState syncState;
   final AppStrings strings;
 
   @override
   Widget build(BuildContext context) {
+    final showSavedWillSync =
+        pendingCount > 0 && (!syncState.isOnline || syncState.lastSyncFailed);
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
@@ -154,49 +166,40 @@ class _SyncSummaryCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.cloud_upload_outlined,
+          Icon(
+            syncState.isOnline
+                ? Icons.cloud_upload_outlined
+                : Icons.cloud_off_rounded,
             color: AppColors.primaryTeal,
             size: 24,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: Text(
-              strings.pendingCasesLabel(pendingCount),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  strings.pendingCasesLabel(pendingCount),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+                if (showSavedWillSync) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    strings.savedWillSyncMessage,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.clinicianTodayAmber,
+                          fontWeight: FontWeight.w500,
+                        ),
                   ),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.xs,
-              ),
-              minimumSize: const Size(0, 38),
-              foregroundColor: AppColors.textSecondary,
-              side: const BorderSide(color: AppColors.outlineBorder),
-            ),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(strings.syncPhase3Notice),
-                  backgroundColor: AppColors.primaryTeal,
-                ),
-              );
-            },
-            icon: const Icon(Icons.sync_rounded, size: 16),
-            label: Text(
-              strings.syncNowLabel,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textSecondary,
-                  ),
-            ),
-          ),
+          const SyncButton(),
         ],
       ),
     );
@@ -369,6 +372,28 @@ class _CaseHistoryCard extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
           ),
+
+          // Clinician review note if synced back from the dashboard
+          if (item.clinicianNote != null &&
+              item.clinicianNote!.trim().isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: AppColors.primaryLight,
+                borderRadius: AppSpacing.badgeBorderRadius,
+              ),
+              child: Text(
+                '${strings.clinicianNotePrefix} ${item.clinicianNote}',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+              ),
+            ),
+          ],
+
           const SizedBox(height: AppSpacing.xs),
 
           // Citation and optional Needs Review chip

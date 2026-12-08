@@ -105,6 +105,11 @@ class AppStrings {
     required this.noCasesTitle,
     required this.noCasesSubtitle,
     required this.historyErrorMessage,
+    required this.onlineStatusBanner,
+    required this.syncingLabel,
+    required this.savedWillSyncMessage,
+    required this.syncCompleteNoPending,
+    required this.clinicianNotePrefix,
   });
 
   final String appName;
@@ -206,6 +211,21 @@ class AppStrings {
   final String noCasesTitle;
   final String noCasesSubtitle;
   final String historyErrorMessage;
+  final String onlineStatusBanner;
+  final String syncingLabel;
+  final String savedWillSyncMessage;
+  final String syncCompleteNoPending;
+  final String clinicianNotePrefix;
+
+  /// Returns localized summary after a successful `/sync` round-trip.
+  String syncedCasesMessage(int uploaded, int decisions) {
+    if (uploaded == 0 && decisions == 0) {
+      return syncCompleteNoPending;
+    }
+    return this == bangla
+        ? '$uploadedটি কেস সিঙ্ক হয়েছে এবং $decisionsটি মন্তব্য আপডেট হয়েছে'
+        : 'Synced $uploaded case(s), $decisions review update(s)';
+  }
 
   /// Returns localized count of cases awaiting sync.
   String pendingCasesLabel(int count) {
@@ -325,6 +345,11 @@ class AppStrings {
     noCasesTitle: 'এখনো কোনো মূল্যায়ন সংরক্ষিত নেই',
     noCasesSubtitle: 'সম্পন্ন হওয়া প্রতিটি ট্রায়াজ অফলাইনে এখানে সংরক্ষিত হবে।',
     historyErrorMessage: 'ইতিহাস লোড করা যায়নি। পুনরায় চেষ্টা করুন।',
+    onlineStatusBanner: 'অনলাইন • সিঙ্কের জন্য প্রস্তুত',
+    syncingLabel: 'সিঙ্ক হচ্ছে...',
+    savedWillSyncMessage: 'স্থানীয়ভাবে সংরক্ষিত, অনলাইনে গেলে সিঙ্ক হবে',
+    syncCompleteNoPending: 'সব কেস ইতিমধ্যেই সিঙ্ক করা হয়েছে',
+    clinicianNotePrefix: 'চিকিৎসকের মন্তব্য:',
   );
 
   /// English (en) translation map.
@@ -430,6 +455,11 @@ class AppStrings {
     noCasesTitle: 'No saved assessments yet',
     noCasesSubtitle: 'Completed triage checks will appear here offline.',
     historyErrorMessage: 'Could not load case history. Please try again.',
+    onlineStatusBanner: 'Online • Ready to sync',
+    syncingLabel: 'Syncing...',
+    savedWillSyncMessage: 'Saved locally, will sync',
+    syncCompleteNoPending: 'All cases are already up to date',
+    clinicianNotePrefix: 'Clinician note:',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

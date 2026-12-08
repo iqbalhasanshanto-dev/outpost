@@ -56,16 +56,27 @@ class CaseDao extends DatabaseAccessor<AppDatabase> with _$CaseDaoMixin {
     );
   }
 
-  /// Stores the clinician's review decision and optional note pulled from the server.
+  /// Returns IDs of cases already marked `synced` so server reviews can be polled.
+  Future<List<String>> getSyncedCaseIds() async {
+    final rows = await (select(cases)
+          ..where((t) => t.syncStatus.equals(SyncStatus.synced.key)))
+        .get();
+    return rows.map((row) => row.id).toList();
+  }
+
+  /// Stores the clinician's review decision, optional note, and updated [level].
   Future<int> updateClinicianDecision({
     required String id,
     required String decision,
     String? note,
+    String? level,
   }) {
     return (update(cases)..where((t) => t.id.equals(id))).write(
       CasesCompanion(
         clinicianDecision: Value(decision),
         clinicianNote: Value(note),
+        level: level != null ? Value(level) : const Value.absent(),
+        needsReview: const Value(false),
       ),
     );
   }

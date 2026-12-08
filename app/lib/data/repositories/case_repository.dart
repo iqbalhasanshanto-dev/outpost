@@ -259,11 +259,12 @@ class CaseRepository {
     }
   }
 
-  /// Saves a clinician's review decision and optional note pulled from the server.
+  /// Saves a clinician's review decision, optional note, and optional [level].
   Future<Result<void, Failure>> applyClinicianDecision({
     required String caseId,
     required String decision,
     String? note,
+    String? level,
   }) async {
     if (caseId.trim().isEmpty || decision.trim().isEmpty) {
       return Result<void, Failure>.failure(
@@ -279,6 +280,7 @@ class CaseRepository {
         id: caseId,
         decision: decision.trim(),
         note: note?.trim(),
+        level: level?.trim(),
       );
 
       if (rows == 0) {

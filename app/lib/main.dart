@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_routes.dart';
 import 'core/theme/app_theme.dart';
+import 'data/sync/background_sync.dart';
 import 'presentation/screens/case_history_screen.dart';
 import 'presentation/screens/follow_up_screen.dart';
 import 'presentation/screens/nearest_facility_screen.dart';
@@ -17,8 +18,9 @@ import 'presentation/state/language_provider.dart';
 ///
 /// Initializes the root [ProviderScope] to enable Riverpod state management
 /// and boots the Flutter widget hierarchy.
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await BackgroundSyncScheduler.initialize();
   runApp(
     const ProviderScope(
       child: OutpostApp(),

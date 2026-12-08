@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../state/language_provider.dart';
+import '../state/sync_provider.dart';
 
-/// Subtle status indicator pill signaling offline-first operation.
+/// Live connectivity status indicator pill for offline-first operation.
 ///
-/// Displayed prominently at the top of key screens so judges and users
-/// immediately observe that all evaluation is powered locally with no network needed.
+/// Reflects `syncProvider.isOnline` in real time so users and judges see
+/// whether the device is operating offline (local safety rules) or online
+/// (ready to sync with the clinician portal).
 class OfflineStatusBanner extends ConsumerWidget {
   /// Creates an [OfflineStatusBanner].
   const OfflineStatusBanner({
@@ -22,6 +24,14 @@ class OfflineStatusBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(stringsProvider);
+    final isOnline = ref.watch(syncProvider.select((s) => s.isOnline));
+
+    final bgColor =
+        isOnline ? AppColors.homeCareGreenLight : AppColors.primaryLight;
+    final fgColor = isOnline ? AppColors.homeCareGreen : AppColors.primaryTeal;
+    final icon = isOnline ? Icons.cloud_done_rounded : Icons.cloud_off_rounded;
+    final label =
+        isOnline ? strings.onlineStatusBanner : strings.offlineStatusBanner;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -29,28 +39,28 @@ class OfflineStatusBanner extends ConsumerWidget {
         vertical: compact ? 4.0 : 6.0,
       ),
       decoration: BoxDecoration(
-        color: AppColors.primaryLight,
+        color: bgColor,
         borderRadius: AppSpacing.badgeBorderRadius,
         border: Border.all(
-          color: AppColors.primaryTeal.withValues(alpha: 0.2),
+          color: fgColor.withValues(alpha: 0.25),
         ),
       ),
       child: Row(
         mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.cloud_off_rounded,
+          Icon(
+            icon,
             size: 15,
-            color: AppColors.primaryTeal,
+            color: fgColor,
           ),
           const SizedBox(width: AppSpacing.xs),
           Flexible(
             child: Text(
-              strings.offlineStatusBanner,
+              label,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: AppColors.primaryTeal,
+                    color: fgColor,
                     fontWeight: FontWeight.w600,
                   ),
             ),
