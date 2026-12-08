@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/api_config.dart';
 import '../../core/errors/result.dart';
+import '../../data/sync/explain_service.dart';
 import '../../data/sync/sync_service.dart';
 import 'database_provider.dart';
 
@@ -24,6 +25,12 @@ final syncServiceProvider = Provider<SyncService>((ref) {
     caseRepository: caseRepo,
     baseUrl: baseUrl,
   );
+});
+
+/// Provider supplying the [ExplainService] for online `/explain` requests.
+final explainServiceProvider = Provider<ExplainService>((ref) {
+  final baseUrl = ref.watch(apiBaseUrlProvider);
+  return ExplainService(baseUrl: baseUrl);
 });
 
 /// UI state representing network connectivity and store-and-forward sync status.

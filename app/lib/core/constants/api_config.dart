@@ -1,4 +1,4 @@
-/// Backend API configuration for Outpost store-and-forward sync.
+/// Backend API configuration for Outpost store-and-forward sync and AI services.
 ///
 /// Reads `API_BASE_URL` from `--dart-define=API_BASE_URL=...` at compile time,
 /// defaulting to `http://10.0.2.2:8000` (Android emulator host loopback).
@@ -13,9 +13,15 @@ abstract final class ApiConfig {
   /// Relative path for batch store-and-forward case sync.
   static const String syncEndpoint = '/sync';
 
+  /// Relative path for online retrieval-constrained WHO explanation.
+  static const String explainEndpoint = '/explain';
+
+  /// Relative path for online Whisper Bangla audio transcription.
+  static const String transcribeEndpoint = '/transcribe';
+
   /// Short connection timeout so offline attempts fail fast and never hang UI.
   static const Duration connectTimeout = Duration(seconds: 5);
 
-  /// Short receive timeout for sync responses.
+  /// Short receive timeout for sync and explanation responses.
   static const Duration receiveTimeout = Duration(seconds: 8);
 }

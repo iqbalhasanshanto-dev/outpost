@@ -1,9 +1,13 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import '../../core/constants/app_routes.dart';
+import '../../core/constants/triage_enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../domain/triage/voice_symptom_mapper.dart';
 import '../state/language_provider.dart';
 import '../state/triage_provider.dart';
 import '../widgets/offline_status_banner.dart';
@@ -12,16 +16,130 @@ import '../widgets/symptom_card.dart';
 
 /// Symptom intake and icon selection grid screen.
 ///
-/// Designed per Figma frame "03 · Choose a symptom". Provides an accessible,
-/// low-literacy icon grid covering the 8 primary clinical categories, with
-/// multi-select support and a transparent Phase 5 Voice indicator.
-class SymptomIntakeScreen extends ConsumerWidget {
+/// Designed per Figma frame `03 · Choose a symptom` and `13 · Tap a symptom instead`:
+/// - Provides an accessible 8-item icon grid with multi-select support.
+/// - Wires Android `speech_to_text` (`bn_BD` / `en_US`) to highlight spoken
+///   symptoms for user confirmation, falling back gracefully to the tap picker
+///   when offline without a Bangla speech pack.
+class SymptomIntakeScreen extends ConsumerStatefulWidget {
   /// Creates the [SymptomIntakeScreen].
   const SymptomIntakeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SymptomIntakeScreen> createState() =>
+      _SymptomIntakeScreenState();
+}
+
+class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
+  final SpeechToText _speech = SpeechToText();
+  bool _isListening = false;
+  bool _showPickerFallback = false;
+  String _lastTranscript = '';
+
+  @override
+  void dispose() {
+    if (_isListening) {
+      _speech.stop();
+    }
+    super.dispose();
+  }
+
+  Future<void> _toggleVoiceInput(AppLanguage language) async {
+    if (_isListening) {
+      await _stopListening();
+      return;
+    }
+
+    try {
+      final available = await _speech.initialize(
+        onError: (_) {
+          if (!mounted) return;
+          setState(() {
+            _isListening = false;
+            _showPickerFallback = true;
+          });
+        },
+        onStatus: (status) {
+          if (!mounted) return;
+          if (status == 'done' || status == 'notListening') {
+            setState(() => _isListening = false);
+          }
+        },
+      );
+
+      if (!available) {
+        if (!mounted) return;
+        setState(() {
+          _isListening = false;
+          _showPickerFallback = true;
+        });
+        return;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _isListening = true;
+        _showPickerFallback = false;
+        _lastTranscript = '';
+      });
+
+      final localeId = language == AppLanguage.bn ? 'bn_BD' : 'en_US';
+      await _speech.listen(
+        listenOptions: SpeechListenOptions(
+          localeId: localeId,
+          listenFor: const Duration(seconds: 15),
+          pauseFor: const Duration(seconds: 3),
+        ),
+        onResult: (result) {
+          if (!mounted) return;
+          final words = result.recognizedWords;
+          setState(() => _lastTranscript = words);
+
+          final matched = VoiceSymptomMapper.extractFromTranscript(words);
+          if (matched.isNotEmpty) {
+            final current = ref.read(triageProvider).selectedSymptoms;
+            ref
+                .read(triageProvider.notifier)
+                .setSymptoms(<String>{...current, ...matched});
+
+            if (result.finalResult) {
+              final strings = ref.read(stringsProvider);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(strings.voiceMatchedNotice(matched.length)),
+                  backgroundColor: AppColors.primaryTeal,
+                ),
+              );
+            }
+          }
+        },
+      );
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[SymptomIntake] Voice input fallback triggered: $error');
+      }
+      if (!mounted) return;
+      setState(() {
+        _isListening = false;
+        _showPickerFallback = true;
+      });
+    }
+  }
+
+  Future<void> _stopListening() async {
+    try {
+      await _speech.stop();
+    } on Object {
+      // Ignore stop errors during fallback/dispose.
+    }
+    if (!mounted) return;
+    setState(() => _isListening = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
+    final activeLanguage = ref.watch(languageProvider);
     final triageState = ref.watch(triageProvider);
     final selectedSymptoms = triageState.selectedSymptoms;
 
@@ -91,63 +209,144 @@ class SymptomIntakeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // Voice (Phase 5) disabled status chip matching Figma design
+              // Interactive Voice Input Bar (with graceful picker fallback)
               InkWell(
                 borderRadius: AppSpacing.cardBorderRadius,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(strings.voiceIntakePrompt),
-                      duration: const Duration(seconds: 2),
-                    ),
-                  );
-                },
-                child: Container(
+                onTap: () => _toggleVoiceInput(activeLanguage),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.sm,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surfaceCard,
+                    color: _isListening
+                        ? AppColors.primaryLight
+                        : AppColors.surfaceCard,
                     borderRadius: AppSpacing.cardBorderRadius,
-                    border: Border.all(color: AppColors.outlineBorder),
+                    border: Border.all(
+                      color: _isListening
+                          ? AppColors.primaryTeal
+                          : AppColors.outlineBorder,
+                      width: _isListening ? 2 : 1,
+                    ),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(AppSpacing.xs),
                         decoration: BoxDecoration(
-                          color: AppColors.textSecondary.withValues(alpha: 0.15),
+                          color: _isListening
+                              ? AppColors.primaryTeal
+                              : AppColors.primaryLight,
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(
-                          Icons.mic_none_rounded,
-                          color: AppColors.textSecondary,
+                        child: Icon(
+                          _isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
+                          color: _isListening
+                              ? AppColors.surfaceWhite
+                              : AppColors.primaryTeal,
                           size: 18,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
-                        child: Text(
-                          strings.voicePhase5Chip,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w600,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _isListening
+                                  ? strings.voiceListeningLabel
+                                  : strings.voiceTapToSpeak,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: AppColors.primaryTeal,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            if (_lastTranscript.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                _lastTranscript,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      color: AppColors.textPrimary,
+                                    ),
                               ),
+                            ],
+                          ],
                         ),
                       ),
-                      const Icon(
-                        Icons.lock_clock_outlined,
-                        size: 16,
-                        color: AppColors.textSecondary,
+                      Icon(
+                        _isListening
+                            ? Icons.stop_circle_outlined
+                            : Icons.graphic_eq_rounded,
+                        size: 18,
+                        color: AppColors.primaryTeal,
                       ),
                     ],
                   ),
                 ),
               ),
+
+              // Friendly Picker Fallback Banner (Figma 13 · Tap a symptom instead)
+              if (_showPickerFallback) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.clinicianTodayAmberLight,
+                    borderRadius: AppSpacing.badgeBorderRadius,
+                    border: Border.all(
+                      color:
+                          AppColors.clinicianTodayAmber.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.touch_app_rounded,
+                        size: 18,
+                        color: AppColors.clinicianTodayAmber,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              strings.voiceFallbackTitle,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.clinicianTodayAmber,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                            ),
+                            Text(
+                              strings.voiceFallbackSubtitle,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 10,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               const SizedBox(height: AppSpacing.base),
 
@@ -186,14 +385,9 @@ class SymptomIntakeScreen extends ConsumerWidget {
               ElevatedButton(
                 onPressed: selectedSymptoms.isEmpty
                     ? () {
-                        // Nudge user or allow continuing (which safely fails safe to clinician review)
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(
-                              ref.watch(languageProvider).code == 'bn'
-                                  ? 'অন্তত একটি লক্ষণ নির্বাচন করুন'
-                                  : 'Please select at least one symptom',
-                            ),
+                            content: Text(strings.selectAtLeastOneSymptom),
                             duration: const Duration(seconds: 2),
                           ),
                         );

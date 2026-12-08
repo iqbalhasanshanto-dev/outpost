@@ -117,6 +117,13 @@ class AppStrings {
     required this.symptomsLabel,
     required this.redFlagsLabel,
     required this.closeLabel,
+    required this.voiceTapToSpeak,
+    required this.voiceListeningLabel,
+    required this.voiceFallbackTitle,
+    required this.voiceFallbackSubtitle,
+    required this.selectAtLeastOneSymptom,
+    required this.aiExplanationHeading,
+    required this.aiExplanationLoading,
   });
 
   final String appName;
@@ -230,6 +237,20 @@ class AppStrings {
   final String symptomsLabel;
   final String redFlagsLabel;
   final String closeLabel;
+  final String voiceTapToSpeak;
+  final String voiceListeningLabel;
+  final String voiceFallbackTitle;
+  final String voiceFallbackSubtitle;
+  final String selectAtLeastOneSymptom;
+  final String aiExplanationHeading;
+  final String aiExplanationLoading;
+
+  /// Returns localized confirmation when voice input matches [count] symptom(s).
+  String voiceMatchedNotice(int count) {
+    return this == bangla
+        ? 'কণ্ঠ থেকে $countটি লক্ষণ শনাক্ত হয়েছে — নিচে নিশ্চিত করুন'
+        : 'Matched $count symptom(s) from voice — confirm below';
+  }
 
   /// Returns localized summary after a successful `/sync` round-trip.
   String syncedCasesMessage(int uploaded, int decisions) {
@@ -371,6 +392,15 @@ class AppStrings {
     symptomsLabel: 'লক্ষণসমূহ',
     redFlagsLabel: 'বিপদচিহ্ন',
     closeLabel: 'বন্ধ করুন',
+    voiceTapToSpeak: 'মুখে বলুন (বাংলা / English)',
+    voiceListeningLabel: 'শুনছি... থামতে ট্যাপ করুন',
+    voiceFallbackTitle: 'ভয়েস পাওয়া যায়নি — নিচের লক্ষণ ট্যাপ করুন',
+    voiceFallbackSubtitle:
+        'অফলাইন স্পিচ প্যাক না থাকলে আইকনগুলো থেকে সহজেই বেছে নিতে পারেন।',
+    selectAtLeastOneSymptom: 'অন্তত একটি লক্ষণ নির্বাচন করুন',
+    aiExplanationHeading:
+        'সহজ ভাষায় এআই ব্যাখ্যা (WHO নির্দেশিকাভিত্তিক)',
+    aiExplanationLoading: 'ডব্লিউএইচও নির্দেশিকা থেকে সহজ ব্যাখ্যা তৈরি হচ্ছে...',
   );
 
   /// English (en) translation map.
@@ -488,6 +518,15 @@ class AppStrings {
     symptomsLabel: 'Symptoms',
     redFlagsLabel: 'Red flags',
     closeLabel: 'Close',
+    voiceTapToSpeak: 'Speak symptoms (Bangla / English)',
+    voiceListeningLabel: 'Listening... tap to stop',
+    voiceFallbackTitle: 'Voice unavailable — tap a symptom instead',
+    voiceFallbackSubtitle:
+        'No offline speech pack detected. Tap any symptom card below.',
+    selectAtLeastOneSymptom: 'Please select at least one symptom',
+    aiExplanationHeading:
+        'AI Plain-Language Explanation (Grounded in WHO)',
+    aiExplanationLoading: 'Loading WHO-grounded plain-language summary...',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].
