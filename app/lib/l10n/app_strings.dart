@@ -110,6 +110,13 @@ class AppStrings {
     required this.savedWillSyncMessage,
     required this.syncCompleteNoPending,
     required this.clinicianNotePrefix,
+    required this.clinicianDecisionConfirmed,
+    required this.clinicianDecisionOverridden,
+    required this.clinicianReviewHeading,
+    required this.caseDetailTitle,
+    required this.symptomsLabel,
+    required this.redFlagsLabel,
+    required this.closeLabel,
   });
 
   final String appName;
@@ -216,6 +223,13 @@ class AppStrings {
   final String savedWillSyncMessage;
   final String syncCompleteNoPending;
   final String clinicianNotePrefix;
+  final String clinicianDecisionConfirmed;
+  final String clinicianDecisionOverridden;
+  final String clinicianReviewHeading;
+  final String caseDetailTitle;
+  final String symptomsLabel;
+  final String redFlagsLabel;
+  final String closeLabel;
 
   /// Returns localized summary after a successful `/sync` round-trip.
   String syncedCasesMessage(int uploaded, int decisions) {
@@ -350,6 +364,13 @@ class AppStrings {
     savedWillSyncMessage: 'স্থানীয়ভাবে সংরক্ষিত, অনলাইনে গেলে সিঙ্ক হবে',
     syncCompleteNoPending: 'সব কেস ইতিমধ্যেই সিঙ্ক করা হয়েছে',
     clinicianNotePrefix: 'চিকিৎসকের মন্তব্য:',
+    clinicianDecisionConfirmed: 'চিকিৎসক নিশ্চিত করেছেন',
+    clinicianDecisionOverridden: 'চিকিৎসক পরিবর্তন করেছেন',
+    clinicianReviewHeading: 'চিকিৎসকের পর্যালোচনা',
+    caseDetailTitle: 'কেসের বিস্তারিত',
+    symptomsLabel: 'লক্ষণসমূহ',
+    redFlagsLabel: 'বিপদচিহ্ন',
+    closeLabel: 'বন্ধ করুন',
   );
 
   /// English (en) translation map.
@@ -460,6 +481,13 @@ class AppStrings {
     savedWillSyncMessage: 'Saved locally, will sync',
     syncCompleteNoPending: 'All cases are already up to date',
     clinicianNotePrefix: 'Clinician note:',
+    clinicianDecisionConfirmed: 'Confirmed by clinician',
+    clinicianDecisionOverridden: 'Overridden by clinician',
+    clinicianReviewHeading: 'Clinician Review',
+    caseDetailTitle: 'Case Details',
+    symptomsLabel: 'Symptoms',
+    redFlagsLabel: 'Red flags',
+    closeLabel: 'Close',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

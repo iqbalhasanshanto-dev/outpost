@@ -11,6 +11,7 @@ import '../state/database_provider.dart';
 import '../state/language_provider.dart';
 import '../state/sync_provider.dart';
 import '../state/triage_provider.dart';
+import '../widgets/case_detail_sheet.dart';
 import '../widgets/offline_status_banner.dart';
 import '../widgets/outpost_app_bar.dart';
 import '../widgets/sync_button.dart';
@@ -288,14 +289,17 @@ class _CaseHistoryCard extends StatelessWidget {
         ),
     };
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceCard,
-        borderRadius: AppSpacing.cardBorderRadius,
-        border: Border.all(color: AppColors.outlineBorder),
-      ),
-      child: Column(
+    return InkWell(
+      borderRadius: AppSpacing.cardBorderRadius,
+      onTap: () => CaseDetailSheet.show(context, item),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard,
+          borderRadius: AppSpacing.cardBorderRadius,
+          border: Border.all(color: AppColors.outlineBorder),
+        ),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Top row: Urgency badge + Sync status badge
@@ -373,8 +377,16 @@ class _CaseHistoryCard extends StatelessWidget {
                 ),
           ),
 
-          // Clinician review note if synced back from the dashboard
-          if (item.clinicianNote != null &&
+          // Synced clinician decision badge & note from the dashboard
+          if (item.clinicianDecision != null &&
+              item.clinicianDecision!.trim().isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            _ClinicianReviewBanner(
+              decision: item.clinicianDecision!,
+              note: item.clinicianNote,
+              strings: strings,
+            ),
+          ] else if (item.clinicianNote != null &&
               item.clinicianNote!.trim().isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             Container(
@@ -436,8 +448,76 @@ class _CaseHistoryCard extends StatelessWidget {
                   ),
                 ),
               ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact badge + note banner shown when a clinician review has synced back.
+class _ClinicianReviewBanner extends StatelessWidget {
+  const _ClinicianReviewBanner({
+    required this.decision,
+    required this.note,
+    required this.strings,
+  });
+
+  final String decision;
+  final String? note;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final isOverridden = decision.toLowerCase() == 'overridden';
+    final color =
+        isOverridden ? AppColors.clinicianTodayAmber : AppColors.homeCareGreen;
+    final bg = isOverridden
+        ? AppColors.clinicianTodayAmberLight
+        : AppColors.homeCareGreenLight;
+    final label = isOverridden
+        ? strings.clinicianDecisionOverridden
+        : strings.clinicianDecisionConfirmed;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: AppSpacing.badgeBorderRadius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isOverridden ? Icons.edit_note_rounded : Icons.verified_rounded,
+                size: 14,
+                color: color,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                label,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
             ],
           ),
+          if (note != null && note!.trim().isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              '${strings.clinicianNotePrefix} $note',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+            ),
+          ],
         ],
       ),
     );
