@@ -39,7 +39,21 @@ export function TopNav({ session }: TopNavProps) {
         </Link>
 
         {session && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
+            <nav className="flex items-center gap-2">
+              <Link
+                href="/"
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:bg-[#EAF5F2]"
+              >
+                Queue
+              </Link>
+              <Link
+                href="/eval"
+                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
+              >
+                Safety &amp; Eval
+              </Link>
+            </nav>
             <div className="hidden text-right sm:block">
               <p className="text-sm font-semibold text-[#173C38]">
                 {session.name}

@@ -141,6 +141,32 @@ class AppStrings {
     required this.emergencyDialerLaunchedNotice,
     required this.voiceNoMatchNotice,
     required this.liveGpsMapLabel,
+    required this.timelineHeading,
+    required this.timelineDoNowLabel,
+    required this.timelineMonitorLabel,
+    required this.timelineEscalateLabel,
+    required this.emergencyDoNowText,
+    required this.emergencyMonitorText,
+    required this.emergencyEscalateText,
+    required this.clinicianDoNowText,
+    required this.clinicianMonitorText,
+    required this.clinicianEscalateText,
+    required this.homeCareDoNowText,
+    required this.homeCareMonitorText,
+    required this.homeCareEscalateText,
+    required this.transparencyTitle,
+    required this.transparencySymptomsLabel,
+    required this.transparencyDangerSignsLabel,
+    required this.transparencyNoneReported,
+    required this.transparencyRuleEngineLabel,
+    required this.transparencyRuleLocked,
+    required this.transparencyRuleNoRedFlag,
+    required this.transparencyEscalationLabel,
+    required this.transparencyEscalatedYes,
+    required this.transparencyEscalatedNo,
+    required this.emergencyPharmacyWarning,
+    required this.directionsTooltip,
+    required this.directionsUnavailableNotice,
   });
 
   final String appName;
@@ -278,6 +304,32 @@ class AppStrings {
   final String emergencyDialerLaunchedNotice;
   final String voiceNoMatchNotice;
   final String liveGpsMapLabel;
+  final String timelineHeading;
+  final String timelineDoNowLabel;
+  final String timelineMonitorLabel;
+  final String timelineEscalateLabel;
+  final String emergencyDoNowText;
+  final String emergencyMonitorText;
+  final String emergencyEscalateText;
+  final String clinicianDoNowText;
+  final String clinicianMonitorText;
+  final String clinicianEscalateText;
+  final String homeCareDoNowText;
+  final String homeCareMonitorText;
+  final String homeCareEscalateText;
+  final String transparencyTitle;
+  final String transparencySymptomsLabel;
+  final String transparencyDangerSignsLabel;
+  final String transparencyNoneReported;
+  final String transparencyRuleEngineLabel;
+  final String transparencyRuleLocked;
+  final String transparencyRuleNoRedFlag;
+  final String transparencyEscalationLabel;
+  final String transparencyEscalatedYes;
+  final String transparencyEscalatedNo;
+  final String emergencyPharmacyWarning;
+  final String directionsTooltip;
+  final String directionsUnavailableNotice;
 
   /// Returns localized snackbar text when tapping Call on a facility.
   String callingFacilityNotice(String name, String phone) {
@@ -474,6 +526,42 @@ class AppStrings {
     voiceNoMatchNotice:
         'বলা কথা থেকে নির্দিষ্ট কার্ড পাওয়া যায়নি — নিচ থেকে একটি লক্ষণ বেছে নিন',
     liveGpsMapLabel: 'লাইভ জিপিএস অবস্থান • নিকটস্থ কেন্দ্র',
+    timelineHeading: 'পরবর্তী পদক্ষেপের সময়সূচি',
+    timelineDoNowLabel: 'এখনই করুন',
+    timelineMonitorLabel: 'নজরে রাখুন',
+    timelineEscalateLabel: 'কখন জরুরি সাহায্য নেবেন',
+    emergencyDoNowText:
+        'এখনই নিকটস্থ হাসপাতাল বা জরুরি বিভাগে যান, অথবা ৯৯৯-এ কল করুন।',
+    emergencyMonitorText:
+        'রোগীর শ্বাসপ্রশ্বাস, চেতনা এবং রক্তক্ষরণ বা তীব্রতা পরিবর্তনের দিকে খেয়াল রাখুন।',
+    emergencyEscalateText:
+        'শ্বাস নিতে কষ্ট হলে, অজ্ঞান হয়ে গেলে বা অবস্থা দ্রুত খারাপ হলে অ্যাম্বুলেন্স সহায়তা নিন।',
+    clinicianDoNowText:
+        'আজকের মধ্যেই নিকটস্থ কমিউনিটি ক্লিনিক বা উপজেলা স্বাস্থ্য কমপ্লেক্সে দেখান।',
+    clinicianMonitorText:
+        'পর্যাপ্ত পানি ও তরল পান নিশ্চিত করুন এবং জ্বর বা ব্যথা বাড়ছে কিনা খেয়াল রাখুন।',
+    clinicianEscalateText:
+        'শ্বাসকষ্ট, খিঁচুনি, অজ্ঞান হওয়া বা অতিরিক্ত রক্তক্ষরণ দেখা দিলে সাথে সাথে হাসপাতালে যান।',
+    homeCareDoNowText:
+        'বিশ্রাম নিন এবং পর্যাপ্ত নিরাপদ পানি ও তরল খাবার পান করুন।',
+    homeCareMonitorText:
+        'আগামী ২৪–৪৮ ঘণ্টা লক্ষণগুলো কমছে নাকি বাড়ছে তা পর্যবেক্ষণ করুন।',
+    homeCareEscalateText:
+        '৩ দিনের বেশি স্থায়ী হলে বা তীব্র শ্বাসকষ্ট, অজ্ঞান হওয়া বা খাবার খেতে না পারলে জরুরি সাহায্য নিন।',
+    transparencyTitle: 'কেন এই ফলাফল এসেছে (নিরাপত্তা বিশ্লেষণ)',
+    transparencySymptomsLabel: 'বিবেচিত লক্ষণ',
+    transparencyDangerSignsLabel: 'বিপদচিহ্ন যাচাই',
+    transparencyNoneReported: 'কোনোটিই পাওয়া যায়নি',
+    transparencyRuleEngineLabel: 'সুরক্ষা নিয়ম ইঞ্জিন',
+    transparencyRuleLocked: 'জরুরি নিয়ম লকড — AI এটি কমাতে পারবে না',
+    transparencyRuleNoRedFlag: 'কোনো জরুরি লাল-সংকেত নিয়ম সক্রিয় হয়নি',
+    transparencyEscalationLabel: 'অনিশ্চয়তা ও পর্যালোচনা',
+    transparencyEscalatedYes: 'চিকিৎসকের পর্যালোচনার জন্য চিহ্নিত',
+    transparencyEscalatedNo: 'সাধারণ প্রক্রিয়ায় সম্পন্ন',
+    emergencyPharmacyWarning:
+        'জরুরি অবস্থায় ফার্মেসি যথেষ্ট নয় — অনুগ্রহ করে হাসপাতাল বা স্বাস্থ্য কমপ্লেক্সে যান।',
+    directionsTooltip: 'দিকনির্দেশনা',
+    directionsUnavailableNotice: 'এই ডিভাইসে ম্যাপ অ্যাপ খোলা যায়নি',
   );
 
   /// English (en) translation map.
@@ -618,6 +706,42 @@ class AppStrings {
     voiceNoMatchNotice:
         'Could not match a specific card — please tap a symptom below',
     liveGpsMapLabel: 'Live GPS location • Nearest clinics',
+    timelineHeading: 'Smart triage timeline',
+    timelineDoNowLabel: 'Do right now',
+    timelineMonitorLabel: 'Monitor closely',
+    timelineEscalateLabel: 'Escalate immediately if',
+    emergencyDoNowText:
+        'Go to the nearest hospital or emergency department immediately, or call 999.',
+    emergencyMonitorText:
+        'Watch breathing, responsiveness, and any worsening bleeding or chest distress while in transit.',
+    emergencyEscalateText:
+        'If breathing stops, consciousness drops, or symptoms worsen rapidly, call 999 for emergency transport.',
+    clinicianDoNowText:
+        'Visit a community clinic, health complex, or qualified clinician today.',
+    clinicianMonitorText:
+        'Rest, stay hydrated with safe fluids, and track whether fever, pain, or weakness worsens.',
+    clinicianEscalateText:
+        'Seek emergency hospital care immediately if breathing trouble, confusion, convulsions, or heavy bleeding starts.',
+    homeCareDoNowText:
+        'Rest at home and drink plenty of safe water or oral fluids.',
+    homeCareMonitorText:
+        'Check every few hours over the next 24–48 hours to ensure symptoms are improving.',
+    homeCareEscalateText:
+        'Seek care today if symptoms last 3+ days, or go to emergency care if severe breathing trouble or inability to drink appears.',
+    transparencyTitle: 'Why this result (Safety audit)',
+    transparencySymptomsLabel: 'Symptoms considered',
+    transparencyDangerSignsLabel: 'Danger signs checked',
+    transparencyNoneReported: 'None reported',
+    transparencyRuleEngineLabel: 'Rule engine status',
+    transparencyRuleLocked: 'Emergency rule locked — AI cannot downgrade',
+    transparencyRuleNoRedFlag: 'No emergency red-flag rule triggered',
+    transparencyEscalationLabel: 'Escalation & review',
+    transparencyEscalatedYes: 'Flagged for clinician review',
+    transparencyEscalatedNo: 'Standard deterministic evaluation',
+    emergencyPharmacyWarning:
+        'A pharmacy is not equipped for an emergency — please go to a hospital or clinic.',
+    directionsTooltip: 'Directions',
+    directionsUnavailableNotice: 'Could not open maps app on this device',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

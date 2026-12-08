@@ -285,6 +285,24 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
                 ),
               ),
 
+              const SizedBox(height: AppSpacing.md),
+
+              // Smart Triage Timeline (All 3 levels: Do right now / Monitor / Escalate)
+              _SmartTriageTimelineCard(
+                level: result.level,
+                strings: strings,
+              ),
+
+              const SizedBox(height: AppSpacing.md),
+
+              // Explainable Safety Transparency Panel
+              _SafetyTransparencyCard(
+                result: result,
+                symptoms: triageState.selectedSymptoms,
+                dangerSigns: triageState.followUpAnswers.dangerSigns,
+                strings: strings,
+              ),
+
               // Safe Home Care Guidance (if Home Care)
               if (result.level == TriageLevel.homeCare) ...[
                 const SizedBox(height: AppSpacing.md),
@@ -521,6 +539,280 @@ class _AiExplanationCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Structured 3-step action timeline rendered for every triage level.
+class _SmartTriageTimelineCard extends StatelessWidget {
+  const _SmartTriageTimelineCard({
+    required this.level,
+    required this.strings,
+  });
+
+  final TriageLevel level;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final (doNow, monitor, escalate, accentColor) = switch (level) {
+      TriageLevel.emergency => (
+          strings.emergencyDoNowText,
+          strings.emergencyMonitorText,
+          strings.emergencyEscalateText,
+          AppColors.emergencyRed,
+        ),
+      TriageLevel.seeClinicianToday => (
+          strings.clinicianDoNowText,
+          strings.clinicianMonitorText,
+          strings.clinicianEscalateText,
+          AppColors.clinicianTodayAmber,
+        ),
+      TriageLevel.homeCare => (
+          strings.homeCareDoNowText,
+          strings.homeCareMonitorText,
+          strings.homeCareEscalateText,
+          AppColors.homeCareGreen,
+        ),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          strings.timelineHeading,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceCard,
+            borderRadius: AppSpacing.cardBorderRadius,
+            border: Border.all(color: AppColors.outlineBorder),
+          ),
+          child: Column(
+            children: [
+              _TimelineStepRow(
+                icon: Icons.bolt_rounded,
+                color: accentColor,
+                label: strings.timelineDoNowLabel,
+                body: doNow,
+                showConnector: true,
+              ),
+              _TimelineStepRow(
+                icon: Icons.visibility_outlined,
+                color: AppColors.primaryTeal,
+                label: strings.timelineMonitorLabel,
+                body: monitor,
+                showConnector: true,
+              ),
+              _TimelineStepRow(
+                icon: Icons.warning_amber_rounded,
+                color: AppColors.emergencyRed,
+                label: strings.timelineEscalateLabel,
+                body: escalate,
+                showConnector: false,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TimelineStepRow extends StatelessWidget {
+  const _TimelineStepRow({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.body,
+    required this.showConnector,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String body;
+  final bool showConnector;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 16, color: color),
+              ),
+              if (showConnector)
+                Expanded(
+                  child: Container(
+                    width: 1.5,
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    color: AppColors.outlineBorder,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: showConnector ? AppSpacing.md : 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: color,
+                        ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    body,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.textPrimary,
+                          height: 1.35,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Collapsible deterministic safety audit card explaining why this result fired.
+class _SafetyTransparencyCard extends StatelessWidget {
+  const _SafetyTransparencyCard({
+    required this.result,
+    required this.symptoms,
+    required this.dangerSigns,
+    required this.strings,
+  });
+
+  final TriageResult result;
+  final Set<String> symptoms;
+  final Set<String> dangerSigns;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final symptomsText = symptoms.isEmpty
+        ? strings.transparencyNoneReported
+        : symptoms.map((s) => s.replaceAll('_', ' ')).join(', ');
+    final dangerText = dangerSigns.isEmpty
+        ? strings.transparencyNoneReported
+        : dangerSigns.map((s) => s.replaceAll('_', ' ')).join(', ');
+    final ruleStatus = result.level == TriageLevel.emergency
+        ? strings.transparencyRuleLocked
+        : strings.transparencyRuleNoRedFlag;
+    final escalationStatus = result.needsClinicianReview
+        ? strings.transparencyEscalatedYes
+        : strings.transparencyEscalatedNo;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: AppSpacing.cardBorderRadius,
+        border: Border.all(color: AppColors.outlineBorder),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          childrenPadding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          leading: const Icon(
+            Icons.verified_user_outlined,
+            color: AppColors.primaryTeal,
+            size: 20,
+          ),
+          title: Text(
+            strings.transparencyTitle,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+          ),
+          children: [
+            _AuditRow(
+              label: strings.transparencySymptomsLabel,
+              value: symptomsText,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _AuditRow(
+              label: strings.transparencyDangerSignsLabel,
+              value: dangerText,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _AuditRow(
+              label: strings.transparencyRuleEngineLabel,
+              value: ruleStatus,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _AuditRow(
+              label: strings.transparencyEscalationLabel,
+              value: escalationStatus,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AuditRow extends StatelessWidget {
+  const _AuditRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 2,
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          flex: 3,
+          child: Text(
+            value,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.textPrimary,
+                ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/app_routes.dart';
+import '../../core/constants/triage_enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/repositories/facility_repository.dart';
@@ -45,6 +46,10 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
   @override
   void initState() {
     super.initState();
+    final isEmergency = ref.read(triageProvider).result?.level == TriageLevel.emergency;
+    if (isEmergency) {
+      _filter = _FacilityFilter.hospitalClinic;
+    }
     _loadFacilities();
   }
 
@@ -108,6 +113,8 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final isBangla = ref.watch(languageProvider).code == 'bn';
+    final isEmergency =
+        ref.watch(triageProvider).result?.level == TriageLevel.emergency;
     final visibleFacilities = _filteredFacilities;
 
     return Scaffold(
@@ -175,6 +182,39 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
               ),
 
               const SizedBox(height: AppSpacing.md),
+
+              if (isEmergency && _filter == _FacilityFilter.pharmacy) ...[
+                Container(
+                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.emergencyRedLight,
+                    borderRadius: AppSpacing.cardBorderRadius,
+                    border: Border.all(
+                      color: AppColors.emergencyRed.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: AppColors.emergencyRed,
+                        size: 20,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          strings.emergencyPharmacyWarning,
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: AppColors.emergencyRed,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
               // Haversine-sorted facility list
               Expanded(
@@ -465,32 +505,76 @@ class _FacilityCard extends StatelessWidget {
               ],
             ),
           ),
-          IconButton.filledTonal(
-            style: IconButton.styleFrom(
-              backgroundColor: AppColors.primaryLight,
-              foregroundColor: AppColors.primaryTeal,
-            ),
-            icon: const Icon(Icons.phone_rounded, size: 20),
-            tooltip: strings.callFacility,
-            onPressed: () async {
-              final displayName = isBangla ? item.nameBn : item.nameEn;
-              final uri = Uri(scheme: 'tel', path: item.phone);
-              var launched = false;
-              try {
-                launched = await launchUrl(uri);
-              } on Object {
-                launched = false;
-              }
-              if (!launched && context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      strings.callingFacilityNotice(displayName, item.phone),
-                    ),
-                  ),
-                );
-              }
-            },
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton.filledTonal(
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.primaryLight,
+                  foregroundColor: AppColors.primaryTeal,
+                ),
+                icon: const Icon(Icons.directions_rounded, size: 20),
+                tooltip: strings.directionsTooltip,
+                onPressed: () async {
+                  final geoUri = Uri.parse(
+                    'geo:${item.lat},${item.lon}?q=${item.lat},${item.lon}(${Uri.encodeComponent(isBangla ? item.nameBn : item.nameEn)})',
+                  );
+                  final webUri = Uri.parse(
+                    'https://www.google.com/maps/dir/?api=1&destination=${item.lat},${item.lon}',
+                  );
+                  var launched = false;
+                  try {
+                    launched = await launchUrl(
+                      geoUri,
+                      mode: LaunchMode.externalApplication,
+                    );
+                    if (!launched) {
+                      launched = await launchUrl(
+                        webUri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    }
+                  } on Object {
+                    launched = false;
+                  }
+                  if (!launched && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(strings.directionsUnavailableNotice),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 4),
+              IconButton.filledTonal(
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.primaryLight,
+                  foregroundColor: AppColors.primaryTeal,
+                ),
+                icon: const Icon(Icons.phone_rounded, size: 20),
+                tooltip: strings.callFacility,
+                onPressed: () async {
+                  final displayName = isBangla ? item.nameBn : item.nameEn;
+                  final uri = Uri(scheme: 'tel', path: item.phone);
+                  var launched = false;
+                  try {
+                    launched = await launchUrl(uri);
+                  } on Object {
+                    launched = false;
+                  }
+                  if (!launched && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          strings.callingFacilityNotice(displayName, item.phone),
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+            ],
           ),
         ],
       ),
