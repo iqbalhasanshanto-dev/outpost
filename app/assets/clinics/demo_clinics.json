@@ -1,0 +1,82 @@
+[
+  {
+    "id": "manda_uhc",
+    "nameBn": "মান্দা উপজেলা স্বাস্থ্য কমপ্লেক্স",
+    "nameEn": "Manda Upazila Health Complex",
+    "type": "hospital",
+    "lat": 24.7738,
+    "lon": 88.6857,
+    "phone": "01730324501",
+    "address": "Prasadpur, Manda, Naogaon"
+  },
+  {
+    "id": "kalikapur_cc",
+    "nameBn": "কালিকাপুর কমিউনিটি ক্লিনিক",
+    "nameEn": "Kalikapur Community Clinic",
+    "type": "clinic",
+    "lat": 24.7615,
+    "lon": 88.6782,
+    "phone": "01800000102",
+    "address": "Kalikapur, Manda, Naogaon"
+  },
+  {
+    "id": "kusumba_usc",
+    "nameBn": "কুসুম্বা ইউনিয়ন স্বাস্থ্য ও পরিবার কল্যাণ কেন্দ্র",
+    "nameEn": "Kusumba Union Health & Family Welfare Center",
+    "type": "clinic",
+    "lat": 24.7492,
+    "lon": 88.6974,
+    "phone": "01700000103",
+    "address": "Kusumba, Manda, Naogaon"
+  },
+  {
+    "id": "satihat_clinic",
+    "nameBn": "সতিহাট উপ-স্বাস্থ্য কেন্দ্র",
+    "nameEn": "Satihat Sub-Health Center",
+    "type": "clinic",
+    "lat": 24.7845,
+    "lon": 88.6621,
+    "phone": "01700000104",
+    "address": "Satihat, Manda, Naogaon"
+  },
+  {
+    "id": "jonoseba_pharmacy",
+    "nameBn": "জনসেবা ফার্মেসি",
+    "nameEn": "Jonoseba Pharmacy",
+    "type": "pharmacy",
+    "lat": 24.7712,
+    "lon": 88.6841,
+    "phone": "01900000105",
+    "address": "Manda Bazar, Naogaon"
+  },
+  {
+    "id": "prasadpur_pharmacy",
+    "nameBn": "প্রসাদপুর মেডিকেল হল",
+    "nameEn": "Prasadpur Medical Hall",
+    "type": "pharmacy",
+    "lat": 24.7749,
+    "lon": 88.6889,
+    "phone": "01700000106",
+    "address": "Prasadpur Bazar, Manda, Naogaon"
+  },
+  {
+    "id": "naogaon_sadar_hospital",
+    "nameBn": "নওগাঁ ২৫০ শয্যা জেলা সদর হাসপাতাল",
+    "nameEn": "Naogaon 250-Bed District Sadar Hospital",
+    "type": "hospital",
+    "lat": 24.8056,
+    "lon": 88.9433,
+    "phone": "074162412",
+    "address": "Hospital Road, Naogaon"
+  },
+  {
+    "id": "rmch_rajshahi",
+    "nameBn": "রাজশাহী মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Rajshahi Medical College Hospital",
+    "type": "hospital",
+    "lat": 24.3716,
+    "lon": 88.5877,
+    "phone": "0721772150",
+    "address": "Laxmipur, Rajshahi"
+  }
+]

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/db/app_database.dart';
 import '../../data/repositories/case_repository.dart';
+import '../../data/repositories/facility_repository.dart';
 import '../../data/repositories/guideline_repository.dart';
 
 /// Singleton Drift database provider for the Outpost app.
@@ -23,6 +24,12 @@ final caseRepositoryProvider = Provider<CaseRepository>((ref) {
 final guidelineRepositoryProvider = Provider<GuidelineRepository>((ref) {
   final db = ref.watch(appDatabaseProvider);
   return GuidelineRepository(database: db);
+});
+
+/// Repository provider for bundled OpenStreetMap facilities and Haversine sorting.
+final facilityRepositoryProvider = Provider<FacilityRepository>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return FacilityRepository(database: db);
 });
 
 /// Reactive stream of all locally persisted triage cases ordered newest-first.
