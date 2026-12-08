@@ -9,14 +9,15 @@ import '../state/language_provider.dart';
 
 /// Reusable application bar matching the Outpost Figma design specifications.
 ///
-/// Features the brand wordmark "outpost", an optional back button, a quick
-/// Case History shortcut button, and an interactive "বাংলা / EN" language toggle.
+/// Features the brand wordmark "outpost", an optional back button, quick
+/// Case History and Settings shortcut buttons, and a "বাংলা / EN" toggle.
 class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
   /// Creates an [OutpostAppBar].
   const OutpostAppBar({
     super.key,
     this.showBackButton = true,
     this.showHistoryButton = true,
+    this.showSettingsButton = true,
     this.title,
   });
 
@@ -25,6 +26,9 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   /// Whether to display the Case History shortcut icon.
   final bool showHistoryButton;
+
+  /// Whether to display the Settings shortcut icon.
+  final bool showSettingsButton;
 
   /// Optional custom title text overriding the default brand wordmark.
   final String? title;
@@ -62,7 +66,7 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                     ),
               ),
             ),
-            if (showHistoryButton) ...[
+            if (showHistoryButton)
               IconButton(
                 tooltip: strings.navHistory,
                 icon: const Icon(
@@ -73,8 +77,18 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   Navigator.of(context).pushNamed(AppRoutes.caseHistory);
                 },
               ),
-              const SizedBox(width: AppSpacing.xs),
-            ],
+            if (showSettingsButton)
+              IconButton(
+                tooltip: strings.navSettings,
+                icon: const Icon(
+                  Icons.settings_outlined,
+                  color: AppColors.primaryTeal,
+                ),
+                onPressed: () {
+                  Navigator.of(context).pushNamed(AppRoutes.settings);
+                },
+              ),
+            const SizedBox(width: AppSpacing.xs),
             // Language switch toggle button (বাংলা / EN)
             InkWell(
               borderRadius: AppSpacing.badgeBorderRadius,

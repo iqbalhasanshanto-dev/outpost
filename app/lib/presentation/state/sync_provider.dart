@@ -10,10 +10,27 @@ import '../../data/sync/explain_service.dart';
 import '../../data/sync/sync_service.dart';
 import 'database_provider.dart';
 
-/// Runtime-configurable backend base URL provider (defaulting to [ApiConfig.defaultBaseUrl]).
+/// Notifier managing the runtime-configurable backend base URL.
 ///
-/// Can be updated from Settings for physical device LAN testing without rebuilding.
-final apiBaseUrlProvider = Provider<String>((ref) => ApiConfig.defaultBaseUrl);
+/// Defaults to [ApiConfig.defaultBaseUrl] (`http://10.0.2.2:8000`) and can be
+/// updated from [SettingsScreen] for physical phone LAN testing.
+class ApiBaseUrlNotifier extends Notifier<String> {
+  @override
+  String build() => ApiConfig.defaultBaseUrl;
+
+  /// Updates the active backend base URL if [url] is non-empty.
+  void setBaseUrl(String url) {
+    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleaned.isNotEmpty) {
+      state = cleaned;
+    }
+  }
+}
+
+/// Runtime-configurable backend base URL provider.
+final apiBaseUrlProvider = NotifierProvider<ApiBaseUrlNotifier, String>(
+  ApiBaseUrlNotifier.new,
+);
 
 /// Provider supplying the [SyncService] bound to Drift and [apiBaseUrlProvider].
 final syncServiceProvider = Provider<SyncService>((ref) {

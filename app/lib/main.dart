@@ -8,6 +8,7 @@ import 'data/sync/background_sync.dart';
 import 'presentation/screens/case_history_screen.dart';
 import 'presentation/screens/follow_up_screen.dart';
 import 'presentation/screens/nearest_facility_screen.dart';
+import 'presentation/screens/settings_screen.dart';
 import 'presentation/screens/splash_screen.dart';
 import 'presentation/screens/symptom_intake_screen.dart';
 import 'presentation/screens/triage_result_screen.dart';
@@ -64,6 +65,7 @@ class OutpostApp extends ConsumerWidget {
         AppRoutes.triageResult: (context) => const TriageResultScreen(),
         AppRoutes.nearestFacility: (context) => const NearestFacilityScreen(),
         AppRoutes.caseHistory: (context) => const CaseHistoryScreen(),
+        AppRoutes.settings: (context) => const SettingsScreen(),
       },
     );
   }

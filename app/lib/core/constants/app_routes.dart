@@ -20,4 +20,7 @@ abstract final class AppRoutes {
 
   /// Offline saved triage case history and sync status screen.
   static const String caseHistory = '/history';
+
+  /// App settings, language, offline data status, and backend API URL screen.
+  static const String settings = '/settings';
 }

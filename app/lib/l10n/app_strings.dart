@@ -124,6 +124,20 @@ class AppStrings {
     required this.selectAtLeastOneSymptom,
     required this.aiExplanationHeading,
     required this.aiExplanationLoading,
+    required this.filterAll,
+    required this.filterHospitalClinic,
+    required this.filterPharmacy,
+    required this.minutesShort,
+    required this.settingsTitle,
+    required this.settingsSubtitle,
+    required this.languageSectionTitle,
+    required this.offlineDataSectionTitle,
+    required this.readyOfflineBadge,
+    required this.backendUrlSectionTitle,
+    required this.backendUrlHint,
+    required this.saveUrlButton,
+    required this.urlSavedNotice,
+    required this.syncSectionTitle,
   });
 
   final String appName;
@@ -244,6 +258,41 @@ class AppStrings {
   final String selectAtLeastOneSymptom;
   final String aiExplanationHeading;
   final String aiExplanationLoading;
+  final String filterAll;
+  final String filterHospitalClinic;
+  final String filterPharmacy;
+  final String minutesShort;
+  final String settingsTitle;
+  final String settingsSubtitle;
+  final String languageSectionTitle;
+  final String offlineDataSectionTitle;
+  final String readyOfflineBadge;
+  final String backendUrlSectionTitle;
+  final String backendUrlHint;
+  final String saveUrlButton;
+  final String urlSavedNotice;
+  final String syncSectionTitle;
+
+  /// Returns localized snackbar text when tapping Call on a facility.
+  String callingFacilityNotice(String name, String phone) {
+    return this == bangla
+        ? '$name ($phone)-এ কল করার জন্য ডায়ালার প্রস্তুত'
+        : 'Ready to call $name ($phone)';
+  }
+
+  /// Returns localized count of seeded WHO guideline passages.
+  String guidelineChunksCountLabel(int count) {
+    return this == bangla
+        ? '$countটি ডব্লিউএইচও নির্দেশিকা প্যাসেজ'
+        : '$count WHO guideline passages';
+  }
+
+  /// Returns localized count of cached offline facilities.
+  String cachedClinicsCountLabel(int count) {
+    return this == bangla
+        ? '$countটি সংরক্ষিত চিকিৎসাকেন্দ্র'
+        : '$count cached health facilities';
+  }
 
   /// Returns localized confirmation when voice input matches [count] symptom(s).
   String voiceMatchedNotice(int count) {
@@ -401,6 +450,20 @@ class AppStrings {
     aiExplanationHeading:
         'সহজ ভাষায় এআই ব্যাখ্যা (WHO নির্দেশিকাভিত্তিক)',
     aiExplanationLoading: 'ডব্লিউএইচও নির্দেশিকা থেকে সহজ ব্যাখ্যা তৈরি হচ্ছে...',
+    filterAll: 'সব',
+    filterHospitalClinic: 'হাসপাতাল / ক্লিনিক',
+    filterPharmacy: 'ফার্মেসি',
+    minutesShort: 'মিনিট',
+    settingsTitle: 'সেটিংস',
+    settingsSubtitle: 'ভাষা, অফলাইন ডেটা এবং সিঙ্ক কনফিগারেশন',
+    languageSectionTitle: 'অ্যাপের ভাষা',
+    offlineDataSectionTitle: 'অফলাইন ডেটা অবস্থা',
+    readyOfflineBadge: 'অফলাইনে প্রস্তুত',
+    backendUrlSectionTitle: 'সার্ভার API ঠিকানা',
+    backendUrlHint: 'LAN server URL',
+    saveUrlButton: 'সংরক্ষণ করুন',
+    urlSavedNotice: 'API ঠিকানা সংরক্ষণ করা হয়েছে',
+    syncSectionTitle: 'সিঙ্ক অবস্থা',
   );
 
   /// English (en) translation map.
@@ -527,6 +590,20 @@ class AppStrings {
     aiExplanationHeading:
         'AI Plain-Language Explanation (Grounded in WHO)',
     aiExplanationLoading: 'Loading WHO-grounded plain-language summary...',
+    filterAll: 'All',
+    filterHospitalClinic: 'Hospital / Clinic',
+    filterPharmacy: 'Pharmacy',
+    minutesShort: 'min',
+    settingsTitle: 'Settings',
+    settingsSubtitle: 'Language, offline data, and sync configuration',
+    languageSectionTitle: 'App Language',
+    offlineDataSectionTitle: 'Offline Data Status',
+    readyOfflineBadge: 'Ready offline',
+    backendUrlSectionTitle: 'Backend API URL',
+    backendUrlHint: 'LAN server URL',
+    saveUrlButton: 'Save URL',
+    urlSavedNotice: 'Backend API URL updated',
+    syncSectionTitle: 'Sync Status',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

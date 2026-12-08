@@ -1,33 +1,111 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
-import '../../data/assets/mock_facilities.dart';
+import '../../data/repositories/facility_repository.dart';
 import '../../domain/entities/triage_models.dart';
+import '../../l10n/app_strings.dart';
+import '../state/database_provider.dart';
 import '../state/language_provider.dart';
 import '../state/triage_provider.dart';
 import '../widgets/offline_status_banner.dart';
 import '../widgets/outpost_app_bar.dart';
 
-/// Screen displaying mock nearest health facilities and emergency transport routes.
+enum _FacilityFilter { all, hospitalClinic, pharmacy }
+
+/// Screen displaying interactive `flutter_map` and Haversine-sorted facilities.
 ///
-/// Designed per Figma frame "10 · Nearby facilities". Works completely offline
-/// with pre-cached geospatial facility data for rural upazilas (Upazila Health
-/// Complex, Community Clinics, Union Sub-Centers, and Pharmacies).
-class NearestFacilityScreen extends ConsumerWidget {
+/// Designed per Figma frame `10 · Nearby facilities`. Works completely offline
+/// using bundled OpenStreetMap coordinates in Drift and falls back gracefully
+/// to the Manda Upazila demo center when GPS or map tiles are unavailable.
+class NearestFacilityScreen extends ConsumerStatefulWidget {
   /// Creates the [NearestFacilityScreen].
   const NearestFacilityScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NearestFacilityScreen> createState() =>
+      _NearestFacilityScreenState();
+}
+
+class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
+  double _originLat = FacilityRepository.defaultCenterLat;
+  double _originLon = FacilityRepository.defaultCenterLon;
+  List<NearbyFacility> _facilities = const <NearbyFacility>[];
+  bool _loading = true;
+  _FacilityFilter _filter = _FacilityFilter.all;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFacilities();
+  }
+
+  Future<void> _loadFacilities() async {
+    // 1. Try optional GPS lookup with short timeout; fall back cleanly offline.
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (serviceEnabled) {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.always ||
+            permission == LocationPermission.whileInUse) {
+          final pos = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(
+              accuracy: LocationAccuracy.medium,
+              timeLimit: Duration(seconds: 3),
+            ),
+          );
+          _originLat = pos.latitude;
+          _originLon = pos.longitude;
+        }
+      }
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[NearestFacility] Using Manda demo center: $error');
+      }
+    }
+
+    // 2. Load & sort facilities offline from Drift via Haversine.
+    final res =
+        await ref.read(facilityRepositoryProvider).getNearestFacilities(
+              userLat: _originLat,
+              userLon: _originLon,
+            );
+    if (!mounted) return;
+    setState(() {
+      _facilities = res.valueOrNull ?? const <NearbyFacility>[];
+      _loading = false;
+    });
+  }
+
+  List<NearbyFacility> get _filteredFacilities {
+    return switch (_filter) {
+      _FacilityFilter.all => _facilities,
+      _FacilityFilter.hospitalClinic => _facilities
+          .where(
+            (f) =>
+                f.type == FacilityType.hospital ||
+                f.type == FacilityType.clinic,
+          )
+          .toList(),
+      _FacilityFilter.pharmacy =>
+        _facilities.where((f) => f.type == FacilityType.pharmacy).toList(),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final isBangla = ref.watch(languageProvider).code == 'bn';
-
-    // Sort facilities by distance ascending
-    final sortedFacilities = List<FacilityItem>.from(mockFacilities)
-      ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    final visibleFacilities = _filteredFacilities;
 
     return Scaffold(
       appBar: const OutpostAppBar(showBackButton: true),
@@ -39,9 +117,8 @@ class NearestFacilityScreen extends ConsumerWidget {
             children: [
               const SizedBox(height: AppSpacing.xs),
               const Center(child: OfflineStatusBanner(compact: true)),
-              const SizedBox(height: AppSpacing.base),
+              const SizedBox(height: AppSpacing.md),
 
-              // Title Header
               Text(
                 strings.facilityTitle,
                 style: Theme.of(context).textTheme.headlineLarge,
@@ -51,225 +128,74 @@ class NearestFacilityScreen extends ConsumerWidget {
                 strings.facilitySubtitle,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              const SizedBox(height: AppSpacing.md),
+
+              // Interactive flutter_map header with offline fallback canvas
+              _FacilityMapHeader(
+                originLat: _originLat,
+                originLon: _originLon,
+                facilities: visibleFacilities,
+                strings: strings,
+                isBangla: isBangla,
+              ),
 
               const SizedBox(height: AppSpacing.md),
 
-              // Offline Region Map Preview Card (Figma 10 · Nearby facilities)
-              Container(
-                height: 120,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceCard,
-                  borderRadius: AppSpacing.cardBorderRadius,
-                  border: Border.all(color: AppColors.outlineBorder),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
+              // Facility type filter chips
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
                   children: [
-                    const Icon(
-                      Icons.map_outlined,
-                      size: 58,
-                      color: AppColors.outlineBorder,
+                    _FilterChipPill(
+                      label: strings.filterAll,
+                      selected: _filter == _FacilityFilter.all,
+                      onTap: () => setState(() => _filter = _FacilityFilter.all),
                     ),
-                    Positioned(
-                      bottom: AppSpacing.sm,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: 4.0,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceWhite,
-                          borderRadius: AppSpacing.badgeBorderRadius,
-                          border: Border.all(color: AppColors.outlineBorder),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.location_on_rounded,
-                              size: 14,
-                              color: AppColors.primaryTeal,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Text(
-                              strings.offlineMapPreview,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                            ),
-                          ],
-                        ),
+                    const SizedBox(width: AppSpacing.sm),
+                    _FilterChipPill(
+                      label: strings.filterHospitalClinic,
+                      selected: _filter == _FacilityFilter.hospitalClinic,
+                      onTap: () => setState(
+                        () => _filter = _FacilityFilter.hospitalClinic,
                       ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    _FilterChipPill(
+                      label: strings.filterPharmacy,
+                      selected: _filter == _FacilityFilter.pharmacy,
+                      onTap: () =>
+                          setState(() => _filter = _FacilityFilter.pharmacy),
                     ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: AppSpacing.base),
+              const SizedBox(height: AppSpacing.md),
 
-              // Sorted Facilities List
+              // Haversine-sorted facility list
               Expanded(
-                child: ListView.separated(
-                  itemCount: sortedFacilities.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: AppSpacing.mdCompact),
-                  itemBuilder: (context, index) {
-                    final item = sortedFacilities[index];
-                    final isHospital = item.type == FacilityType.hospital;
-
-                    final typeLabel = switch (item.type) {
-                      FacilityType.hospital => strings.facilityTypeHospital,
-                      FacilityType.clinic => strings.facilityTypeClinic,
-                      FacilityType.pharmacy => strings.facilityTypePharmacy,
-                    };
-
-                    return Container(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceCard,
-                        borderRadius: AppSpacing.cardBorderRadius,
-                        border: Border.all(color: AppColors.outlineBorder),
+                child: _loading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: AppColors.primaryTeal,
+                        ),
+                      )
+                    : ListView.separated(
+                        itemCount: visibleFacilities.length,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: AppSpacing.mdCompact),
+                        itemBuilder: (context, index) {
+                          final item = visibleFacilities[index];
+                          return _FacilityCard(
+                            item: item,
+                            isBangla: isBangla,
+                            strings: strings,
+                          );
+                        },
                       ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          // Facility icon badge
-                          Container(
-                            padding: const EdgeInsets.all(AppSpacing.mdCompact),
-                            decoration: BoxDecoration(
-                              color: isHospital
-                                  ? AppColors.emergencyRedLight
-                                  : AppColors.primaryLight,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              isHospital
-                                  ? Icons.local_hospital_rounded
-                                  : item.type == FacilityType.pharmacy
-                                      ? Icons.local_pharmacy_rounded
-                                      : Icons.medical_services_rounded,
-                              color: isHospital
-                                  ? AppColors.emergencyRed
-                                  : AppColors.primaryTeal,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-
-                          // Facility info
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  isBangla ? item.nameBn : item.nameEn,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
-                                      ?.copyWith(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                ),
-                                Text(
-                                  isBangla ? item.nameEn : item.nameBn,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
-                                      ?.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Wrap(
-                                  spacing: AppSpacing.sm,
-                                  crossAxisAlignment:
-                                      WrapCrossAlignment.center,
-                                  children: [
-                                    Text(
-                                      '${item.distanceKm} km · ${item.travelTimeMin} min',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                            color: AppColors.primaryTeal,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                    Text(
-                                      '• $typeLabel',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall,
-                                    ),
-                                    // Open status indicator
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: item.isOpenNow
-                                            ? AppColors.homeCareGreenLight
-                                            : AppColors.outlineBorder
-                                                .withValues(alpha: 0.3),
-                                        borderRadius:
-                                            AppSpacing.badgeBorderRadius,
-                                      ),
-                                      child: Text(
-                                        item.isOpenNow
-                                            ? strings.statusOpenNow
-                                            : strings.statusClosed,
-                                        style: TextStyle(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.bold,
-                                          color: item.isOpenNow
-                                              ? AppColors.homeCareGreen
-                                              : AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Direct Call Action button
-                          IconButton.filledTonal(
-                            style: IconButton.styleFrom(
-                              backgroundColor: AppColors.primaryLight,
-                              foregroundColor: AppColors.primaryTeal,
-                            ),
-                            icon: const Icon(
-                              Icons.phone_rounded,
-                              size: 20,
-                            ),
-                            tooltip: strings.callFacility,
-                            onPressed: () {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'Simulated calling ${isBangla ? item.nameBn : item.nameEn} (${item.phone})',
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
               ),
 
               const SizedBox(height: AppSpacing.sm),
-
-              // Action button to start new demo check
               ElevatedButton(
                 onPressed: () {
                   ref.read(triageProvider.notifier).reset();
@@ -284,6 +210,272 @@ class NearestFacilityScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _FacilityMapHeader extends StatelessWidget {
+  const _FacilityMapHeader({
+    required this.originLat,
+    required this.originLon,
+    required this.facilities,
+    required this.strings,
+    required this.isBangla,
+  });
+
+  final double originLat;
+  final double originLon;
+  final List<NearbyFacility> facilities;
+  final AppStrings strings;
+  final bool isBangla;
+
+  @override
+  Widget build(BuildContext context) {
+    final center = LatLng(originLat, originLon);
+    final markers = <Marker>[
+      // User / demo center pin
+      Marker(
+        point: center,
+        width: 34,
+        height: 34,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.primaryTeal,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.surfaceWhite, width: 2.5),
+          ),
+          child: const Icon(
+            Icons.my_location_rounded,
+            size: 16,
+            color: AppColors.surfaceWhite,
+          ),
+        ),
+      ),
+      // Top 6 nearby facility pins
+      ...facilities.take(6).map((f) {
+        final pinColor = switch (f.type) {
+          FacilityType.hospital => AppColors.emergencyRed,
+          FacilityType.pharmacy => AppColors.clinicianTodayAmber,
+          FacilityType.clinic => AppColors.primaryTeal,
+        };
+        return Marker(
+          point: LatLng(f.lat, f.lon),
+          width: 32,
+          height: 32,
+          child: Tooltip(
+            message: isBangla ? f.nameBn : f.nameEn,
+            child: Icon(
+              Icons.location_on_rounded,
+              color: pinColor,
+              size: 30,
+            ),
+          ),
+        );
+      }),
+    ];
+
+    return ClipRRect(
+      borderRadius: AppSpacing.cardBorderRadius,
+      child: Container(
+        height: 185,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceCard,
+          borderRadius: AppSpacing.cardBorderRadius,
+          border: Border.all(color: AppColors.outlineBorder),
+        ),
+        child: Stack(
+          children: [
+            FlutterMap(
+              options: MapOptions(
+                initialCenter: center,
+                initialZoom: 12.5,
+                backgroundColor: AppColors.surfaceCard,
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.outpost.triage',
+                ),
+                MarkerLayer(markers: markers),
+              ],
+            ),
+            Positioned(
+              left: AppSpacing.sm,
+              bottom: AppSpacing.sm,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 4.0,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceWhite.withValues(alpha: 0.94),
+                  borderRadius: AppSpacing.badgeBorderRadius,
+                  border: Border.all(color: AppColors.outlineBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.location_on_rounded,
+                      size: 14,
+                      color: AppColors.primaryTeal,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Text(
+                      strings.offlineMapPreview,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterChipPill extends StatelessWidget {
+  const _FilterChipPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onTap(),
+      selectedColor: AppColors.primaryTeal,
+      backgroundColor: AppColors.surfaceCard,
+      labelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: selected ? AppColors.surfaceWhite : AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+      side: BorderSide(
+        color: selected ? AppColors.primaryTeal : AppColors.outlineBorder,
+      ),
+    );
+  }
+}
+
+class _FacilityCard extends StatelessWidget {
+  const _FacilityCard({
+    required this.item,
+    required this.isBangla,
+    required this.strings,
+  });
+
+  final NearbyFacility item;
+  final bool isBangla;
+  final AppStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    final isHospital = item.type == FacilityType.hospital;
+    final typeLabel = switch (item.type) {
+      FacilityType.hospital => strings.facilityTypeHospital,
+      FacilityType.clinic => strings.facilityTypeClinic,
+      FacilityType.pharmacy => strings.facilityTypePharmacy,
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceCard,
+        borderRadius: AppSpacing.cardBorderRadius,
+        border: Border.all(color: AppColors.outlineBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.mdCompact),
+            decoration: BoxDecoration(
+              color: isHospital
+                  ? AppColors.emergencyRedLight
+                  : AppColors.primaryLight,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isHospital
+                  ? Icons.local_hospital_rounded
+                  : item.type == FacilityType.pharmacy
+                      ? Icons.local_pharmacy_rounded
+                      : Icons.medical_services_rounded,
+              color: isHospital ? AppColors.emergencyRed : AppColors.primaryTeal,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isBangla ? item.nameBn : item.nameEn,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                Text(
+                  item.address,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      '${item.distanceKm.toStringAsFixed(1)} km · ${item.travelTimeMin} ${strings.minutesShort}',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppColors.primaryTeal,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    Text(
+                      '• $typeLabel',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton.filledTonal(
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.primaryLight,
+              foregroundColor: AppColors.primaryTeal,
+            ),
+            icon: const Icon(Icons.phone_rounded, size: 20),
+            tooltip: strings.callFacility,
+            onPressed: () {
+              final displayName = isBangla ? item.nameBn : item.nameEn;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    strings.callingFacilityNotice(displayName, item.phone),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }
