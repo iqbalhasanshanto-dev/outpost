@@ -1,7 +1,7 @@
 /// Core enums for the Outpost clinical triage prototype.
 ///
 /// These enums define the target patient category, triage severity levels,
-/// and supported app languages across Phase 1 and beyond.
+/// sync states, and supported app languages across Phase 1 and beyond.
 library;
 
 /// Represents who the intake assessment is being performed for.
@@ -50,4 +50,30 @@ enum AppLanguage {
 
   /// Native display name for the language switcher.
   final String nativeName;
+}
+
+/// Synchronization state of a locally persisted triage case.
+enum SyncStatus {
+  /// Case is saved locally and waiting to be uploaded to the backend.
+  pending('pending'),
+
+  /// Case has been successfully uploaded and acknowledged by the server.
+  synced('synced'),
+
+  /// Last sync attempt failed; remains queued for retry with backoff.
+  failed('failed');
+
+  const SyncStatus(this.key);
+
+  /// Normalized storage key persisted in SQLite.
+  final String key;
+
+  /// Parses a persisted string key into [SyncStatus], defaulting to [pending].
+  static SyncStatus fromKey(String? key) {
+    return switch (key) {
+      'synced' => SyncStatus.synced,
+      'failed' => SyncStatus.failed,
+      _ => SyncStatus.pending,
+    };
+  }
 }
