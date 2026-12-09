@@ -7,6 +7,7 @@ import '../../core/constants/triage_enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/sync/explain_service.dart';
+import '../../domain/entities/triage_models.dart';
 import '../../domain/triage/triage_engine.dart';
 import '../../l10n/app_strings.dart';
 import '../state/language_provider.dart';
