@@ -96,11 +96,9 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 ref.read(languageProvider.notifier).toggleLanguage();
               },
               child: Container(
-                width: 76.0,
+                width: 68.0,
+                height: 32.0,
                 alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 6.0,
-                ),
                 decoration: BoxDecoration(
                   color: AppColors.primaryLight,
                   borderRadius: AppSpacing.badgeBorderRadius,
