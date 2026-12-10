@@ -52,12 +52,18 @@ class TriageNotifier extends Notifier<TriageState> {
     return const TriageState();
   }
 
-  /// Sets the patient category ([ForWhom]).
+  /// Sets the patient category ([ForWhom]) and resets downstream answers.
   void setForWhom(ForWhom forWhom) {
-    state = state.copyWith(forWhom: forWhom);
+    if (state.forWhom == forWhom) return;
+    state = state.copyWith(
+      forWhom: forWhom,
+      selectedSymptoms: const <String>{},
+      followUpAnswers: const FollowUpAnswers(),
+      result: () => null,
+    );
   }
 
-  /// Toggles selection of a specific symptom ID.
+  /// Toggles selection of a specific symptom ID and clears stale follow-up answers.
   void toggleSymptom(String symptomId) {
     final updated = Set<String>.from(state.selectedSymptoms);
     if (updated.contains(symptomId)) {
@@ -65,12 +71,19 @@ class TriageNotifier extends Notifier<TriageState> {
     } else {
       updated.add(symptomId);
     }
-    state = state.copyWith(selectedSymptoms: updated);
+    state = state.copyWith(
+      selectedSymptoms: updated,
+      followUpAnswers: const FollowUpAnswers(),
+      result: () => null,
+    );
   }
 
   /// Replaces the entire set of selected symptoms.
   void setSymptoms(Set<String> symptoms) {
-    state = state.copyWith(selectedSymptoms: Set<String>.from(symptoms));
+    state = state.copyWith(
+      selectedSymptoms: Set<String>.from(symptoms),
+      result: () => null,
+    );
   }
 
   /// Updates the duration of reported symptoms.

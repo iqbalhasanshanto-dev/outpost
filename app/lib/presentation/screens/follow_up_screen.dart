@@ -83,11 +83,15 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(stringsProvider);
     final activeLanguage = ref.watch(languageProvider);
-    final forWhom = ref.watch(triageProvider).forWhom;
+    final triageState = ref.watch(triageProvider);
+    final forWhom = triageState.forWhom;
     final isBangla = activeLanguage == AppLanguage.bn;
 
-    // Filter red-flag rules applicable to current patient category
-    final applicableRules = FollowUpFlow.applicableRedFlags(forWhom);
+    // Filter red-flag rules applicable to current patient category and symptoms
+    final applicableRules = FollowUpFlow.applicableRedFlags(
+      forWhom,
+      symptoms: triageState.selectedSymptoms,
+    );
 
     return PopScope(
       canPop: _currentStep == 0,

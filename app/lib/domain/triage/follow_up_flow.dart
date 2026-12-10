@@ -25,13 +25,20 @@ abstract final class FollowUpFlow {
   /// Symptom key representing an unspecified ("Other") symptom.
   static const String otherSymptomKey = 'other';
 
-  /// Returns only the [RedFlagRule] items relevant to [forWhom].
-  static List<RedFlagRule> applicableRedFlags(ForWhom forWhom) {
+  /// Returns only the [RedFlagRule] items relevant to [forWhom] and [symptoms].
+  static List<RedFlagRule> applicableRedFlags(
+    ForWhom forWhom, {
+    Set<String> symptoms = const <String>{},
+  }) {
+    final includePregnancy =
+        forWhom == ForWhom.pregnant || symptoms.contains('pregnancy');
     return RedFlagEngine.rules
         .where(
           (rule) =>
               rule.applicableForWhom == null ||
-              rule.applicableForWhom == forWhom,
+              rule.applicableForWhom == forWhom ||
+              (includePregnancy &&
+                  rule.applicableForWhom == ForWhom.pregnant),
         )
         .toList();
   }

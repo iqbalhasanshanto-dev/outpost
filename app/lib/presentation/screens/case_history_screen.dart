@@ -189,9 +189,14 @@ class _SyncSummaryCard extends StatelessWidget {
                 if (showSavedWillSync) ...[
                   const SizedBox(height: 2),
                   Text(
-                    strings.savedWillSyncMessage,
+                    syncState.lastSyncFailed &&
+                            syncState.lastErrorMessage != null
+                        ? '${strings.savedWillSyncMessage} (${syncState.lastErrorMessage})'
+                        : strings.savedWillSyncMessage,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.clinicianTodayAmber,
+                          color: syncState.lastSyncFailed
+                              ? AppColors.emergencyRed
+                              : AppColors.clinicianTodayAmber,
                           fontWeight: FontWeight.w500,
                         ),
                   ),

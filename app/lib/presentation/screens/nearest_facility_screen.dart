@@ -148,6 +148,10 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
                 facilities: visibleFacilities,
                 strings: strings,
                 isBangla: isBangla,
+                onRefreshGps: () {
+                  setState(() => _loading = true);
+                  _loadFacilities();
+                },
               ),
 
               const SizedBox(height: AppSpacing.md),
@@ -267,6 +271,7 @@ class _FacilityMapHeader extends StatelessWidget {
     required this.facilities,
     required this.strings,
     required this.isBangla,
+    required this.onRefreshGps,
   });
 
   final double originLat;
@@ -275,6 +280,7 @@ class _FacilityMapHeader extends StatelessWidget {
   final List<NearbyFacility> facilities;
   final AppStrings strings;
   final bool isBangla;
+  final VoidCallback onRefreshGps;
 
   @override
   Widget build(BuildContext context) {
@@ -349,35 +355,49 @@ class _FacilityMapHeader extends StatelessWidget {
             Positioned(
               left: AppSpacing.sm,
               bottom: AppSpacing.sm,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 4.0,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceWhite.withValues(alpha: 0.94),
-                  borderRadius: AppSpacing.badgeBorderRadius,
-                  border: Border.all(color: AppColors.outlineBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.location_on_rounded,
-                      size: 14,
-                      color: AppColors.primaryTeal,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Text(
-                      usingLiveGps
-                          ? strings.liveGpsMapLabel
-                          : strings.offlineMapPreview,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                  ],
+              child: InkWell(
+                onTap: onRefreshGps,
+                borderRadius: AppSpacing.badgeBorderRadius,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: 4.0,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceWhite.withValues(alpha: 0.94),
+                    borderRadius: AppSpacing.badgeBorderRadius,
+                    border: Border.all(color: AppColors.outlineBorder),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        usingLiveGps
+                            ? Icons.my_location_rounded
+                            : Icons.location_off_rounded,
+                        size: 14,
+                        color: usingLiveGps
+                            ? AppColors.primaryTeal
+                            : AppColors.clinicianTodayAmber,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        usingLiveGps
+                            ? strings.liveGpsMapLabel
+                            : strings.offlineMapPreview,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      const Icon(
+                        Icons.refresh_rounded,
+                        size: 13,
+                        color: AppColors.primaryTeal,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

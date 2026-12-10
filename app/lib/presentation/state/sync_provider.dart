@@ -58,6 +58,7 @@ class SyncUiState {
     this.isSyncing = false,
     this.lastSummary,
     this.lastSyncFailed = false,
+    this.lastErrorMessage,
     this.lastSyncedAt,
   });
 
@@ -73,6 +74,9 @@ class SyncUiState {
   /// `true` if the most recent sync attempt failed (cases remain safe locally).
   final bool lastSyncFailed;
 
+  /// Human-readable reason for the last sync failure, if any.
+  final String? lastErrorMessage;
+
   /// Timestamp of the last successful sync.
   final DateTime? lastSyncedAt;
 
@@ -82,6 +86,7 @@ class SyncUiState {
     bool? isSyncing,
     SyncSummary? Function()? lastSummary,
     bool? lastSyncFailed,
+    String? Function()? lastErrorMessage,
     DateTime? Function()? lastSyncedAt,
   }) {
     return SyncUiState(
@@ -89,6 +94,9 @@ class SyncUiState {
       isSyncing: isSyncing ?? this.isSyncing,
       lastSummary: lastSummary != null ? lastSummary() : this.lastSummary,
       lastSyncFailed: lastSyncFailed ?? this.lastSyncFailed,
+      lastErrorMessage: lastErrorMessage != null
+          ? lastErrorMessage()
+          : this.lastErrorMessage,
       lastSyncedAt: lastSyncedAt != null ? lastSyncedAt() : this.lastSyncedAt,
     );
   }
@@ -156,7 +164,11 @@ class SyncNotifier extends Notifier<SyncUiState> {
       );
     }
 
-    state = state.copyWith(isSyncing: true, lastSyncFailed: false);
+    state = state.copyWith(
+      isSyncing: true,
+      lastSyncFailed: false,
+      lastErrorMessage: () => null,
+    );
 
     final service = ref.read(syncServiceProvider);
     final result = await service.syncPendingCases(force: force);
@@ -166,14 +178,16 @@ class SyncNotifier extends Notifier<SyncUiState> {
         state = state.copyWith(
           isSyncing: false,
           lastSyncFailed: false,
+          lastErrorMessage: () => null,
           lastSummary: () => summary,
           lastSyncedAt: () => DateTime.now(),
         );
       },
-      onFailure: (_) {
+      onFailure: (failure) {
         state = state.copyWith(
           isSyncing: false,
           lastSyncFailed: true,
+          lastErrorMessage: () => failure.message,
         );
       },
     );

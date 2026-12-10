@@ -96,6 +96,11 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
           setState(() => _lastTranscript = words);
 
           final matched = VoiceSymptomMapper.extractFromTranscript(words);
+          final durationHint =
+              VoiceSymptomMapper.extractDurationFromTranscript(words);
+          if (durationHint != null) {
+            ref.read(triageProvider.notifier).setDuration(durationHint);
+          }
           if (matched.isNotEmpty) {
             final current = ref.read(triageProvider).selectedSymptoms;
             ref

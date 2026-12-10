@@ -1,3 +1,5 @@
+import '../entities/triage_models.dart';
+
 /// Maps spoken Bangla and English transcripts to standardized Outpost symptom IDs.
 ///
 /// Kept in `domain/triage/` so widgets remain free of clinical/matching logic
@@ -99,5 +101,62 @@ abstract final class VoiceSymptomMapper {
       }
     }
     return matched;
+  }
+
+  /// Extracts a [SymptomDuration] hint from spoken Bangla/English [transcript].
+  ///
+  /// Returns `null` when no clear duration phrase is detected so the user can
+  /// choose manually on the follow-up screen.
+  static SymptomDuration? extractDurationFromTranscript(String transcript) {
+    final normalized = transcript.trim().toLowerCase();
+    if (normalized.isEmpty) return null;
+
+    const threePlusKeywords = [
+      '৩ দিন',
+      'তিন দিন',
+      'তিন চার দিন',
+      '৩-৪ দিন',
+      'চার দিন',
+      '৪ দিন',
+      'পাঁচ দিন',
+      '৫ দিন',
+      'সপ্তাহ',
+      'অনেক দিন',
+      '3+ day',
+      '3 day',
+      '3-4 day',
+      '2 to 3 day',
+      'two to three day',
+      '4 day',
+      '5 day',
+      'three day',
+      'four day',
+      'week',
+    ];
+    for (final kw in threePlusKeywords) {
+      if (normalized.contains(kw)) {
+        return SymptomDuration.threePlusDays;
+      }
+    }
+
+    const oneToTwoKeywords = [
+      '১-২ দিন',
+      'গতকাল',
+      'কালকে',
+      '২ দিন',
+      'দুই দিন',
+      '1-2 day',
+      '1 to 2 day',
+      '2 day',
+      'two day',
+      'yesterday',
+    ];
+    for (final kw in oneToTwoKeywords) {
+      if (normalized.contains(kw)) {
+        return SymptomDuration.oneToTwoDays;
+      }
+    }
+
+    return null;
   }
 }

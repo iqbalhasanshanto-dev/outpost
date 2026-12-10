@@ -231,7 +231,7 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
 
               const SizedBox(height: AppSpacing.md),
 
-              // WHO Guideline Citation Card (per rules.md safety boundary 5)
+              // WHO Guideline Citation Card (tap to expand full passage)
               Text(
                 strings.guidelineSourceHeading,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -240,49 +240,58 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
               ),
               const SizedBox(height: AppSpacing.xs),
               Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceCard,
                   borderRadius: AppSpacing.cardBorderRadius,
                   border: Border.all(color: AppColors.outlineBorder),
                 ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
+                child: Theme(
+                  data: Theme.of(context).copyWith(
+                    dividerColor: Colors.transparent,
+                  ),
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: 2,
+                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      0,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    leading: const Icon(
                       Icons.menu_book_rounded,
                       size: 22,
                       color: AppColors.primaryTeal,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            result.guidelineSource,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.textPrimary,
-                                ),
+                    title: Text(
+                      result.guidelineSource,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textPrimary,
                           ),
-                          const SizedBox(height: 3),
-                          Text(
-                            result.sectionCitation,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                          ),
-                        ],
-                      ),
                     ),
-                  ],
+                    subtitle: Text(
+                      result.sectionCitation,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                    ),
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          result.guidelinePassage ?? reasonText,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: AppColors.textPrimary,
+                                    height: 1.4,
+                                  ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 

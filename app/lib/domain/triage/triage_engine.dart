@@ -155,6 +155,7 @@ class TriageEngine {
             reasonEn: baseEvaluated.reasonEn,
             guidelineSource: topChunk.source,
             sectionCitation: topChunk.section,
+            guidelinePassage: topChunk.chunkText,
             selfCareSteps: baseEvaluated.selfCareSteps,
             needsClinicianReview: baseEvaluated.needsClinicianReview,
           );

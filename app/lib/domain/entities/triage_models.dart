@@ -128,6 +128,7 @@ class TriageResult {
     required this.reasonEn,
     required this.guidelineSource,
     required this.sectionCitation,
+    this.guidelinePassage,
     this.selfCareSteps = const <String>[],
     this.needsClinicianReview = false,
   });
@@ -146,6 +147,9 @@ class TriageResult {
 
   /// Specific chapter/section citation grounding this decision.
   final String sectionCitation;
+
+  /// Optional WHO guideline excerpt retrieved from offline FTS5 storage.
+  final String? guidelinePassage;
 
   /// Safe, non-pharmacological supportive care steps (safe hydration, resting).
   ///
