@@ -76,6 +76,30 @@ abstract final class VoiceSymptomMapper {
       'trauma',
       'cut',
     ],
+    'dizziness': [
+      'মাথা ঘোরা',
+      'মাথা ঘুরছে',
+      'মাথা ঘুরতেছে',
+      'মাথা চক্কর',
+      'অজ্ঞান',
+      'dizzy',
+      'dizziness',
+      'vertigo',
+      'faint',
+      'fainting',
+      'lightheaded',
+    ],
+    'rash': [
+      'ফুসকুড়ি',
+      'চুলকানি',
+      'র‍্যাশ',
+      'র্যাশ',
+      'rash',
+      'skin rash',
+      'itching',
+      'itchy',
+      'hives',
+    ],
     'other': [
       'দুর্বলতা',
       'গায়ে ব্যথা',
@@ -112,6 +136,14 @@ abstract final class VoiceSymptomMapper {
     if (normalized.isEmpty) return null;
 
     const threePlusKeywords = [
+      'দু-তিনদিন',
+      'দু-তিন দিন',
+      'দুই-তিনদিন',
+      'দুই-তিন দিন',
+      'দুই তিন দিন',
+      '২-৩ দিন',
+      '২ ৩ দিন',
+      'তিনদিন',
       '৩ দিন',
       'তিন দিন',
       'তিন চার দিন',
@@ -125,6 +157,7 @@ abstract final class VoiceSymptomMapper {
       '3+ day',
       '3 day',
       '3-4 day',
+      '2-3 day',
       '2 to 3 day',
       'two to three day',
       '4 day',
@@ -141,10 +174,13 @@ abstract final class VoiceSymptomMapper {
 
     const oneToTwoKeywords = [
       '১-২ দিন',
+      '১-২দিন',
       'গতকাল',
       'কালকে',
       '২ দিন',
+      '২দিন',
       'দুই দিন',
+      'দুইদিন',
       '1-2 day',
       '1 to 2 day',
       '2 day',
@@ -154,6 +190,29 @@ abstract final class VoiceSymptomMapper {
     for (final kw in oneToTwoKeywords) {
       if (normalized.contains(kw)) {
         return SymptomDuration.oneToTwoDays;
+      }
+    }
+
+    const todayKeywords = [
+      'আজকে',
+      'আজ সকাল',
+      'সকাল থেকে',
+      'দুপুর থেকে',
+      'বিকেল থেকে',
+      'সন্ধ্যা থেকে',
+      'রাত থেকে',
+      'একটু আগে',
+      'আজ',
+      'today',
+      'this morning',
+      'this afternoon',
+      'this evening',
+      'since morning',
+      'since afternoon',
+    ];
+    for (final kw in todayKeywords) {
+      if (normalized.contains(kw)) {
+        return SymptomDuration.today;
       }
     }
 

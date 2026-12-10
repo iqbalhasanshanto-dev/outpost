@@ -80,6 +80,66 @@
     "address": "Laxmipur, Rajshahi"
   },
   {
+    "id": "islami_bank_mch_rajshahi",
+    "nameBn": "ইসলামী ব্যাংক মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Islami Bank Medical College Hospital",
+    "type": "hospital",
+    "lat": 24.4079,
+    "lon": 88.6061,
+    "phone": "0721761501",
+    "address": "Nowdapara, Airport Road, Rajshahi"
+  },
+  {
+    "id": "barind_mch_rajshahi",
+    "nameBn": "বরেন্দ্র মেডিকেল কলেজ ও হাসপাতাল",
+    "nameEn": "Barind Medical College & Hospital",
+    "type": "hospital",
+    "lat": 24.3792,
+    "lon": 88.6226,
+    "phone": "0721760901",
+    "address": "Padma Residential Area, Rajshahi"
+  },
+  {
+    "id": "rajshahi_eye_hospital",
+    "nameBn": "রাজশাহী চক্ষু হাসপাতাল",
+    "nameEn": "Rajshahi Eye Hospital",
+    "type": "hospital",
+    "lat": 24.3734,
+    "lon": 88.5902,
+    "phone": "0721772201",
+    "address": "Laxmipur, Rajshahi"
+  },
+  {
+    "id": "amchattar_urban_clinic",
+    "nameBn": "আমচত্বর নগর প্রাথমিক স্বাস্থ্য কেন্দ্র",
+    "nameEn": "Amchattar Urban Primary Health Clinic",
+    "type": "clinic",
+    "lat": 24.4018,
+    "lon": 88.6095,
+    "phone": "01711000301",
+    "address": "Amchattar, Rajshahi"
+  },
+  {
+    "id": "lazz_pharma_rajshahi",
+    "nameBn": "লাজ ফার্মা রাজশাহী",
+    "nameEn": "Lazz Pharma Rajshahi",
+    "type": "pharmacy",
+    "lat": 24.3741,
+    "lon": 88.5928,
+    "phone": "01711000302",
+    "address": "Laxmipur / Bhadra, Rajshahi"
+  },
+  {
+    "id": "amchattar_model_pharmacy",
+    "nameBn": "আমচত্বর মডেল ফার্মেসি",
+    "nameEn": "Amchattar Model Pharmacy",
+    "type": "pharmacy",
+    "lat": 24.4025,
+    "lon": 88.6108,
+    "phone": "01711000303",
+    "address": "Amchattar More, Rajshahi"
+  },
+  {
     "id": "dmch_dhaka",
     "nameBn": "ঢাকা মেডিকেল কলেজ হাসপাতাল",
     "nameEn": "Dhaka Medical College Hospital",

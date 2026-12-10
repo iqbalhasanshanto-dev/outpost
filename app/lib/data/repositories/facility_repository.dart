@@ -80,9 +80,11 @@ class FacilityRepository {
   final AssetBundle _assetBundle;
   final Map<String, String> _addressCache = <String, String>{};
 
-  /// Seeds [demo_clinics.json] into Drift's `Facilities` table if empty.
+  /// Seeds [demo_clinics.json] into Drift's `Facilities` table when empty or
+  /// when new bundled facilities have been added, and ensures [_addressCache]
+  /// is populated on cold starts.
   ///
-  /// Returns the number of facilities inserted (`0` if already seeded).
+  /// Returns the number of facilities upserted (`0` if already up to date).
   Future<Result<int, Failure>> seedIfEmpty({
     String assetPath = defaultAssetPath,
   }) async {
@@ -93,11 +95,27 @@ class FacilityRepository {
             readsFrom: {_db.facilities},
           )
           .getSingle();
-      if (countRow.read<int>('total') >= 10) {
+      final existingCount = countRow.read<int>('total');
+
+      final rawJson = await _assetBundle.loadString(assetPath);
+      final decoded = jsonDecode(rawJson);
+      final bundledCount = decoded is List<dynamic> ? decoded.length : 0;
+
+      if (decoded is List<dynamic> && _addressCache.isEmpty) {
+        for (final item in decoded) {
+          if (item is! Map<String, dynamic>) continue;
+          final id = (item['id'] as String?)?.trim() ?? '';
+          final address = (item['address'] as String?)?.trim() ?? '';
+          if (id.isNotEmpty && address.isNotEmpty) {
+            _addressCache[id] = address;
+          }
+        }
+      }
+
+      if (existingCount >= bundledCount && bundledCount > 0) {
         return const Result<int, Failure>.success(0);
       }
 
-      final rawJson = await _assetBundle.loadString(assetPath);
       return seedFromJsonString(rawJson);
     } on Object catch (error, stackTrace) {
       _logDebugError('Failed to seed facilities', error, stackTrace);

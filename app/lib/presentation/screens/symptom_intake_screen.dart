@@ -204,6 +204,16 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
         icon: Icons.healing_rounded,
       ),
       (
+        id: 'dizziness',
+        label: strings.symptomDizziness,
+        icon: Icons.cyclone_rounded,
+      ),
+      (
+        id: 'rash',
+        label: strings.symptomRash,
+        icon: Icons.grain_rounded,
+      ),
+      (
         id: 'other',
         label: strings.symptomOther,
         icon: Icons.more_horiz_rounded,
