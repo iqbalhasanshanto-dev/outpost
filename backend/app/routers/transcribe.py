@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
-from app.services.whisper import transcribe_audio
+from app.services.whisper import WhisperNotConfiguredError, transcribe_audio
 
 router = APIRouter(tags=["transcribe"])
 
@@ -33,11 +33,18 @@ async def transcribe_voice(
     if len(audio_bytes) > MAX_AUDIO_BYTES:
         raise HTTPException(status_code=413, detail="Audio file exceeds 10 MB limit.")
 
-    outcome = transcribe_audio(
-        audio_bytes=audio_bytes,
-        filename=file.filename or "audio.wav",
-        language=language,
-    )
+    try:
+        outcome = transcribe_audio(
+            audio_bytes=audio_bytes,
+            filename=file.filename or "audio.wav",
+            language=language,
+        )
+    except WhisperNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
     return TranscribeResponse(
         transcript=outcome.transcript,
         symptom_ids=outcome.symptom_ids,

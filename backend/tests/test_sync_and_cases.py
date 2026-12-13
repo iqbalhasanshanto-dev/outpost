@@ -54,6 +54,20 @@ def _sample_case(
     }
 
 
+def _auth_headers(client: TestClient) -> dict[str, str]:
+    """Logs in as the seeded demo clinician and returns Bearer auth headers."""
+    login_res = client.post(
+        "/auth/login",
+        json={
+            "email": "clinician@outpost.local",
+            "password": "demo-clinician-password",
+        },
+    )
+    assert login_res.status_code == 200
+    token = login_res.json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
 def test_health_endpoint(client: TestClient) -> None:
     """Verifies `/health` returns 200 ok."""
     res = client.get("/health")
@@ -61,9 +75,26 @@ def test_health_endpoint(client: TestClient) -> None:
     assert res.json() == {"status": "ok"}
 
 
+def test_clinician_auth_and_protected_cases(client: TestClient) -> None:
+    """Unauthenticated `/cases` returns 401; invalid login returns 401."""
+    unauth = client.get("/cases")
+    assert unauth.status_code == 401
+
+    bad_login = client.post(
+        "/auth/login",
+        json={"email": "clinician@outpost.local", "password": "wrong-password"},
+    )
+    assert bad_login.status_code == 401
+
+    headers = _auth_headers(client)
+    authed = client.get("/cases", headers=headers)
+    assert authed.status_code == 200
+
+
 def test_idempotent_sync_and_no_duplicates(client: TestClient) -> None:
     """Submitting the same case ID twice upserts without creating duplicates."""
     payload = {"cases": [_sample_case("case-101")]}
+    headers = _auth_headers(client)
 
     first = client.post("/sync", json=payload)
     assert first.status_code == 200
@@ -75,13 +106,15 @@ def test_idempotent_sync_and_no_duplicates(client: TestClient) -> None:
     assert second.status_code == 200
     assert second.json()["synced_ids"] == ["case-101"]
 
-    listed = client.get("/cases")
+    listed = client.get("/cases", headers=headers)
     assert listed.status_code == 200
     assert len(listed.json()) == 1
+    assert listed.json()[0]["original_level"] == "seeClinicianToday"
 
 
 def test_flagged_queue_filtering(client: TestClient) -> None:
     """Verifies `GET /cases?needs_review=true` and `level` filtering."""
+    headers = _auth_headers(client)
     client.post(
         "/sync",
         json={
@@ -93,18 +126,19 @@ def test_flagged_queue_filtering(client: TestClient) -> None:
         },
     )
 
-    flagged = client.get("/cases", params={"needs_review": "true"})
+    flagged = client.get("/cases", params={"needs_review": "true"}, headers=headers)
     assert flagged.status_code == 200
     flagged_ids = {item["id"] for item in flagged.json()}
     assert flagged_ids == {"case-flag", "case-emerg"}
 
-    emerg_only = client.get("/cases", params={"level": "emergency"})
+    emerg_only = client.get("/cases", params={"level": "emergency"}, headers=headers)
     assert emerg_only.status_code == 200
     assert [item["id"] for item in emerg_only.json()] == ["case-emerg"]
 
 
 def test_clinician_override_round_trip(client: TestClient) -> None:
-    """Verifies clinician override persists and syncs back on next `/sync`."""
+    """Verifies clinician override preserves original_level and syncs back."""
+    headers = _auth_headers(client)
     client.post(
         "/sync",
         json={"cases": [_sample_case("case-rev-1", level="seeClinicianToday", needs_review=True)]},
@@ -113,6 +147,7 @@ def test_clinician_override_round_trip(client: TestClient) -> None:
     # Override urgency to emergency with a clinical note
     review_res = client.patch(
         "/cases/case-rev-1/review",
+        headers=headers,
         json={
             "decision": "overridden",
             "new_level": "emergency",
@@ -121,6 +156,7 @@ def test_clinician_override_round_trip(client: TestClient) -> None:
     )
     assert review_res.status_code == 200
     reviewed = review_res.json()
+    assert reviewed["original_level"] == "seeClinicianToday"
     assert reviewed["level"] == "emergency"
     assert reviewed["clinician_decision"] == "overridden"
     assert reviewed["needs_review"] is False
@@ -138,3 +174,13 @@ def test_clinician_override_round_trip(client: TestClient) -> None:
     assert decisions[0]["level"] == "emergency"
     assert decisions[0]["clinician_decision"] == "overridden"
     assert "persistent high fever" in decisions[0]["clinician_note"]
+
+
+def test_eval_summary_endpoint(client: TestClient) -> None:
+    """Verifies `GET /eval/summary` returns live metrics from `eval/`."""
+    headers = _auth_headers(client)
+    res = client.get("/eval/summary", headers=headers)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["total_vignettes"] == 45
+    assert len(body["metrics"]) == 6

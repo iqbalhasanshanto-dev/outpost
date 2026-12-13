@@ -59,6 +59,7 @@ def init_db(db_path: str | None = None) -> None:
                 symptoms_json TEXT NOT NULL,
                 answers_json TEXT NOT NULL,
                 red_flags_json TEXT NOT NULL,
+                original_level TEXT,
                 level TEXT NOT NULL,
                 reason TEXT NOT NULL,
                 citation TEXT NOT NULL,
@@ -82,24 +83,50 @@ def init_db(db_path: str | None = None) -> None:
             """
         )
 
-        # Seed one demo clinician account from environment variables for Phase 4.
-        demo_email = os.getenv("DEMO_CLINICIAN_EMAIL", "clinician@outpost.local")
-        demo_password = os.getenv("DEMO_CLINICIAN_PASSWORD", "demo-clinician-password")
-        demo_name = os.getenv("DEMO_CLINICIAN_NAME", "Dr. Ayesha Rahman")
+        # Idempotent migration for existing databases lacking `original_level`.
+        columns = {
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(cases)").fetchall()
+        }
+        if "original_level" not in columns:
+            conn.execute("ALTER TABLE cases ADD COLUMN original_level TEXT")
+        conn.execute(
+            "UPDATE cases SET original_level = level WHERE original_level IS NULL"
+        )
 
-        existing = conn.execute(
-            "SELECT id FROM clinicians WHERE email = ?",
-            (demo_email,),
-        ).fetchone()
-        if existing is None:
-            password_hash = _hash_password(demo_password, salt=demo_email)
-            conn.execute(
-                """
-                INSERT INTO clinicians (email, name, password_hash)
-                VALUES (?, ?, ?)
-                """,
-                (demo_email, demo_name, password_hash),
-            )
+        # Seed the demo clinician account only in dev/test or when OUTPOST_DEMO_MODE=true.
+        env = os.getenv("OUTPOST_ENV", "development").strip().lower()
+        demo_mode = os.getenv("OUTPOST_DEMO_MODE", "").strip().lower() in {
+            "1",
+            "true",
+            "yes",
+        }
+        if env in {"development", "dev", "test", "testing"} or demo_mode:
+            demo_email = os.getenv("DEMO_CLINICIAN_EMAIL", "clinician@outpost.local")
+            demo_password = os.getenv("DEMO_CLINICIAN_PASSWORD", "").strip()
+            if not demo_password:
+                if env in {"development", "dev", "test", "testing"}:
+                    demo_password = "demo-clinician-password"
+                else:
+                    raise RuntimeError(
+                        "DEMO_CLINICIAN_PASSWORD must be set when OUTPOST_DEMO_MODE=true "
+                        "outside development/test."
+                    )
+            demo_name = os.getenv("DEMO_CLINICIAN_NAME", "Dr. Ayesha Rahman")
+
+            existing = conn.execute(
+                "SELECT id FROM clinicians WHERE email = ?",
+                (demo_email,),
+            ).fetchone()
+            if existing is None:
+                password_hash = _hash_password(demo_password, salt=demo_email)
+                conn.execute(
+                    """
+                    INSERT INTO clinicians (email, name, password_hash)
+                    VALUES (?, ?, ?)
+                    """,
+                    (demo_email, demo_name, password_hash),
+                )
 
         conn.commit()
     finally:

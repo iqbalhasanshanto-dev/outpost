@@ -8,6 +8,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.auth import require_clinician
 from app.db.database import get_db
 from app.schemas import CaseOut, CaseReviewIn, TriageLevelLiteral
 
@@ -18,6 +19,7 @@ router = APIRouter(prefix="/cases", tags=["cases"])
 def list_cases(
     needs_review: Optional[bool] = Query(default=None),
     level: Optional[TriageLevelLiteral] = Query(default=None),
+    _clinician: dict[str, str] = Depends(require_clinician),
     db: sqlite3.Connection = Depends(get_db),
 ) -> list[CaseOut]:
     """Lists synced triage cases, optionally filtered by `needs_review` or `level`."""
@@ -48,6 +50,7 @@ def list_cases(
 @router.get("/{case_id}", response_model=CaseOut)
 def get_case(
     case_id: str,
+    _clinician: dict[str, str] = Depends(require_clinician),
     db: sqlite3.Connection = Depends(get_db),
 ) -> CaseOut:
     """Returns a single triage case by ID or 404 if not found."""
@@ -61,6 +64,7 @@ def get_case(
 def review_case(
     case_id: str,
     payload: CaseReviewIn,
+    _clinician: dict[str, str] = Depends(require_clinician),
     db: sqlite3.Connection = Depends(get_db),
 ) -> CaseOut:
     """Records a clinician Confirm or Override decision and note on a case."""
@@ -79,7 +83,8 @@ def review_case(
     db.execute(
         """
         UPDATE cases
-        SET level = ?,
+        SET original_level = COALESCE(original_level, level),
+            level = ?,
             clinician_decision = ?,
             clinician_note = ?,
             reviewed_at = ?,

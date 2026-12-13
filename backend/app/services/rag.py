@@ -32,6 +32,7 @@ SYMPTOM_MESH_MAP: dict[str, list[str]] = {
     "bleeding": ["bleeding", "uncontrolled_bleeding", "pregnancy_bleeding"],
     "stomach": ["abdominal_pain", "diarrhea", "vomiting"],
     "headache": ["headache", "preeclampsia", "stiff_neck"],
+    "diarrhea": ["diarrhea", "vomiting", "dehydration"],
     "vomiting_diarrhea": ["diarrhea", "vomiting", "dehydration"],
     "pregnancy": ["pregnant", "pregnancy_bleeding", "preeclampsia"],
     "injury": ["injury", "trauma", "wound"],

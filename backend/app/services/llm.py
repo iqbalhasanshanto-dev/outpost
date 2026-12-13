@@ -11,6 +11,7 @@ Enforces all Outpost safety boundaries:
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass
@@ -18,14 +19,27 @@ from typing import Callable, Literal, Optional
 
 from app.services.rag import RetrievedPassage
 
+logger = logging.getLogger(__name__)
+
 # Medication / dosage patterns strictly forbidden in patient-facing output.
 FORBIDDEN_MEDICATION_PATTERN = re.compile(
     r"\b("
     r"paracetamol|acetaminophen|ibuprofen|aspirin|amoxicillin|azithromycin|"
     r"antibiotic|antibiotics|penicillin|metronidazole|omeprazole|naproxen|"
-    r"tablet|tablets|capsule|capsules|syrup|mg|ml|dose|dosage"
+    r"napa|seclo|tablet|tablets|capsule|capsules|syrup|mg|ml|dose|dosage"
     r")\b",
     re.IGNORECASE,
+)
+
+# Bangla medication names, brands, and dosage units (no ASCII \b on Unicode script).
+FORBIDDEN_BANGLA_MEDICATION_PATTERN = re.compile(
+    r"("
+    r"প্যারাসিটামল|নাপা|এইস|অ্যাসপিরিন|আইবুপ্রোফেন|"
+    r"অ্যান্টিবায়োটিক|অ্যান্টিবায়োটিক|অ্যামোক্সিসিলিন|অ্যাজিথ্রোমাইসিন|"
+    r"মেট্রোনিডাজল|ওমিপ্রাজল|সেকলো|পেনিসিলিন|"
+    r"ট্যাবলেট|ক্যাপসুল|সিরাপ|মি\.গ্রা\.|মিগ্রা|মি\.লি\.|মিলি|ডোজ|মাত্রা|"
+    r"ওষুধ খান|ঔষধ খান"
+    r")"
 )
 
 
@@ -41,8 +55,11 @@ class ExplainOutcome:
 
 
 def contains_forbidden_medication(text: str) -> bool:
-    """Returns `True` if [text] mentions any medication name or dosage unit."""
-    return bool(FORBIDDEN_MEDICATION_PATTERN.search(text))
+    """Returns `True` if [text] mentions any English or Bangla medication/dosage."""
+    return bool(
+        FORBIDDEN_MEDICATION_PATTERN.search(text)
+        or FORBIDDEN_BANGLA_MEDICATION_PATTERN.search(text)
+    )
 
 
 def _build_system_prompt(language: Literal["bn", "en"]) -> str:
@@ -180,17 +197,31 @@ def generate_explanation(
     try:
         raw_output = caller(user_prompt, system_prompt)
     except Exception:
+        logger.exception(
+            "LLM explanation call failed for triage_level=%s language=%s; "
+            "falling back to deterministic WHO summary.",
+            triage_level,
+            language,
+        )
         raw_output = None
 
     # Enforce medication-free guardrail; discard unsafe LLM output if triggered.
-    if raw_output and not contains_forbidden_medication(raw_output):
-        return ExplainOutcome(
-            triage_level=triage_level,
-            explanation=raw_output,
-            citations=citations,
-            used_llm=True,
-            escalated=False,
-        )
+    if raw_output:
+        if contains_forbidden_medication(raw_output):
+            logger.warning(
+                "Discarded LLM explanation violating medication guardrail "
+                "for triage_level=%s language=%s.",
+                triage_level,
+                language,
+            )
+        else:
+            return ExplainOutcome(
+                triage_level=triage_level,
+                explanation=raw_output,
+                citations=citations,
+                used_llm=True,
+                escalated=False,
+            )
 
     fallback = _deterministic_fallback(
         passages=passages,

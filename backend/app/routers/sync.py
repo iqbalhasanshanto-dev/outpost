@@ -34,13 +34,14 @@ def sync_cases(
                 symptoms_json,
                 answers_json,
                 red_flags_json,
+                original_level,
                 level,
                 reason,
                 citation,
                 needs_review,
                 sync_status
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
             ON CONFLICT(id) DO UPDATE SET
                 created_at = excluded.created_at,
                 for_whom = excluded.for_whom,
@@ -49,6 +50,7 @@ def sync_cases(
                 red_flags_json = excluded.red_flags_json,
                 reason = excluded.reason,
                 citation = excluded.citation,
+                original_level = COALESCE(cases.original_level, excluded.original_level),
                 level = CASE
                     WHEN cases.clinician_decision IS NULL THEN excluded.level
                     ELSE cases.level
@@ -66,6 +68,7 @@ def sync_cases(
                 item.symptoms_json,
                 item.answers_json,
                 item.red_flags_json,
+                item.level,
                 item.level,
                 item.reason,
                 item.citation,

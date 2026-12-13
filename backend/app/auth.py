@@ -1,0 +1,169 @@
+"""Clinician authentication and signed bearer token verification for Outpost.
+
+Patients never log in on mobile; only clinicians accessing `/cases` and `/eval`
+authenticate via `POST /auth/login` and send `Authorization: Bearer <token>`.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import logging
+import os
+import sqlite3
+import time
+from typing import Any, Optional
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from app.db.database import get_db
+
+logger = logging.getLogger(__name__)
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+_TOKEN_TTL_SECONDS = 60 * 60 * 24  # 24 hours
+_DEV_FALLBACK_SECRET = "outpost-dev-secret-local-only"
+_warned_dev_secret = False
+
+
+def _is_dev_or_test_env() -> bool:
+    env = os.getenv("OUTPOST_ENV", "development").strip().lower()
+    return env in {"development", "dev", "test", "testing"}
+
+
+def _get_secret_key() -> bytes:
+    """Returns the HMAC signing secret from `AUTH_SECRET_KEY`.
+
+    Fails fast outside development/test environments if `AUTH_SECRET_KEY` is
+    unset so production deployments never sign tokens with a known string.
+    """
+    global _warned_dev_secret
+    raw = os.getenv("AUTH_SECRET_KEY", "").strip()
+    if raw:
+        return raw.encode("utf-8")
+    if not _is_dev_or_test_env():
+        raise RuntimeError(
+            "AUTH_SECRET_KEY must be set when OUTPOST_ENV is not development/test."
+        )
+    if not _warned_dev_secret:
+        logger.warning(
+            "AUTH_SECRET_KEY is not set; using local development fallback secret."
+        )
+        _warned_dev_secret = True
+    return _DEV_FALLBACK_SECRET.encode("utf-8")
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    """Verifies a plaintext password against a `salt$hex` PBKDF2-SHA256 hash."""
+    if "$" not in stored_hash:
+        return False
+    salt, expected_hex = stored_hash.split("$", 1)
+    derived = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        salt.encode("utf-8"),
+        100_000,
+    ).hex()
+    return hmac.compare_digest(derived, expected_hex)
+
+
+def create_access_token(*, email: str, name: str) -> str:
+    """Creates an HMAC-SHA256 signed token with expiration."""
+    payload = {
+        "sub": email,
+        "name": name,
+        "exp": int(time.time()) + _TOKEN_TTL_SECONDS,
+    }
+    payload_bytes = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    payload_b64 = base64.urlsafe_b64encode(payload_bytes).decode("ascii").rstrip("=")
+    sig = hmac.new(_get_secret_key(), payload_b64.encode("ascii"), hashlib.sha256).digest()
+    sig_b64 = base64.urlsafe_b64encode(sig).decode("ascii").rstrip("=")
+    return f"{payload_b64}.{sig_b64}"
+
+
+def verify_access_token(token: str) -> dict[str, Any]:
+    """Verifies signature and expiration of a signed bearer token."""
+    parts = token.split(".")
+    if len(parts) != 2:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token.",
+        )
+
+    payload_b64, sig_b64 = parts
+    expected_sig = hmac.new(
+        _get_secret_key(), payload_b64.encode("ascii"), hashlib.sha256
+    ).digest()
+    expected_sig_b64 = base64.urlsafe_b64encode(expected_sig).decode("ascii").rstrip("=")
+    if not hmac.compare_digest(sig_b64, expected_sig_b64):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication token signature.",
+        )
+
+    padding = "=" * (-len(payload_b64) % 4)
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(payload_b64 + padding).decode("utf-8"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Malformed authentication token.",
+        ) from exc
+
+    exp = payload.get("exp")
+    if not isinstance(exp, int) or exp < int(time.time()):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication token has expired.",
+        )
+    return payload
+
+
+def authenticate_clinician(
+    db: sqlite3.Connection, *, email: str, password: str
+) -> dict[str, str]:
+    """Validates clinician email/password against the SQLite `clinicians` table."""
+    normalized_email = email.strip().lower()
+    row = db.execute(
+        "SELECT email, name, password_hash FROM clinicians WHERE lower(email) = ?",
+        (normalized_email,),
+    ).fetchone()
+    if row is None or not verify_password(password, row["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid clinician email or password.",
+        )
+    token = create_access_token(email=row["email"], name=row["name"])
+    return {
+        "token": token,
+        "email": row["email"],
+        "name": row["name"],
+    }
+
+
+def require_clinician(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, str]:
+    """FastAPI dependency enforcing a valid clinician Bearer token."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Clinician authentication required.",
+        )
+
+    payload = verify_access_token(credentials.credentials)
+    email = str(payload.get("sub", "")).strip().lower()
+    row = db.execute(
+        "SELECT email, name FROM clinicians WHERE lower(email) = ?",
+        (email,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Clinician account not found.",
+        )
+    return {"email": row["email"], "name": row["name"]}

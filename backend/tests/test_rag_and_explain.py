@@ -108,11 +108,42 @@ def test_transcribe_endpoint_and_bangla_symptom_extraction() -> None:
         )
         assert empty_res.status_code == 400
 
-        ok_res = client.post(
+        unconfigured_res = client.post(
             "/transcribe",
             files={"file": ("sample.wav", b"RIFFfakewavbytes", "audio/wav")},
             data={"language": "bn"},
         )
-        assert ok_res.status_code == 200
-        assert ok_res.json()["language"] == "bn"
-        assert ok_res.json()["used_whisper"] is False
+        assert unconfigured_res.status_code == 503
+        assert "WHISPER_API_KEY" in unconfigured_res.json()["detail"]
+
+
+def test_bangla_medication_guardrail_and_diarrhea_rag(tmp_path: Path) -> None:
+    """Bangla medication leaks are rejected and Flutter `diarrhea` ID retrieves WHO passages."""
+    assert contains_forbidden_medication("জ্বর কমাতে নাপা ৫০০ মি.গ্রা. ট্যাবলেট খান") is True
+    assert contains_forbidden_medication("পর্যাপ্ত বিশুদ্ধ পানি পান করুন ও বিশ্রাম নিন") is False
+
+    passage = RetrievedPassage(
+        id="imci_diarrhea",
+        source="WHO IMCI Chart Booklet",
+        section="Diarrhoea and Dehydration",
+        text="Give extra fluid and seek clinician care if signs of dehydration appear.",
+        tags="child diarrhea vomiting dehydration",
+        score=0.9,
+    )
+    outcome = generate_explanation(
+        passages=[passage],
+        triage_level="homeCare",
+        language="bn",
+        llm_caller=lambda _p, _s: "মেট্রোনিডাজল ট্যাবলেট ও অ্যান্টিবায়োটিক দিন।",
+    )
+    assert outcome.used_llm is False
+    assert not contains_forbidden_medication(outcome.explanation)
+
+    source_json = Path(__file__).resolve().parents[1] / "app" / "data" / "who_guidelines.json"
+    (tmp_path / "who_guidelines.json").write_text(
+        source_json.read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    index = GuidelineRAGIndex(data_dir=tmp_path)
+    results = index.retrieve(symptoms=["diarrhea"], for_whom="child", top_k=3)
+    assert len(results) >= 1

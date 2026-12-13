@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.db.database import init_db
-from app.routers import cases, explain, sync, transcribe
+from app.routers import auth, cases, eval as eval_router, explain, sync, transcribe
 
 
 @asynccontextmanager
@@ -46,8 +46,10 @@ def create_app() -> FastAPI:
         """Lightweight liveness check endpoint."""
         return {"status": "ok"}
 
+    application.include_router(auth.router)
     application.include_router(sync.router)
     application.include_router(cases.router)
+    application.include_router(eval_router.router)
     application.include_router(explain.router)
     application.include_router(transcribe.router)
     return application

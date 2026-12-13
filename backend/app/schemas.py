@@ -60,6 +60,7 @@ class CaseOut(BaseModel):
     symptoms_json: str
     answers_json: str
     red_flags_json: str
+    original_level: Optional[str] = None
     level: str
     reason: str
     citation: str
@@ -72,6 +73,8 @@ class CaseOut(BaseModel):
     @classmethod
     def from_row(cls, row: sqlite3.Row) -> CaseOut:
         """Converts a SQLite row into a [CaseOut] model."""
+        row_keys = set(row.keys())
+        orig = row["original_level"] if "original_level" in row_keys else None
         return cls(
             id=row["id"],
             created_at=row["created_at"],
@@ -79,6 +82,7 @@ class CaseOut(BaseModel):
             symptoms_json=row["symptoms_json"],
             answers_json=row["answers_json"],
             red_flags_json=row["red_flags_json"],
+            original_level=orig or row["level"],
             level=row["level"],
             reason=row["reason"],
             citation=row["citation"],
