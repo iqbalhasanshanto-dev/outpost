@@ -25,9 +25,11 @@ export function TopNav({ session }: TopNavProps) {
     <header className="border-b border-[#D6E5E1] bg-white">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EAF5F2] text-xl font-bold text-[#006B60]">
-            +
-          </div>
+          <img
+            src="/outpost-icon.png"
+            alt="Outpost logo"
+            className="h-9 w-9 rounded-xl object-contain"
+          />
           <div>
             <span className="text-lg font-bold tracking-tight text-[#006B60]">
               outpost

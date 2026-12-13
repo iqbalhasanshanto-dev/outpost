@@ -34,16 +34,26 @@ class SplashScreen extends ConsumerWidget {
               const Spacer(),
               // Welcome hero section matching Figma 01 · Welcome
               Container(
-                width: 92,
-                height: 92,
+                width: 96,
+                height: 96,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: AppColors.surfaceWhite,
                   borderRadius: AppSpacing.heroIconBorderRadius,
+                  border: Border.all(color: AppColors.outlineBorder),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryTeal.withValues(alpha: 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
-                child: const Icon(
-                  Icons.add,
-                  size: 48,
-                  color: AppColors.primaryTeal,
+                child: ClipRRect(
+                  borderRadius: AppSpacing.heroIconBorderRadius,
+                  child: Image.asset(
+                    'assets/images/outpost_logo.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(height: AppSpacing.mdCompact),

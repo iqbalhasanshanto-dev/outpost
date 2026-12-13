@@ -77,6 +77,8 @@ flutter:
   assets:
     - assets/guidelines/who_guidelines.json
     - assets/clinics/demo_clinics.json
+    - assets/images/outpost_icon.png
+    - assets/images/outpost_logo.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

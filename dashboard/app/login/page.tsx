@@ -47,9 +47,11 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-[#F2F8F6] px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-[#D6E5E1] bg-white p-8 shadow-sm">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EAF5F2] text-2xl font-bold text-[#006B60]">
-            +
-          </div>
+          <img
+            src="/outpost-logo.png"
+            alt="Outpost logo"
+            className="h-12 w-12 rounded-2xl border border-[#D6E5E1] bg-white object-cover"
+          />
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#006B60]">
               outpost
