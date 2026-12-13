@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { TopNav } from "@/components/top-nav";
 import { TriageBadge } from "@/components/triage-badge";
 import {
+  FOR_WHOM_LABELS,
   fetchCaseById,
   getClinicianSession,
   parseStringArray,
@@ -14,12 +15,6 @@ import {
   type ClinicianSession,
   type TriageLevel,
 } from "@/lib/api";
-
-const FOR_WHOM_LABELS: Record<string, string> = {
-  myself: "Adult (Myself)",
-  child: "Child (IMCI)",
-  pregnant: "Pregnant (Maternal)",
-};
 
 const LEVEL_OPTIONS: ReadonlyArray<{ value: TriageLevel; label: string }> = [
   { value: "emergency", label: "Emergency" },
@@ -40,7 +35,8 @@ function parseAnswersJson(raw: string): ParsedAnswers {
       return parsed as ParsedAnswers;
     }
     return {};
-  } catch {
+  } catch (err) {
+    console.warn("[Outpost] Failed to parse case answers_json:", err);
     return {};
   }
 }
@@ -208,6 +204,13 @@ export default function CaseDetailPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <TriageBadge level={caseItem.level} />
+                  {caseItem.clinician_decision === "overridden" &&
+                    caseItem.original_level &&
+                    caseItem.original_level !== caseItem.level && (
+                      <span className="rounded-full border border-[#825500]/30 bg-[#FFF0D2] px-2.5 py-1 text-xs font-semibold text-[#825500]">
+                        Originally: {caseItem.original_level}
+                      </span>
+                    )}
                   <span className="rounded-full bg-[#EAF5F2] px-3 py-1 text-xs font-semibold text-[#006B60]">
                     {FOR_WHOM_LABELS[caseItem.for_whom] ?? caseItem.for_whom}
                   </span>

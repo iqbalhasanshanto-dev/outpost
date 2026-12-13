@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   DEMO_CLINICIAN,
+  IS_DEMO_MODE,
   getClinicianSession,
   loginClinician,
 } from "@/lib/api";
@@ -15,8 +16,8 @@ import {
  */
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState<string>(DEMO_CLINICIAN.email);
-  const [password, setPassword] = useState<string>(DEMO_CLINICIAN.password);
+  const [email, setEmail] = useState<string>(IS_DEMO_MODE ? DEMO_CLINICIAN.email : "");
+  const [password, setPassword] = useState<string>(IS_DEMO_MODE ? DEMO_CLINICIAN.password : "");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -116,24 +117,25 @@ export default function LoginPage() {
           </button>
         </form>
 
-        {/* Clear demo credentials callout for hackathon judges */}
-        <div className="mt-6 rounded-xl border border-[#D6E5E1] bg-[#EAF5F2] p-3.5 text-xs text-[#173C38]">
-          <p className="font-semibold text-[#006B60]">
-            Demo Clinician Account (Pre-filled)
-          </p>
-          <p className="mt-1 text-[#536C68]">
-            Email:{" "}
-            <code className="font-mono text-[#173C38]">
-              {DEMO_CLINICIAN.email}
-            </code>
-          </p>
-          <p className="text-[#536C68]">
-            Password:{" "}
-            <code className="font-mono text-[#173C38]">
-              {DEMO_CLINICIAN.password}
-            </code>
-          </p>
-        </div>
+        {IS_DEMO_MODE && (
+          <div className="mt-6 rounded-xl border border-[#D6E5E1] bg-[#EAF5F2] p-3.5 text-xs text-[#173C38]">
+            <p className="font-semibold text-[#006B60]">
+              Demo Clinician Account (Pre-filled)
+            </p>
+            <p className="mt-1 text-[#536C68]">
+              Email:{" "}
+              <code className="font-mono text-[#173C38]">
+                {DEMO_CLINICIAN.email}
+              </code>
+            </p>
+            <p className="text-[#536C68]">
+              Password:{" "}
+              <code className="font-mono text-[#173C38]">
+                {DEMO_CLINICIAN.password}
+              </code>
+            </p>
+          </div>
+        )}
       </div>
     </main>
   );

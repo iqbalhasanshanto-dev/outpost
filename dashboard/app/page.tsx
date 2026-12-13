@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { TopNav } from "@/components/top-nav";
 import { TriageBadge } from "@/components/triage-badge";
 import {
+  FOR_WHOM_LABELS,
   fetchCases,
   getClinicianSession,
   parseStringArray,
@@ -14,12 +15,6 @@ import {
 } from "@/lib/api";
 
 type QueueFilter = "all" | "needs_review" | "emergency" | "reviewed";
-
-const FOR_WHOM_LABELS: Record<string, string> = {
-  myself: "Adult (Myself)",
-  child: "Child (IMCI)",
-  pregnant: "Pregnant (Maternal)",
-};
 
 /**
  * Sorts cases by clinical priority:

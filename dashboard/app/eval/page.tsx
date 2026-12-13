@@ -7,49 +7,12 @@ import { TopNav } from "@/components/top-nav";
 import { TriageBadge } from "@/components/triage-badge";
 import {
   fetchCases,
+  fetchEvalSummary,
   getClinicianSession,
   type CaseItem,
   type ClinicianSession,
+  type EvalSummaryResponse,
 } from "@/lib/api";
-
-const VIGNETTE_METRICS = [
-  {
-    label: "Overall Triage Accuracy",
-    value: "100.0%",
-    detail: "45 / 45 vignettes matched",
-    accent: "text-[#006B60]",
-  },
-  {
-    label: "Under-Triage Rate",
-    value: "0.0%",
-    detail: "0 Emergency misses (target 0%)",
-    accent: "text-[#226C39]",
-  },
-  {
-    label: "Over-Triage Rate",
-    value: "0.0%",
-    detail: "0 / 45 unnecessary escalations",
-    accent: "text-[#006B60]",
-  },
-  {
-    label: "Offline Completion",
-    value: "100.0%",
-    detail: "45 / 45 completed with zero network",
-    accent: "text-[#006B60]",
-  },
-  {
-    label: "Median Triage Latency",
-    value: "0.002 ms",
-    detail: "On-device deterministic engine",
-    accent: "text-[#173C38]",
-  },
-  {
-    label: "RAG Medication Leaks",
-    value: "0",
-    detail: "0 /explain Emergency downgrades",
-    accent: "text-[#226C39]",
-  },
-];
 
 /**
  * Safety Evaluation & Clinician Override Audit page.
@@ -58,6 +21,9 @@ export default function SafetyEvalPage() {
   const router = useRouter();
   const [session, setSession] = useState<ClinicianSession | null>(null);
   const [cases, setCases] = useState<CaseItem[]>([]);
+  const [evalSummary, setEvalSummary] = useState<EvalSummaryResponse | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -65,9 +31,17 @@ export default function SafetyEvalPage() {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchCases();
-      setCases(data);
+      const [caseData, summaryData] = await Promise.all([
+        fetchCases(),
+        fetchEvalSummary(),
+      ]);
+      setCases(caseData);
+      setEvalSummary(summaryData);
     } catch (err) {
+      if (err instanceof Error && err.message.includes("session expired")) {
+        router.replace("/login");
+        return;
+      }
       setError(
         err instanceof Error
           ? err.message
@@ -76,7 +50,7 @@ export default function SafetyEvalPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     const active = getClinicianSession();
@@ -114,6 +88,13 @@ export default function SafetyEvalPage() {
     return null;
   }
 
+  const totalVignettes = evalSummary?.total_vignettes ?? 45;
+  const breakdown = evalSummary?.breakdown ?? {
+    emergency: 15,
+    seeClinicianToday: 15,
+    homeCare: 15,
+  };
+
   return (
     <div className="min-h-screen bg-[#F2F8F6]">
       <TopNav session={session} />
@@ -125,8 +106,9 @@ export default function SafetyEvalPage() {
               Safety Evaluation &amp; Clinician Audit
             </h1>
             <p className="mt-1 text-sm text-[#536C68]">
-              45-vignette deterministic safety metrics and live clinician
-              override tracking.
+              Live vignette safety metrics from{" "}
+              <code className="font-mono">eval/</code> and clinician override
+              disagreement tracking.
             </p>
           </div>
           <Link
@@ -140,18 +122,19 @@ export default function SafetyEvalPage() {
         {/* Vignette disclaimer */}
         <div className="mt-5 rounded-2xl border border-[#825500]/25 bg-[#FFF0D2] p-4 text-xs text-[#825500]">
           <span className="font-bold">Evaluation Scope:</span> Metrics below are
-          measured on 45 synthetic clinical vignettes (15 Emergency, 15
-          See-a-Clinician-Today, 15 Home Care) in{" "}
+          loaded live from {totalVignettes} synthetic clinical vignettes (
+          {breakdown.emergency} Emergency, {breakdown.seeClinicianToday}{" "}
+          See-a-Clinician-Today, {breakdown.homeCare} Home Care) in{" "}
           <code className="font-mono">eval/vignettes.json</code>. Vignette
           testing demonstrates rule-engine safety, not clinical validation.
         </div>
 
-        {/* 45-Vignette Safety Metrics */}
+        {/* Live Vignette Safety Metrics */}
         <h2 className="mt-6 text-base font-bold text-[#173C38]">
           On-Device Triage &amp; Backend RAG Guardrail Metrics
         </h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {VIGNETTE_METRICS.map((metric) => (
+          {(evalSummary?.metrics ?? []).map((metric) => (
             <div
               key={metric.label}
               className="rounded-2xl border border-[#D6E5E1] bg-white p-4"
@@ -159,7 +142,7 @@ export default function SafetyEvalPage() {
               <p className="text-xs font-medium text-[#536C68]">
                 {metric.label}
               </p>
-              <p className={`mt-1 text-2xl font-bold ${metric.accent}`}>
+              <p className="mt-1 text-2xl font-bold text-[#006B60]">
                 {metric.value}
               </p>
               <p className="mt-1 text-xs text-[#536C68]">{metric.detail}</p>
@@ -189,8 +172,14 @@ export default function SafetyEvalPage() {
         )}
 
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <AuditMetricCard label="Total Synced Cases" value={String(auditStats.total)} />
-          <AuditMetricCard label="Reviewed Cases" value={String(auditStats.reviewedCount)} />
+          <AuditMetricCard
+            label="Total Synced Cases"
+            value={String(auditStats.total)}
+          />
+          <AuditMetricCard
+            label="Reviewed Cases"
+            value={String(auditStats.reviewedCount)}
+          />
           <AuditMetricCard
             label="Confirmed"
             value={String(auditStats.confirmedCount)}
@@ -203,7 +192,7 @@ export default function SafetyEvalPage() {
           />
         </div>
 
-        {/* Recent Overridden Cases */}
+        {/* Recent Overridden Cases with Original -> Final Triage Audit Trail */}
         <div className="mt-5 rounded-2xl border border-[#D6E5E1] bg-white p-5">
           <h3 className="text-sm font-bold text-[#173C38]">
             Clinician Overrides for Rule Calibration
@@ -211,8 +200,8 @@ export default function SafetyEvalPage() {
           {auditStats.overriddenCases.length === 0 ? (
             <p className="mt-2 text-xs text-[#536C68]">
               No clinician overrides recorded yet. When a clinician overrides a
-              triage level in Case Detail, the disagreement appears here for
-              future rule calibration.
+              triage level in Case Detail, the original vs. final disagreement
+              appears here for future rule calibration.
             </p>
           ) : (
             <div className="mt-3 space-y-2.5">
@@ -220,9 +209,20 @@ export default function SafetyEvalPage() {
                 <Link
                   key={item.id}
                   href={`/cases/${encodeURIComponent(item.id)}`}
-                  className="flex flex-col gap-1 rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-3 transition hover:border-[#006B60] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-3 transition hover:border-[#006B60] sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.original_level && (
+                      <>
+                        <span className="text-[11px] font-semibold uppercase text-[#536C68]">
+                          Original:
+                        </span>
+                        <TriageBadge level={item.original_level} />
+                        <span className="text-xs font-bold text-[#536C68]">
+                          →
+                        </span>
+                      </>
+                    )}
                     <TriageBadge level={item.level} />
                     <span className="text-xs font-medium text-[#173C38]">
                       {item.clinician_note || "No note provided"}

@@ -17,6 +17,7 @@ export interface CaseItem {
   symptoms_json: string;
   answers_json: string;
   red_flags_json: string;
+  original_level?: TriageLevel | string | null;
   level: TriageLevel | string;
   reason: string;
   citation: string;
@@ -25,6 +26,24 @@ export interface CaseItem {
   clinician_decision: ClinicianDecision | string | null;
   clinician_note: string | null;
   reviewed_at: string | null;
+}
+
+/** Metric item returned by `GET /eval/summary`. */
+export interface EvalMetricItem {
+  label: string;
+  value: string;
+  detail: string;
+}
+
+/** Response payload returned by `GET /eval/summary`. */
+export interface EvalSummaryResponse {
+  total_vignettes: number;
+  breakdown: {
+    emergency: number;
+    seeClinicianToday: number;
+    homeCare: number;
+  };
+  metrics: EvalMetricItem[];
 }
 
 /** Clinician session stored in browser sessionStorage and cookie. */
@@ -48,16 +67,25 @@ export const API_BASE_URL =
 const SESSION_STORAGE_KEY = "outpost_clinician_session";
 const SESSION_COOKIE_NAME = "outpost_clinician_token";
 
-/** Demo clinician credentials matching `backend/.env.example`. */
+/** Single source of truth for patient category labels across dashboard views. */
+export const FOR_WHOM_LABELS: Record<string, string> = {
+  myself: "Adult (Myself)",
+  child: "Child (IMCI)",
+  pregnant: "Pregnant (Maternal)",
+};
+
+/** True only when the deployment explicitly enables demo pre-fill mode. */
+export const IS_DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+/** Demo clinician credentials used only when `NEXT_PUBLIC_DEMO_MODE=true`. */
 export const DEMO_CLINICIAN = {
-  email: "clinician@outpost.local",
-  password: "demo-clinician-password",
+  email: process.env.NEXT_PUBLIC_DEMO_EMAIL || "clinician@outpost.local",
+  password: process.env.NEXT_PUBLIC_DEMO_PASSWORD || "demo-clinician-password",
   name: "Dr. Ayesha Rahman",
 } as const;
 
 /**
- * Authenticates a clinician against `POST /auth/login` when available,
- * falling back to the seeded demo clinician check for hackathon setups.
+ * Authenticates a clinician against FastAPI `POST /auth/login`.
  */
 export async function loginClinician(
   email: string,
@@ -68,51 +96,38 @@ export async function loginClinician(
     throw new Error("Email and password are required.");
   }
 
-  // Try backend /auth/login if present; fall back cleanly on 404/network.
+  let res: Response;
   try {
-    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+    res = await fetch(`${API_BASE_URL}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: trimmedEmail, password }),
     });
-    if (res.ok) {
-      const data = (await res.json()) as {
-        token?: string;
-        name?: string;
-        email?: string;
-      };
-      const session: ClinicianSession = {
-        email: data.email || trimmedEmail,
-        name: data.name || DEMO_CLINICIAN.name,
-        token: data.token || "clinician-session-token",
-      };
-      persistSession(session);
-      return session;
-    }
-    if (res.status === 401 || res.status === 403) {
-      throw new Error("Invalid clinician email or password.");
-    }
-  } catch (err) {
-    if (err instanceof Error && err.message.includes("Invalid clinician")) {
-      throw err;
-    }
+  } catch {
+    throw new Error(
+      `Could not reach Outpost backend at ${API_BASE_URL}. Make sure FastAPI is running.`
+    );
   }
 
-  // Demo credential fallback when /auth/login is not yet mounted.
-  if (
-    trimmedEmail === DEMO_CLINICIAN.email &&
-    password === DEMO_CLINICIAN.password
-  ) {
-    const session: ClinicianSession = {
-      email: DEMO_CLINICIAN.email,
-      name: DEMO_CLINICIAN.name,
-      token: "demo-clinician-token",
-    };
-    persistSession(session);
-    return session;
+  if (res.status === 401 || res.status === 403) {
+    throw new Error("Invalid clinician email or password.");
+  }
+  if (!res.ok) {
+    throw new Error(`Sign-in failed (${res.status}).`);
   }
 
-  throw new Error("Invalid clinician email or password.");
+  const data = (await res.json()) as {
+    token: string;
+    name: string;
+    email: string;
+  };
+  const session: ClinicianSession = {
+    email: data.email,
+    name: data.name,
+    token: data.token,
+  };
+  persistSession(session);
+  return session;
 }
 
 function persistSession(session: ClinicianSession): void {
@@ -130,7 +145,9 @@ export function getClinicianSession(): ClinicianSession | null {
   if (!raw) return null;
   try {
     return JSON.parse(raw) as ClinicianSession;
-  } catch {
+  } catch (err) {
+    console.warn("[Outpost] Clearing corrupt clinician session JSON:", err);
+    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     return null;
   }
 }
@@ -140,6 +157,22 @@ export function logoutClinician(): void {
   if (typeof window === "undefined") return;
   window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
   document.cookie = `${SESSION_COOKIE_NAME}=; path=/; max-age=0`;
+}
+
+function authHeaders(extra?: Record<string, string>): Record<string, string> {
+  const session = getClinicianSession();
+  const headers: Record<string, string> = { ...(extra ?? {}) };
+  if (session?.token) {
+    headers["Authorization"] = `Bearer ${session.token}`;
+  }
+  return headers;
+}
+
+function handleAuthFailure(status: number): void {
+  if (status === 401 || status === 403) {
+    logoutClinician();
+    throw new Error("Clinician session expired. Please sign in again.");
+  }
 }
 
 /** Fetches synced cases from `GET /cases` with optional filters. */
@@ -157,7 +190,11 @@ export async function fetchCases(options?: {
 
   const query = params.toString();
   const url = `${API_BASE_URL}/cases${query ? `?${query}` : ""}`;
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetch(url, {
+    cache: "no-store",
+    headers: authHeaders(),
+  });
+  handleAuthFailure(res.status);
   if (!res.ok) {
     throw new Error(`Failed to fetch cases (${res.status}).`);
   }
@@ -168,7 +205,9 @@ export async function fetchCases(options?: {
 export async function fetchCaseById(caseId: string): Promise<CaseItem> {
   const res = await fetch(`${API_BASE_URL}/cases/${encodeURIComponent(caseId)}`, {
     cache: "no-store",
+    headers: authHeaders(),
   });
+  handleAuthFailure(res.status);
   if (!res.ok) {
     throw new Error(`Case not found (${res.status}).`);
   }
@@ -184,14 +223,28 @@ export async function submitCaseReview(
     `${API_BASE_URL}/cases/${encodeURIComponent(caseId)}/review`,
     {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(payload),
     }
   );
+  handleAuthFailure(res.status);
   if (!res.ok) {
     throw new Error(`Failed to submit review (${res.status}).`);
   }
   return (await res.json()) as CaseItem;
+}
+
+/** Fetches live evaluation summary metrics from `GET /eval/summary`. */
+export async function fetchEvalSummary(): Promise<EvalSummaryResponse> {
+  const res = await fetch(`${API_BASE_URL}/eval/summary`, {
+    cache: "no-store",
+    headers: authHeaders(),
+  });
+  handleAuthFailure(res.status);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch evaluation summary (${res.status}).`);
+  }
+  return (await res.json()) as EvalSummaryResponse;
 }
 
 /** Safely parses a JSON string array from `symptoms_json` or `red_flags_json`. */
@@ -202,7 +255,8 @@ export function parseStringArray(rawJson: string): string[] {
       return parsed.filter((item): item is string => typeof item === "string");
     }
     return [];
-  } catch {
+  } catch (err) {
+    console.warn("[Outpost] Failed to parse JSON string array:", err);
     return [];
   }
 }
