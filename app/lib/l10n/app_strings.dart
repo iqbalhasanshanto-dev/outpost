@@ -165,6 +165,10 @@ class AppStrings {
     required this.directionsTooltip,
     required this.directionsUnavailableNotice,
     required this.homeCareWarningWatchText,
+    required this.locationOffNotice,
+    required this.openLocationSettingsLabel,
+    required this.locationPermissionDeniedNotice,
+    required this.locatingGpsLabel,
   });
 
   final String appName;
@@ -326,6 +330,10 @@ class AppStrings {
   final String directionsTooltip;
   final String directionsUnavailableNotice;
   final String homeCareWarningWatchText;
+  final String locationOffNotice;
+  final String openLocationSettingsLabel;
+  final String locationPermissionDeniedNotice;
+  final String locatingGpsLabel;
 
   /// Returns a localized display label for a symptom card ID.
   String symptomLabel(String id) {
@@ -607,6 +615,11 @@ class AppStrings {
     directionsUnavailableNotice: 'এই ডিভাইসে ম্যাপ অ্যাপ খোলা যায়নি',
     homeCareWarningWatchText:
         'তীব্র শ্বাসকষ্ট, খাওয়ায় অক্ষমতা বা অতিরিক্ত দুর্বলতা দেখা দিলে সাথে সাথে হাসপাতালে যান।',
+    locationOffNotice: 'সঠিক দূরত্ব জানতে ফোনের লোকেশন (GPS) চালু করুন',
+    openLocationSettingsLabel: 'সেটিংস খুলুন',
+    locationPermissionDeniedNotice:
+        'লোকেশন অনুমতি বন্ধ আছে — অ্যাপ সেটিংস থেকে অনুমতি দিন',
+    locatingGpsLabel: 'জিপিএস অবস্থান খোঁজা হচ্ছে...',
   );
 
   /// English (en) translation map.
@@ -786,6 +799,11 @@ class AppStrings {
     directionsUnavailableNotice: 'Could not open maps app on this device',
     homeCareWarningWatchText:
         'If breathing difficulty, inability to drink, or severe weakness develops, seek emergency care immediately.',
+    locationOffNotice: 'Turn on Location (GPS) for accurate distances',
+    openLocationSettingsLabel: 'Open settings',
+    locationPermissionDeniedNotice:
+        'Location permission is disabled — enable it in App Settings',
+    locatingGpsLabel: 'Finding GPS location...',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

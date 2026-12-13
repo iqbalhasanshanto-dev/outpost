@@ -35,11 +35,14 @@ class NearestFacilityScreen extends ConsumerStatefulWidget {
       _NearestFacilityScreenState();
 }
 
-class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
+class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
+    with WidgetsBindingObserver {
   final MapController _mapController = MapController();
   double _originLat = FacilityRepository.defaultCenterLat;
   double _originLon = FacilityRepository.defaultCenterLon;
   bool _usingLiveGps = false;
+  bool _locatingGps = false;
+  bool _promptedLocationOff = false;
   List<NearbyFacility> _facilities = const <NearbyFacility>[];
   bool _loading = true;
   _FacilityFilter _filter = _FacilityFilter.all;
@@ -48,6 +51,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final isEmergency = ref.read(triageProvider).result?.level == TriageLevel.emergency;
     if (isEmergency) {
       _filter = _FacilityFilter.hospitalClinic;
@@ -57,8 +61,16 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _mapController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_usingLiveGps && !_locatingGps) {
+      _loadFacilities();
+    }
   }
 
   Future<void> _refreshFacilitiesForOrigin() async {
@@ -77,15 +89,55 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
     }
   }
 
-  Future<void> _loadFacilities() async {
+  void _showLocationPrompt({required bool isPermissionDeniedForever}) {
+    if (!mounted) return;
+    final strings = ref.read(stringsProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(
+          isPermissionDeniedForever
+              ? strings.locationPermissionDeniedNotice
+              : strings.locationOffNotice,
+        ),
+        action: SnackBarAction(
+          label: strings.openLocationSettingsLabel,
+          onPressed: () {
+            if (isPermissionDeniedForever) {
+              Geolocator.openAppSettings();
+            } else {
+              Geolocator.openLocationSettings();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _loadFacilities({bool userInitiated = false}) async {
     var hasLocationPermission = false;
     // 1. Check cached last-known GPS immediately so UI renders without waiting.
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (serviceEnabled) {
+      if (!serviceEnabled) {
+        _usingLiveGps = false;
+        if (userInitiated || !_promptedLocationOff) {
+          _promptedLocationOff = true;
+          _showLocationPrompt(isPermissionDeniedForever: false);
+        }
+      } else {
         var permission = await Geolocator.checkPermission();
         if (permission == LocationPermission.denied) {
           permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.deniedForever) {
+          _usingLiveGps = false;
+          if (userInitiated || !_promptedLocationOff) {
+            _promptedLocationOff = true;
+            _showLocationPrompt(isPermissionDeniedForever: true);
+          }
         }
         hasLocationPermission = permission == LocationPermission.always ||
             permission == LocationPermission.whileInUse;
@@ -108,12 +160,13 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
     await _refreshFacilitiesForOrigin();
     if (!mounted || !hasLocationPermission) return;
 
-    // 3. Refine asynchronously with a realistic 10s GPS fix timeout.
+    // 3. Refine asynchronously with a 20s GPS fix timeout for indoor/rural fixes.
+    setState(() => _locatingGps = true);
     try {
       final fresh = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 10),
+          timeLimit: Duration(seconds: 20),
         ),
       );
       if (!mounted) return;
@@ -124,6 +177,10 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
     } on Object catch (error) {
       if (kDebugMode) {
         debugPrint('[NearestFacility] Live GPS fix unavailable: $error');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _locatingGps = false);
       }
     }
   }
@@ -180,6 +237,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
                 originLat: _originLat,
                 originLon: _originLon,
                 usingLiveGps: _usingLiveGps,
+                locatingGps: _locatingGps,
                 facilities: visibleFacilities,
                 strings: strings,
                 isBangla: isBangla,
@@ -189,7 +247,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
                 },
                 onRefreshGps: () {
                   setState(() => _loading = true);
-                  _loadFacilities();
+                  _loadFacilities(userInitiated: true);
                 },
               ),
 
@@ -308,6 +366,7 @@ class _FacilityMapHeader extends StatelessWidget {
     required this.originLat,
     required this.originLon,
     required this.usingLiveGps,
+    required this.locatingGps,
     required this.facilities,
     required this.strings,
     required this.isBangla,
@@ -319,6 +378,7 @@ class _FacilityMapHeader extends StatelessWidget {
   final double originLat;
   final double originLon;
   final bool usingLiveGps;
+  final bool locatingGps;
   final List<NearbyFacility> facilities;
   final AppStrings strings;
   final bool isBangla;
@@ -427,20 +487,32 @@ class _FacilityMapHeader extends StatelessWidget {
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Text(
-                        usingLiveGps
-                            ? strings.liveGpsMapLabel
-                            : strings.offlineMapPreview,
+                        locatingGps && !usingLiveGps
+                            ? strings.locatingGpsLabel
+                            : usingLiveGps
+                                ? strings.liveGpsMapLabel
+                                : strings.offlineMapPreview,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.bold,
                             ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      const Icon(
-                        Icons.refresh_rounded,
-                        size: 13,
-                        color: AppColors.primaryTeal,
-                      ),
+                      if (locatingGps)
+                        const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: AppColors.primaryTeal,
+                          ),
+                        )
+                      else
+                        const Icon(
+                          Icons.refresh_rounded,
+                          size: 13,
+                          color: AppColors.primaryTeal,
+                        ),
                     ],
                   ),
                 ),
