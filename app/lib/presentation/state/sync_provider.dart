@@ -12,18 +12,56 @@ import 'database_provider.dart';
 
 /// Notifier managing the runtime-configurable backend base URL.
 ///
-/// Defaults to [ApiConfig.defaultBaseUrl] (`http://10.0.2.2:8000`) and can be
-/// updated from [SettingsScreen] for physical phone LAN testing.
+/// Defaults to [ApiConfig.defaultBaseUrl] (`http://10.0.2.2:8000`), hydrates
+/// any saved LAN URL from Drift `app_settings`, and persists updates so both
+/// foreground and WorkManager background sync use the saved server URL.
 class ApiBaseUrlNotifier extends Notifier<String> {
-  @override
-  String build() => ApiConfig.defaultBaseUrl;
+  static const String _settingKey = 'api_base_url';
 
-  /// Updates the active backend base URL if [url] is non-empty.
-  void setBaseUrl(String url) {
-    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
-    if (cleaned.isNotEmpty) {
-      state = cleaned;
+  @override
+  String build() {
+    Future<void>.microtask(_hydrateSavedUrl);
+    return ApiConfig.defaultBaseUrl;
+  }
+
+  Future<void> _hydrateSavedUrl() async {
+    try {
+      final db = ref.read(appDatabaseProvider);
+      final saved = await db.getSetting(_settingKey);
+      if (saved != null && saved.trim().isNotEmpty && saved != state) {
+        state = saved.trim();
+      }
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[ApiBaseUrlNotifier] Could not hydrate saved URL: $error');
+      }
     }
+  }
+
+  /// Validates and persists the active backend base URL (`http`/`https` with host).
+  ///
+  /// Returns `true` if valid and applied, or `false` if rejected.
+  Future<bool> setBaseUrl(String url) async {
+    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
+    final parsed = Uri.tryParse(cleaned);
+    final isValid = parsed != null &&
+        (parsed.scheme == 'http' || parsed.scheme == 'https') &&
+        parsed.host.isNotEmpty;
+    if (!isValid) {
+      if (kDebugMode) {
+        debugPrint('[ApiBaseUrlNotifier] Rejected invalid URL: "$url"');
+      }
+      return false;
+    }
+    state = cleaned;
+    try {
+      await ref.read(appDatabaseProvider).setSetting(_settingKey, cleaned);
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[ApiBaseUrlNotifier] Could not persist URL: $error');
+      }
+    }
+    return true;
   }
 }
 

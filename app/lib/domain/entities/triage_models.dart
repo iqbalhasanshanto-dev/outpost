@@ -130,6 +130,7 @@ class TriageResult {
     required this.sectionCitation,
     this.guidelinePassage,
     this.selfCareSteps = const <String>[],
+    this.selfCareStepsEn = const <String>[],
     this.needsClinicianReview = false,
   });
 
@@ -151,10 +152,15 @@ class TriageResult {
   /// Optional WHO guideline excerpt retrieved from offline FTS5 storage.
   final String? guidelinePassage;
 
-  /// Safe, non-pharmacological supportive care steps (safe hydration, resting).
+  /// Safe, non-pharmacological supportive care steps in Bangla.
   ///
   /// Strictly contains NO medication names or dosages per rules.md.
   final List<String> selfCareSteps;
+
+  /// Safe, non-pharmacological supportive care steps in English.
+  ///
+  /// Strictly contains NO medication names or dosages per rules.md.
+  final List<String> selfCareStepsEn;
 
   /// Flag indicating this case should be highlighted for clinician dashboard review.
   final bool needsClinicianReview;

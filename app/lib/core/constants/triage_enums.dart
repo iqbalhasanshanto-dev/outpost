@@ -31,7 +31,16 @@ enum TriageLevel {
   seeClinicianToday,
 
   /// Mild/self-limiting symptoms; safe for supportive home care and monitoring.
-  homeCare,
+  homeCare;
+
+  /// Parses a persisted or API string key into [TriageLevel].
+  static TriageLevel fromStorage(String? raw) {
+    return switch (raw) {
+      'emergency' => TriageLevel.emergency,
+      'seeClinicianToday' => TriageLevel.seeClinicianToday,
+      _ => TriageLevel.homeCare,
+    };
+  }
 }
 
 /// Supported app localization languages.

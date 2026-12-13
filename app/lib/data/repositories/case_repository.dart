@@ -89,6 +89,8 @@ class CaseRepository {
         redFlagsJson: jsonEncode(redFlags),
         level: triageResult.level.name,
         reason: reason,
+        reasonEn: Value(triageResult.reasonEn.trim()),
+        reasonBn: Value(triageResult.reasonBn.trim()),
         citation: citation,
         needsReview: Value(triageResult.needsClinicianReview),
         syncStatus: Value(SyncStatus.pending.key),

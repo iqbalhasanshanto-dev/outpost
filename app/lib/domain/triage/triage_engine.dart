@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../core/constants/triage_enums.dart';
 import '../../data/repositories/guideline_repository.dart';
 import '../entities/triage_models.dart';
@@ -87,12 +89,21 @@ class TriageEngine {
                   'রোগীকে বিশ্রামে রাখুন এবং নিয়মিত পর্যবেক্ষণ করুন।',
                   'আজকের মধ্যেই নিকটস্থ স্বাস্থ্যকেন্দ্রে যোগাযোগ করুন।',
                 ],
+          selfCareStepsEn: escalatedLevel == TriageLevel.homeCare
+              ? baseResult.selfCareStepsEn
+              : const <String>[
+                  'Keep the patient resting and monitor symptoms closely.',
+                  'Contact or visit the nearest health facility today.',
+                ],
           needsClinicianReview: true,
         );
       }
 
       return baseResult;
-    } catch (_) {
+    } on Object catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('[TriageEngine.evaluate] Fail-safe triggered: $error\n$stackTrace');
+      }
       // Fail-Safe Catch-All: Never crash, never default to home care.
       return const TriageResult(
         level: TriageLevel.seeClinicianToday,
@@ -157,12 +168,16 @@ class TriageEngine {
             sectionCitation: topChunk.section,
             guidelinePassage: topChunk.chunkText,
             selfCareSteps: baseEvaluated.selfCareSteps,
+            selfCareStepsEn: baseEvaluated.selfCareStepsEn,
             needsClinicianReview: baseEvaluated.needsClinicianReview,
           );
         },
         onFailure: (_) => baseEvaluated,
       );
-    } catch (_) {
+    } on Object catch (error, stackTrace) {
+      if (kDebugMode) {
+        debugPrint('[TriageEngine.evaluateWithGuidelines] Fail-safe triggered: $error\n$stackTrace');
+      }
       return const TriageResult(
         level: TriageLevel.seeClinicianToday,
         reasonBn:
@@ -217,6 +232,11 @@ class TriageEngine {
           'পর্যাপ্ত নিরাপদ পানি ও তরল খাবার পান করান।',
           'আজকের মধ্যেই নিকটস্থ কমিউনিটি ক্লিনিক বা স্বাস্থ্য কমপ্লেক্সে যোগাযোগ করুন।',
         ],
+        selfCareStepsEn: const [
+          'Rest and monitor symptoms closely.',
+          'Drink plenty of safe water and fluids.',
+          'Visit the nearest community clinic or health complex today.',
+        ],
         needsClinicianReview: true,
       );
     }
@@ -237,6 +257,12 @@ class TriageEngine {
           'পর্যাপ্ত বিশ্রাম নিন এবং শরীরকে চাপমুক্ত রাখুন।',
           'শিশুর ক্ষেত্রে বুকের দুধ বা স্বাভাবিক খাবার নিয়মিত দেওয়া চালিয়ে যান।',
           'যদি কোনো বিপদচিহ্ন (যেমন তীব্র শ্বাসকষ্ট, অতিরিক্ত দুর্বলতা বা জ্বর বৃদ্ধি) দেখা দেয়, তবে অবিলম্বে স্বাস্থ্যকেন্দ্রে যান।',
+        ],
+        selfCareStepsEn: [
+          'Drink plenty of clean water, safe fluids, and eat normal nutritious meals.',
+          'Get adequate rest and avoid physical exertion.',
+          'For children, continue breastfeeding or regular feeding.',
+          'Seek medical care immediately if any danger signs appear (such as trouble breathing, severe weakness, or rising fever).',
         ],
         needsClinicianReview: false,
       );

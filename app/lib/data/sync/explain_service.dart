@@ -44,7 +44,7 @@ class ExplainService {
               BaseOptions(
                 baseUrl: baseUrl,
                 connectTimeout: ApiConfig.connectTimeout,
-                receiveTimeout: ApiConfig.receiveTimeout,
+                receiveTimeout: ApiConfig.aiReceiveTimeout,
                 headers: const <String, String>{
                   'Content-Type': 'application/json',
                   'Accept': 'application/json',
@@ -105,7 +105,9 @@ class ExplainService {
       }
 
       // Enforce client-side safety invariant: never downgrade local Emergency.
-      final returnedLevel = _parseLevel(data['triage_level'] as String?);
+      final returnedLevel = TriageLevel.fromStorage(
+        data['triage_level'] as String?,
+      );
       final safeLevel = localLevel == TriageLevel.emergency
           ? TriageLevel.emergency
           : returnedLevel;
@@ -143,13 +145,5 @@ class ExplainService {
         ),
       );
     }
-  }
-
-  TriageLevel _parseLevel(String? raw) {
-    return switch (raw) {
-      'emergency' => TriageLevel.emergency,
-      'seeClinicianToday' => TriageLevel.seeClinicianToday,
-      _ => TriageLevel.homeCare,
-    };
   }
 }

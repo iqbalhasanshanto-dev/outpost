@@ -189,10 +189,7 @@ class _SyncSummaryCard extends StatelessWidget {
                 if (showSavedWillSync) ...[
                   const SizedBox(height: 2),
                   Text(
-                    syncState.lastSyncFailed &&
-                            syncState.lastErrorMessage != null
-                        ? '${strings.savedWillSyncMessage} (${syncState.lastErrorMessage})'
-                        : strings.savedWillSyncMessage,
+                    strings.savedWillSyncMessage,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: syncState.lastSyncFailed
                               ? AppColors.emergencyRed
@@ -222,13 +219,6 @@ class _CaseHistoryCard extends StatelessWidget {
   final Case item;
   final AppStrings strings;
 
-  TriageLevel _parseLevel(String raw) {
-    return switch (raw) {
-      'emergency' => TriageLevel.emergency,
-      'seeClinicianToday' => TriageLevel.seeClinicianToday,
-      _ => TriageLevel.homeCare,
-    };
-  }
 
   String _forWhomLabel(String raw) {
     return switch (raw) {
@@ -250,8 +240,11 @@ class _CaseHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final level = _parseLevel(item.level);
+    final level = TriageLevel.fromStorage(item.level);
     final syncStatus = SyncStatus.fromKey(item.syncStatus);
+    final localizedReason = strings == AppStrings.bangla
+        ? (item.reasonBn ?? item.reason)
+        : (item.reasonEn ?? item.reason);
 
     final (
       Color badgeColor,
@@ -374,7 +367,7 @@ class _CaseHistoryCard extends StatelessWidget {
 
           // Clinical rationale
           Text(
-            item.reason,
+            localizedReason,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(

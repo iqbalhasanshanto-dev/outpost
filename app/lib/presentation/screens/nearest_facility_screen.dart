@@ -36,12 +36,14 @@ class NearestFacilityScreen extends ConsumerStatefulWidget {
 }
 
 class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
+  final MapController _mapController = MapController();
   double _originLat = FacilityRepository.defaultCenterLat;
   double _originLon = FacilityRepository.defaultCenterLon;
   bool _usingLiveGps = false;
   List<NearbyFacility> _facilities = const <NearbyFacility>[];
   bool _loading = true;
   _FacilityFilter _filter = _FacilityFilter.all;
+  bool _mapReady = false;
 
   @override
   void initState() {
@@ -53,35 +55,13 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
     _loadFacilities();
   }
 
-  Future<void> _loadFacilities() async {
-    // 1. Try optional GPS lookup with short timeout; fall back cleanly offline.
-    try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (serviceEnabled) {
-        var permission = await Geolocator.checkPermission();
-        if (permission == LocationPermission.denied) {
-          permission = await Geolocator.requestPermission();
-        }
-        if (permission == LocationPermission.always ||
-            permission == LocationPermission.whileInUse) {
-          final pos = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(
-              accuracy: LocationAccuracy.medium,
-              timeLimit: Duration(seconds: 3),
-            ),
-          );
-          _originLat = pos.latitude;
-          _originLon = pos.longitude;
-          _usingLiveGps = true;
-        }
-      }
-    } on Object catch (error) {
-      if (kDebugMode) {
-        debugPrint('[NearestFacility] Using Manda demo center: $error');
-      }
-    }
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
 
-    // 2. Load & sort facilities offline from Drift via Haversine.
+  Future<void> _refreshFacilitiesForOrigin() async {
     final res =
         await ref.read(facilityRepositoryProvider).getNearestFacilities(
               userLat: _originLat,
@@ -92,6 +72,60 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
       _facilities = res.valueOrNull ?? const <NearbyFacility>[];
       _loading = false;
     });
+    if (_mapReady) {
+      _mapController.move(LatLng(_originLat, _originLon), 13.0);
+    }
+  }
+
+  Future<void> _loadFacilities() async {
+    var hasLocationPermission = false;
+    // 1. Check cached last-known GPS immediately so UI renders without waiting.
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (serviceEnabled) {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        hasLocationPermission = permission == LocationPermission.always ||
+            permission == LocationPermission.whileInUse;
+        if (hasLocationPermission) {
+          final lastKnown = await Geolocator.getLastKnownPosition();
+          if (lastKnown != null) {
+            _originLat = lastKnown.latitude;
+            _originLon = lastKnown.longitude;
+            _usingLiveGps = true;
+          }
+        }
+      }
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[NearestFacility] Location pre-check failed: $error');
+      }
+    }
+
+    // 2. Render offline Haversine results immediately.
+    await _refreshFacilitiesForOrigin();
+    if (!mounted || !hasLocationPermission) return;
+
+    // 3. Refine asynchronously with a realistic 10s GPS fix timeout.
+    try {
+      final fresh = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+      if (!mounted) return;
+      _originLat = fresh.latitude;
+      _originLon = fresh.longitude;
+      _usingLiveGps = true;
+      await _refreshFacilitiesForOrigin();
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[NearestFacility] Live GPS fix unavailable: $error');
+      }
+    }
   }
 
   List<NearbyFacility> get _filteredFacilities {
@@ -142,12 +176,17 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
 
               // Interactive flutter_map header with offline fallback canvas
               _FacilityMapHeader(
+                mapController: _mapController,
                 originLat: _originLat,
                 originLon: _originLon,
                 usingLiveGps: _usingLiveGps,
                 facilities: visibleFacilities,
                 strings: strings,
                 isBangla: isBangla,
+                onMapReady: () {
+                  _mapReady = true;
+                  _mapController.move(LatLng(_originLat, _originLon), 13.0);
+                },
                 onRefreshGps: () {
                   setState(() => _loading = true);
                   _loadFacilities();
@@ -265,21 +304,25 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen> {
 
 class _FacilityMapHeader extends StatelessWidget {
   const _FacilityMapHeader({
+    required this.mapController,
     required this.originLat,
     required this.originLon,
     required this.usingLiveGps,
     required this.facilities,
     required this.strings,
     required this.isBangla,
+    required this.onMapReady,
     required this.onRefreshGps,
   });
 
+  final MapController mapController;
   final double originLat;
   final double originLon;
   final bool usingLiveGps;
   final List<NearbyFacility> facilities;
   final AppStrings strings;
   final bool isBangla;
+  final VoidCallback onMapReady;
   final VoidCallback onRefreshGps;
 
   @override
@@ -339,10 +382,12 @@ class _FacilityMapHeader extends StatelessWidget {
         child: Stack(
           children: [
             FlutterMap(
+              mapController: mapController,
               options: MapOptions(
                 initialCenter: center,
                 initialZoom: 12.5,
                 backgroundColor: AppColors.surfaceCard,
+                onMapReady: onMapReady,
               ),
               children: [
                 TileLayer(
@@ -554,7 +599,10 @@ class _FacilityCard extends StatelessWidget {
                         mode: LaunchMode.externalApplication,
                       );
                     }
-                  } on Object {
+                  } on Object catch (error) {
+                    if (kDebugMode) {
+                      debugPrint('[NearestFacility] Directions launch failed: $error');
+                    }
                     launched = false;
                   }
                   if (!launched && context.mounted) {
@@ -580,7 +628,10 @@ class _FacilityCard extends StatelessWidget {
                   var launched = false;
                   try {
                     launched = await launchUrl(uri);
-                  } on Object {
+                  } on Object catch (error) {
+                    if (kDebugMode) {
+                      debugPrint('[NearestFacility] Dialer launch failed: $error');
+                    }
                     launched = false;
                   }
                   if (!launched && context.mounted) {

@@ -33,8 +33,14 @@ class Cases extends Table {
   /// Assigned urgency tier (`emergency`, `seeClinicianToday`, or `homeCare`).
   TextColumn get level => text()();
 
-  /// Plain-language clinical rationale explaining the triage urgency.
+  /// Plain-language clinical rationale explaining the triage urgency (legacy/sync).
   TextColumn get reason => text()();
+
+  /// English clinical rationale for dynamic locale switching (added in v2).
+  TextColumn get reasonEn => text().nullable()();
+
+  /// Bangla clinical rationale for dynamic locale switching (added in v2).
+  TextColumn get reasonBn => text().nullable()();
 
   /// Authoritative WHO guideline source and section citation.
   TextColumn get citation => text()();
@@ -102,6 +108,9 @@ class Facilities extends Table {
   /// Local emergency or reception phone number.
   TextColumn get phone => text()();
 
+  /// Human-readable street/area address (added in v2).
+  TextColumn get address => text().withDefault(const Constant(''))();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -138,7 +147,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -146,11 +155,43 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
           await _createFts5Schema();
         },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            await m.addColumn(facilities, facilities.address);
+            await m.addColumn(cases, cases.reasonEn);
+            await m.addColumn(cases, cases.reasonBn);
+          }
+        },
         beforeOpen: (OpeningDetails details) async {
           // Ensure SQLite enforces foreign key constraints (e.g., cascade deletes).
           await customStatement('PRAGMA foreign_keys = ON');
+          // Key-value table for persistent app settings (e.g., backend API URL).
+          await customStatement('''
+            CREATE TABLE IF NOT EXISTS app_settings (
+              key TEXT PRIMARY KEY,
+              value TEXT NOT NULL
+            );
+          ''');
         },
       );
+
+  /// Reads a persisted key-value setting from `app_settings`, or `null`.
+  Future<String?> getSetting(String key) async {
+    final row = await customSelect(
+      'SELECT value FROM app_settings WHERE key = ?',
+      variables: [Variable<String>(key)],
+    ).getSingleOrNull();
+    return row?.read<String>('value');
+  }
+
+  /// Persists a key-value setting in `app_settings` (upsert).
+  Future<void> setSetting(String key, String value) async {
+    await customStatement(
+      'INSERT INTO app_settings (key, value) VALUES (?, ?) '
+      'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+      [key, value],
+    );
+  }
 
   /// Creates the external-content FTS5 virtual table and sync triggers for [GuidelineChunks].
   ///

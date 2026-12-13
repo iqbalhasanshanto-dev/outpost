@@ -19,8 +19,10 @@ void callbackDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
     final db = AppDatabase();
     try {
-      final baseUrl =
-          (inputData?['baseUrl'] as String?) ?? ApiConfig.defaultBaseUrl;
+      final savedUrl = await db.getSetting('api_base_url');
+      final baseUrl = (savedUrl != null && savedUrl.trim().isNotEmpty)
+          ? savedUrl.trim()
+          : (inputData?['baseUrl'] as String?) ?? ApiConfig.defaultBaseUrl;
       final caseRepo = CaseRepository(database: db);
       final syncService = SyncService(
         database: db,

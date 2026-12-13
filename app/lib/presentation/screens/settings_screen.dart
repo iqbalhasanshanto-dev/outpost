@@ -68,6 +68,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final syncState = ref.watch(syncProvider);
     final casesAsync = ref.watch(caseHistoryProvider);
 
+    ref.listen<String>(apiBaseUrlProvider, (prev, next) {
+      if (_urlController.text != next) {
+        _urlController.text = next;
+      }
+    });
+
     final pendingCount = casesAsync.maybeWhen(
       data: (cases) => cases
           .where(
@@ -237,14 +243,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     OutlinedButton(
-                      onPressed: () {
-                        ref
+                      onPressed: () async {
+                        final saved = await ref
                             .read(apiBaseUrlProvider.notifier)
                             .setBaseUrl(_urlController.text);
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(strings.urlSavedNotice),
-                            backgroundColor: AppColors.primaryTeal,
+                            content: Text(
+                              saved
+                                  ? strings.urlSavedNotice
+                                  : 'Invalid URL — use http:// or https:// with a host.',
+                            ),
+                            backgroundColor: saved
+                                ? AppColors.primaryTeal
+                                : AppColors.emergencyRed,
                           ),
                         );
                       },

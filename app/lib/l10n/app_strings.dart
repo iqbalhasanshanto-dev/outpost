@@ -36,8 +36,6 @@ class AppStrings {
     required this.privacySub,
     required this.symptomsTitle,
     required this.symptomsSubtitle,
-    required this.voicePhase5Chip,
-    required this.voiceIntakePrompt,
     required this.symptomFever,
     required this.symptomCoughBreathing,
     required this.symptomChestPain,
@@ -97,7 +95,6 @@ class AppStrings {
     required this.historyTitle,
     required this.historySubtitle,
     required this.syncNowLabel,
-    required this.syncPhase3Notice,
     required this.syncStatusPending,
     required this.syncStatusSynced,
     required this.syncStatusFailed,
@@ -167,6 +164,7 @@ class AppStrings {
     required this.emergencyPharmacyWarning,
     required this.directionsTooltip,
     required this.directionsUnavailableNotice,
+    required this.homeCareWarningWatchText,
   });
 
   final String appName;
@@ -199,8 +197,6 @@ class AppStrings {
   final String privacySub;
   final String symptomsTitle;
   final String symptomsSubtitle;
-  final String voicePhase5Chip;
-  final String voiceIntakePrompt;
   final String symptomFever;
   final String symptomCoughBreathing;
   final String symptomChestPain;
@@ -260,7 +256,6 @@ class AppStrings {
   final String historyTitle;
   final String historySubtitle;
   final String syncNowLabel;
-  final String syncPhase3Notice;
   final String syncStatusPending;
   final String syncStatusSynced;
   final String syncStatusFailed;
@@ -330,6 +325,57 @@ class AppStrings {
   final String emergencyPharmacyWarning;
   final String directionsTooltip;
   final String directionsUnavailableNotice;
+  final String homeCareWarningWatchText;
+
+  /// Returns a localized display label for a symptom card ID.
+  String symptomLabel(String id) {
+    return switch (id) {
+      'fever' => symptomFever,
+      'breathing' || 'cough' => symptomCoughBreathing,
+      'chest_pain' => symptomChestPain,
+      'bleeding' => symptomBleeding,
+      'stomach' => symptomStomach,
+      'headache' => symptomHeadache,
+      'diarrhea' || 'vomiting_diarrhea' => symptomVomitingDiarrhea,
+      'pregnancy' => symptomPregnancy,
+      'injury' => symptomInjury,
+      'rash' => symptomRash,
+      'dizziness' => symptomDizziness,
+      'other' => symptomOther,
+      _ => id.replaceAll('_', ' '),
+    };
+  }
+
+  /// Returns a localized display label for a deterministic danger-sign ID.
+  String dangerSignLabel(String id) {
+    final isBn = this == bangla;
+    return switch (id) {
+      'chest_pain_or_pressure' =>
+        isBn ? 'বুকে তীব্র ব্যথা বা চাপ' : 'Severe chest pain or pressure',
+      'severe_difficulty_breathing' =>
+        isBn ? 'তীব্র শ্বাসকষ্ট' : 'Severe difficulty breathing',
+      'uncontrolled_bleeding' =>
+        isBn ? 'অনিয়ন্ত্রিত রক্তক্ষরণ' : 'Uncontrolled bleeding',
+      'convulsions_or_unconscious' =>
+        isBn ? 'খিঁচুনি বা অজ্ঞান হওয়া' : 'Convulsions or unconsciousness',
+      'fever_with_stiff_neck_or_confusion' => isBn
+          ? 'জ্বরের সাথে ঘাড় শক্ত বা বিভ্রান্তি'
+          : 'Fever with stiff neck or confusion',
+      'unable_to_drink_or_breastfeed' => isBn
+          ? 'পানি বা বুকের দুধ খেতে অক্ষমতা'
+          : 'Unable to drink or breastfeed',
+      'vomiting_everything' =>
+        isBn ? 'সবকিছু বমি করে দেওয়া' : 'Vomiting everything',
+      'pregnancy_severe_abdominal_pain_or_bleeding' => isBn
+          ? 'গর্ভকালীন তীব্র পেটব্যথা বা রক্তক্ষরণ'
+          : 'Pregnancy severe abdominal pain or bleeding',
+      'pregnancy_headache_blurred_vision' => isBn
+          ? 'গর্ভকালীন তীব্র মাথাব্যথা বা ঝাপসা দৃষ্টি'
+          : 'Pregnancy severe headache or blurred vision',
+      'unsure_danger_signs' => dangerSignUnsureOption,
+      _ => id.replaceAll('_', ' '),
+    };
+  }
 
   /// Returns localized snackbar text when tapping Call on a facility.
   String callingFacilityNotice(String name, String phone) {
@@ -416,8 +462,6 @@ class AppStrings {
     privacySub: 'ফোনেই সংরক্ষিত। প্রয়োজনে পরে সিঙ্ক করতে পারবেন।',
     symptomsTitle: 'কী সমস্যা হচ্ছে?',
     symptomsSubtitle: 'প্রধান লক্ষণগুলো নির্বাচন করুন',
-    voicePhase5Chip: 'ভয়েস ইনপুট (ফেজ ৫ আসছে)',
-    voiceIntakePrompt: 'নিচের লক্ষণগুলো নির্বাচন করুন (ভয়েস ইনপুট ফেজ ৫-এ যুক্ত হবে)',
     symptomFever: 'জ্বর',
     symptomCoughBreathing: 'কাশি বা শ্বাসকষ্ট',
     symptomChestPain: 'বুকে তীব্র ব্যথা',
@@ -479,7 +523,6 @@ class AppStrings {
     historyTitle: 'রোগীর ইতিহাস',
     historySubtitle: 'অফলাইনে সংরক্ষিত মূল্যায়ন ও সিঙ্ক অবস্থা',
     syncNowLabel: 'এখনই সিঙ্ক করুন',
-    syncPhase3Notice: 'অনলাইন সিঙ্ক সুবিধা ফেজ ৩-এ চালু হবে',
     syncStatusPending: 'সিঙ্ক বাকি',
     syncStatusSynced: 'সিঙ্ক সম্পন্ন',
     syncStatusFailed: 'সিঙ্ক ব্যর্থ',
@@ -562,6 +605,8 @@ class AppStrings {
         'জরুরি অবস্থায় ফার্মেসি যথেষ্ট নয় — অনুগ্রহ করে হাসপাতাল বা স্বাস্থ্য কমপ্লেক্সে যান।',
     directionsTooltip: 'দিকনির্দেশনা',
     directionsUnavailableNotice: 'এই ডিভাইসে ম্যাপ অ্যাপ খোলা যায়নি',
+    homeCareWarningWatchText:
+        'তীব্র শ্বাসকষ্ট, খাওয়ায় অক্ষমতা বা অতিরিক্ত দুর্বলতা দেখা দিলে সাথে সাথে হাসপাতালে যান।',
   );
 
   /// English (en) translation map.
@@ -597,8 +642,6 @@ class AppStrings {
     privacySub: 'Private on this device. Sync when you choose.',
     symptomsTitle: 'Choose a symptom',
     symptomsSubtitle: 'Select primary symptoms to continue',
-    voicePhase5Chip: 'Voice (Phase 5 · Coming soon)',
-    voiceIntakePrompt: 'Tap symptoms below (voice input coming in Phase 5)',
     symptomFever: 'Fever',
     symptomCoughBreathing: 'Cough / Breathing',
     symptomChestPain: 'Chest pain',
@@ -659,7 +702,6 @@ class AppStrings {
     historyTitle: 'Case history',
     historySubtitle: 'Saved offline assessments and sync status',
     syncNowLabel: 'Sync Now',
-    syncPhase3Notice: 'Online sync will be enabled in Phase 3',
     syncStatusPending: 'Pending',
     syncStatusSynced: 'Synced',
     syncStatusFailed: 'Failed',
@@ -742,6 +784,8 @@ class AppStrings {
         'A pharmacy is not equipped for an emergency — please go to a hospital or clinic.',
     directionsTooltip: 'Directions',
     directionsUnavailableNotice: 'Could not open maps app on this device',
+    homeCareWarningWatchText:
+        'If breathing difficulty, inability to drink, or severe weakness develops, seek emergency care immediately.',
   );
 
   /// Resolves the string translations for the specified [AppLanguage].

@@ -78,11 +78,10 @@ class FacilityRepository {
 
   final AppDatabase _db;
   final AssetBundle _assetBundle;
-  final Map<String, String> _addressCache = <String, String>{};
 
-  /// Seeds [demo_clinics.json] into Drift's `Facilities` table when empty or
-  /// when new bundled facilities have been added, and ensures [_addressCache]
-  /// is populated on cold starts.
+  /// Seeds [demo_clinics.json] into Drift's `Facilities` table when empty,
+  /// when new bundled facilities have been added, or when v1->v2 rows need
+  /// their `address` column backfilled.
   ///
   /// Returns the number of facilities upserted (`0` if already up to date).
   Future<Result<int, Failure>> seedIfEmpty({
@@ -91,28 +90,22 @@ class FacilityRepository {
     try {
       final countRow = await _db
           .customSelect(
-            'SELECT COUNT(*) AS total FROM facilities',
+            'SELECT COUNT(*) AS total, '
+            "SUM(CASE WHEN address = '' THEN 1 ELSE 0 END) AS missing_addr "
+            'FROM facilities',
             readsFrom: {_db.facilities},
           )
           .getSingle();
       final existingCount = countRow.read<int>('total');
+      final missingAddresses = countRow.readNullable<int>('missing_addr') ?? 0;
 
       final rawJson = await _assetBundle.loadString(assetPath);
       final decoded = jsonDecode(rawJson);
       final bundledCount = decoded is List<dynamic> ? decoded.length : 0;
 
-      if (decoded is List<dynamic> && _addressCache.isEmpty) {
-        for (final item in decoded) {
-          if (item is! Map<String, dynamic>) continue;
-          final id = (item['id'] as String?)?.trim() ?? '';
-          final address = (item['address'] as String?)?.trim() ?? '';
-          if (id.isNotEmpty && address.isNotEmpty) {
-            _addressCache[id] = address;
-          }
-        }
-      }
-
-      if (existingCount >= bundledCount && bundledCount > 0) {
+      if (existingCount >= bundledCount &&
+          bundledCount > 0 &&
+          missingAddresses == 0) {
         return const Result<int, Failure>.success(0);
       }
 
@@ -170,10 +163,6 @@ class FacilityRepository {
           continue;
         }
 
-        if (address.isNotEmpty) {
-          _addressCache[id] = address;
-        }
-
         companions.add(
           FacilitiesCompanion.insert(
             id: id,
@@ -183,6 +172,7 @@ class FacilityRepository {
             lat: lat,
             lon: lon,
             phone: phone,
+            address: Value(address),
           ),
         );
       }
@@ -250,7 +240,7 @@ class FacilityRepository {
             lat: row.lat,
             lon: row.lon,
             phone: row.phone,
-            address: _addressCache[row.id] ?? 'Manda, Naogaon',
+            address: row.address,
             distanceKm: distKm,
             travelTimeMin: travelMin,
           ),

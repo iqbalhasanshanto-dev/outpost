@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,6 +9,8 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../data/sync/explain_service.dart';
 import '../../domain/entities/triage_models.dart';
+import '../../domain/triage/follow_up_flow.dart';
+import '../../domain/triage/red_flag_engine.dart';
 import '../../domain/triage/triage_engine.dart';
 import '../../l10n/app_strings.dart';
 import '../state/language_provider.dart';
@@ -131,7 +134,10 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
                     var launched = false;
                     try {
                       launched = await launchUrl(uri);
-                    } on Object {
+                    } on Object catch (error) {
+                      if (kDebugMode) {
+                        debugPrint('[TriageResult] Emergency dialer launch failed: $error');
+                      }
                       launched = false;
                     }
                     if (!launched && context.mounted) {
@@ -310,6 +316,7 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
                 result: result,
                 symptoms: triageState.selectedSymptoms,
                 dangerSigns: triageState.followUpAnswers.dangerSigns,
+                isBangla: isBangla,
                 strings: strings,
               ),
 
@@ -335,7 +342,12 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      ...result.selfCareSteps.map(
+                      ...(isBangla
+                              ? result.selfCareSteps
+                              : (result.selfCareStepsEn.isNotEmpty
+                                  ? result.selfCareStepsEn
+                                  : result.selfCareSteps))
+                          .map(
                         (step) => Padding(
                           padding: const EdgeInsets.symmetric(vertical: 3.0),
                           child: Row(
@@ -373,9 +385,7 @@ class _TriageResultScreenState extends ConsumerState<TriageResultScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        isBangla
-                            ? 'তীব্র শ্বাসকষ্ট, খাওয়ায় অক্ষমতা বা অতিরিক্ত দুর্বলতা দেখা দিলে সাথে সাথে হাসপাতালে যান।'
-                            : 'If breathing difficulty, inability to drink, or severe weakness develops, seek emergency care immediately.',
+                        strings.homeCareWarningWatchText,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: AppColors.textPrimary,
                             ),
@@ -713,22 +723,36 @@ class _SafetyTransparencyCard extends StatelessWidget {
     required this.result,
     required this.symptoms,
     required this.dangerSigns,
+    required this.isBangla,
     required this.strings,
   });
 
   final TriageResult result;
   final Set<String> symptoms;
   final Set<String> dangerSigns;
+  final bool isBangla;
   final AppStrings strings;
+
+  String _localizeDangerSign(String id) {
+    if (id == FollowUpFlow.unsureDangerSignKey) {
+      return strings.dangerSignUnsureOption;
+    }
+    for (final rule in RedFlagEngine.rules) {
+      if (rule.id == id) {
+        return isBangla ? rule.titleBn : rule.titleEn;
+      }
+    }
+    return id.replaceAll('_', ' ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final symptomsText = symptoms.isEmpty
         ? strings.transparencyNoneReported
-        : symptoms.map((s) => s.replaceAll('_', ' ')).join(', ');
+        : symptoms.map(strings.symptomLabel).join(', ');
     final dangerText = dangerSigns.isEmpty
         ? strings.transparencyNoneReported
-        : dangerSigns.map((s) => s.replaceAll('_', ' ')).join(', ');
+        : dangerSigns.map(_localizeDangerSign).join(', ');
     final ruleStatus = result.level == TriageLevel.emergency
         ? strings.transparencyRuleLocked
         : strings.transparencyRuleNoRedFlag;

@@ -78,10 +78,16 @@ class TriageNotifier extends Notifier<TriageState> {
     );
   }
 
-  /// Replaces the entire set of selected symptoms.
-  void setSymptoms(Set<String> symptoms) {
+  /// Replaces the entire set of selected symptoms and clears stale follow-up answers.
+  ///
+  /// Pass [preserveDuration] = `true` when voice intake has just extracted a
+  /// spoken duration hint in the same utterance.
+  void setSymptoms(Set<String> symptoms, {bool preserveDuration = false}) {
     state = state.copyWith(
       selectedSymptoms: Set<String>.from(symptoms),
+      followUpAnswers: preserveDuration
+          ? FollowUpAnswers(duration: state.followUpAnswers.duration)
+          : const FollowUpAnswers(),
       result: () => null,
     );
   }

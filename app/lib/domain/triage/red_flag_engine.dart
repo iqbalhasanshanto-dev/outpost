@@ -144,9 +144,11 @@ class RedFlagEngine {
       ...answers.dangerSigns,
     };
 
-    // If symptoms include chest pain or severe difficulty breathing or bleeding and severity is severe
-    if (symptoms.contains('chest_pain') ||
-        (symptoms.contains('chest_pain') && answers.severity == SymptomSeverity.severe)) {
+    final isPregnantContext =
+        forWhom == ForWhom.pregnant || symptoms.contains('pregnancy');
+
+    // Infer deterministic red flags from severe primary symptoms
+    if (symptoms.contains('chest_pain')) {
       allReportedFlags.add('chest_pain_or_pressure');
     }
     if (symptoms.contains('breathing') && answers.severity == SymptomSeverity.severe) {
@@ -155,7 +157,7 @@ class RedFlagEngine {
     if (symptoms.contains('bleeding') && answers.severity == SymptomSeverity.severe) {
       allReportedFlags.add('uncontrolled_bleeding');
     }
-    if (forWhom == ForWhom.pregnant) {
+    if (isPregnantContext) {
       if (symptoms.contains('bleeding') || (symptoms.contains('stomach') && answers.severity == SymptomSeverity.severe)) {
         allReportedFlags.add('pregnancy_severe_abdominal_pain_or_bleeding');
       }
@@ -166,8 +168,10 @@ class RedFlagEngine {
 
     // Check against each registered danger sign rule
     for (final rule in rules) {
-      // Validate patient category applicability
-      if (rule.applicableForWhom != null && rule.applicableForWhom != forWhom) {
+      // Validate patient category applicability (include maternal rules when pregnancy symptom is selected)
+      if (rule.applicableForWhom != null &&
+          rule.applicableForWhom != forWhom &&
+          !(isPregnantContext && rule.applicableForWhom == ForWhom.pregnant)) {
         continue;
       }
 
@@ -182,6 +186,11 @@ class RedFlagEngine {
             'রোগীকে নিরাপদ ও শান্ত স্থানে রাখুন।',
             'কোনো খাবার বা পানীয় জোর করে খাওয়াবেন না।',
             'অবিলম্বে নিকটস্থ জরুরি স্বাস্থ্যকেন্দ্রে নিয়ে যান বা অ্যাম্বুলেন্স ডাকুন।',
+          ],
+          selfCareStepsEn: const [
+            'Keep the patient in a safe, calm position.',
+            'Do not force food or liquids.',
+            'Go to the nearest emergency hospital immediately or call 999.',
           ],
           needsClinicianReview: true,
         );

@@ -90,6 +90,28 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _reasonEnMeta = const VerificationMeta(
+    'reasonEn',
+  );
+  @override
+  late final GeneratedColumn<String> reasonEn = GeneratedColumn<String>(
+    'reason_en',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reasonBnMeta = const VerificationMeta(
+    'reasonBn',
+  );
+  @override
+  late final GeneratedColumn<String> reasonBn = GeneratedColumn<String>(
+    'reason_bn',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _citationMeta = const VerificationMeta(
     'citation',
   );
@@ -161,6 +183,8 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
     redFlagsJson,
     level,
     reason,
+    reasonEn,
+    reasonBn,
     citation,
     needsReview,
     syncStatus,
@@ -249,6 +273,18 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
     } else if (isInserting) {
       context.missing(_reasonMeta);
     }
+    if (data.containsKey('reason_en')) {
+      context.handle(
+        _reasonEnMeta,
+        reasonEn.isAcceptableOrUnknown(data['reason_en']!, _reasonEnMeta),
+      );
+    }
+    if (data.containsKey('reason_bn')) {
+      context.handle(
+        _reasonBnMeta,
+        reasonBn.isAcceptableOrUnknown(data['reason_bn']!, _reasonBnMeta),
+      );
+    }
     if (data.containsKey('citation')) {
       context.handle(
         _citationMeta,
@@ -331,6 +367,14 @@ class $CasesTable extends Cases with TableInfo<$CasesTable, Case> {
         DriftSqlType.string,
         data['${effectivePrefix}reason'],
       )!,
+      reasonEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason_en'],
+      ),
+      reasonBn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason_bn'],
+      ),
       citation: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}citation'],
@@ -382,8 +426,14 @@ class Case extends DataClass implements Insertable<Case> {
   /// Assigned urgency tier (`emergency`, `seeClinicianToday`, or `homeCare`).
   final String level;
 
-  /// Plain-language clinical rationale explaining the triage urgency.
+  /// Plain-language clinical rationale explaining the triage urgency (legacy/sync).
   final String reason;
+
+  /// English clinical rationale for dynamic locale switching (added in v2).
+  final String? reasonEn;
+
+  /// Bangla clinical rationale for dynamic locale switching (added in v2).
+  final String? reasonBn;
 
   /// Authoritative WHO guideline source and section citation.
   final String citation;
@@ -408,6 +458,8 @@ class Case extends DataClass implements Insertable<Case> {
     required this.redFlagsJson,
     required this.level,
     required this.reason,
+    this.reasonEn,
+    this.reasonBn,
     required this.citation,
     required this.needsReview,
     required this.syncStatus,
@@ -425,6 +477,12 @@ class Case extends DataClass implements Insertable<Case> {
     map['red_flags_json'] = Variable<String>(redFlagsJson);
     map['level'] = Variable<String>(level);
     map['reason'] = Variable<String>(reason);
+    if (!nullToAbsent || reasonEn != null) {
+      map['reason_en'] = Variable<String>(reasonEn);
+    }
+    if (!nullToAbsent || reasonBn != null) {
+      map['reason_bn'] = Variable<String>(reasonBn);
+    }
     map['citation'] = Variable<String>(citation);
     map['needs_review'] = Variable<bool>(needsReview);
     map['sync_status'] = Variable<String>(syncStatus);
@@ -447,6 +505,12 @@ class Case extends DataClass implements Insertable<Case> {
       redFlagsJson: Value(redFlagsJson),
       level: Value(level),
       reason: Value(reason),
+      reasonEn: reasonEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reasonEn),
+      reasonBn: reasonBn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reasonBn),
       citation: Value(citation),
       needsReview: Value(needsReview),
       syncStatus: Value(syncStatus),
@@ -473,6 +537,8 @@ class Case extends DataClass implements Insertable<Case> {
       redFlagsJson: serializer.fromJson<String>(json['redFlagsJson']),
       level: serializer.fromJson<String>(json['level']),
       reason: serializer.fromJson<String>(json['reason']),
+      reasonEn: serializer.fromJson<String?>(json['reasonEn']),
+      reasonBn: serializer.fromJson<String?>(json['reasonBn']),
       citation: serializer.fromJson<String>(json['citation']),
       needsReview: serializer.fromJson<bool>(json['needsReview']),
       syncStatus: serializer.fromJson<String>(json['syncStatus']),
@@ -494,6 +560,8 @@ class Case extends DataClass implements Insertable<Case> {
       'redFlagsJson': serializer.toJson<String>(redFlagsJson),
       'level': serializer.toJson<String>(level),
       'reason': serializer.toJson<String>(reason),
+      'reasonEn': serializer.toJson<String?>(reasonEn),
+      'reasonBn': serializer.toJson<String?>(reasonBn),
       'citation': serializer.toJson<String>(citation),
       'needsReview': serializer.toJson<bool>(needsReview),
       'syncStatus': serializer.toJson<String>(syncStatus),
@@ -511,6 +579,8 @@ class Case extends DataClass implements Insertable<Case> {
     String? redFlagsJson,
     String? level,
     String? reason,
+    Value<String?> reasonEn = const Value.absent(),
+    Value<String?> reasonBn = const Value.absent(),
     String? citation,
     bool? needsReview,
     String? syncStatus,
@@ -525,6 +595,8 @@ class Case extends DataClass implements Insertable<Case> {
     redFlagsJson: redFlagsJson ?? this.redFlagsJson,
     level: level ?? this.level,
     reason: reason ?? this.reason,
+    reasonEn: reasonEn.present ? reasonEn.value : this.reasonEn,
+    reasonBn: reasonBn.present ? reasonBn.value : this.reasonBn,
     citation: citation ?? this.citation,
     needsReview: needsReview ?? this.needsReview,
     syncStatus: syncStatus ?? this.syncStatus,
@@ -551,6 +623,8 @@ class Case extends DataClass implements Insertable<Case> {
           : this.redFlagsJson,
       level: data.level.present ? data.level.value : this.level,
       reason: data.reason.present ? data.reason.value : this.reason,
+      reasonEn: data.reasonEn.present ? data.reasonEn.value : this.reasonEn,
+      reasonBn: data.reasonBn.present ? data.reasonBn.value : this.reasonBn,
       citation: data.citation.present ? data.citation.value : this.citation,
       needsReview: data.needsReview.present
           ? data.needsReview.value
@@ -578,6 +652,8 @@ class Case extends DataClass implements Insertable<Case> {
           ..write('redFlagsJson: $redFlagsJson, ')
           ..write('level: $level, ')
           ..write('reason: $reason, ')
+          ..write('reasonEn: $reasonEn, ')
+          ..write('reasonBn: $reasonBn, ')
           ..write('citation: $citation, ')
           ..write('needsReview: $needsReview, ')
           ..write('syncStatus: $syncStatus, ')
@@ -597,6 +673,8 @@ class Case extends DataClass implements Insertable<Case> {
     redFlagsJson,
     level,
     reason,
+    reasonEn,
+    reasonBn,
     citation,
     needsReview,
     syncStatus,
@@ -615,6 +693,8 @@ class Case extends DataClass implements Insertable<Case> {
           other.redFlagsJson == this.redFlagsJson &&
           other.level == this.level &&
           other.reason == this.reason &&
+          other.reasonEn == this.reasonEn &&
+          other.reasonBn == this.reasonBn &&
           other.citation == this.citation &&
           other.needsReview == this.needsReview &&
           other.syncStatus == this.syncStatus &&
@@ -631,6 +711,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
   final Value<String> redFlagsJson;
   final Value<String> level;
   final Value<String> reason;
+  final Value<String?> reasonEn;
+  final Value<String?> reasonBn;
   final Value<String> citation;
   final Value<bool> needsReview;
   final Value<String> syncStatus;
@@ -646,6 +728,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
     this.redFlagsJson = const Value.absent(),
     this.level = const Value.absent(),
     this.reason = const Value.absent(),
+    this.reasonEn = const Value.absent(),
+    this.reasonBn = const Value.absent(),
     this.citation = const Value.absent(),
     this.needsReview = const Value.absent(),
     this.syncStatus = const Value.absent(),
@@ -662,6 +746,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
     required String redFlagsJson,
     required String level,
     required String reason,
+    this.reasonEn = const Value.absent(),
+    this.reasonBn = const Value.absent(),
     required String citation,
     this.needsReview = const Value.absent(),
     this.syncStatus = const Value.absent(),
@@ -686,6 +772,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
     Expression<String>? redFlagsJson,
     Expression<String>? level,
     Expression<String>? reason,
+    Expression<String>? reasonEn,
+    Expression<String>? reasonBn,
     Expression<String>? citation,
     Expression<bool>? needsReview,
     Expression<String>? syncStatus,
@@ -702,6 +790,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
       if (redFlagsJson != null) 'red_flags_json': redFlagsJson,
       if (level != null) 'level': level,
       if (reason != null) 'reason': reason,
+      if (reasonEn != null) 'reason_en': reasonEn,
+      if (reasonBn != null) 'reason_bn': reasonBn,
       if (citation != null) 'citation': citation,
       if (needsReview != null) 'needs_review': needsReview,
       if (syncStatus != null) 'sync_status': syncStatus,
@@ -720,6 +810,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
     Value<String>? redFlagsJson,
     Value<String>? level,
     Value<String>? reason,
+    Value<String?>? reasonEn,
+    Value<String?>? reasonBn,
     Value<String>? citation,
     Value<bool>? needsReview,
     Value<String>? syncStatus,
@@ -736,6 +828,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
       redFlagsJson: redFlagsJson ?? this.redFlagsJson,
       level: level ?? this.level,
       reason: reason ?? this.reason,
+      reasonEn: reasonEn ?? this.reasonEn,
+      reasonBn: reasonBn ?? this.reasonBn,
       citation: citation ?? this.citation,
       needsReview: needsReview ?? this.needsReview,
       syncStatus: syncStatus ?? this.syncStatus,
@@ -772,6 +866,12 @@ class CasesCompanion extends UpdateCompanion<Case> {
     if (reason.present) {
       map['reason'] = Variable<String>(reason.value);
     }
+    if (reasonEn.present) {
+      map['reason_en'] = Variable<String>(reasonEn.value);
+    }
+    if (reasonBn.present) {
+      map['reason_bn'] = Variable<String>(reasonBn.value);
+    }
     if (citation.present) {
       map['citation'] = Variable<String>(citation.value);
     }
@@ -804,6 +904,8 @@ class CasesCompanion extends UpdateCompanion<Case> {
           ..write('redFlagsJson: $redFlagsJson, ')
           ..write('level: $level, ')
           ..write('reason: $reason, ')
+          ..write('reasonEn: $reasonEn, ')
+          ..write('reasonBn: $reasonBn, ')
           ..write('citation: $citation, ')
           ..write('needsReview: $needsReview, ')
           ..write('syncStatus: $syncStatus, ')
@@ -1245,6 +1347,18 @@ class $FacilitiesTable extends Facilities
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1254,6 +1368,7 @@ class $FacilitiesTable extends Facilities
     lat,
     lon,
     phone,
+    address,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1320,6 +1435,12 @@ class $FacilitiesTable extends Facilities
     } else if (isInserting) {
       context.missing(_phoneMeta);
     }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
     return context;
   }
 
@@ -1357,6 +1478,10 @@ class $FacilitiesTable extends Facilities
         DriftSqlType.string,
         data['${effectivePrefix}phone'],
       )!,
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      )!,
     );
   }
 
@@ -1387,6 +1512,9 @@ class Facility extends DataClass implements Insertable<Facility> {
 
   /// Local emergency or reception phone number.
   final String phone;
+
+  /// Human-readable street/area address (added in v2).
+  final String address;
   const Facility({
     required this.id,
     required this.nameBn,
@@ -1395,6 +1523,7 @@ class Facility extends DataClass implements Insertable<Facility> {
     required this.lat,
     required this.lon,
     required this.phone,
+    required this.address,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1406,6 +1535,7 @@ class Facility extends DataClass implements Insertable<Facility> {
     map['lat'] = Variable<double>(lat);
     map['lon'] = Variable<double>(lon);
     map['phone'] = Variable<String>(phone);
+    map['address'] = Variable<String>(address);
     return map;
   }
 
@@ -1418,6 +1548,7 @@ class Facility extends DataClass implements Insertable<Facility> {
       lat: Value(lat),
       lon: Value(lon),
       phone: Value(phone),
+      address: Value(address),
     );
   }
 
@@ -1434,6 +1565,7 @@ class Facility extends DataClass implements Insertable<Facility> {
       lat: serializer.fromJson<double>(json['lat']),
       lon: serializer.fromJson<double>(json['lon']),
       phone: serializer.fromJson<String>(json['phone']),
+      address: serializer.fromJson<String>(json['address']),
     );
   }
   @override
@@ -1447,6 +1579,7 @@ class Facility extends DataClass implements Insertable<Facility> {
       'lat': serializer.toJson<double>(lat),
       'lon': serializer.toJson<double>(lon),
       'phone': serializer.toJson<String>(phone),
+      'address': serializer.toJson<String>(address),
     };
   }
 
@@ -1458,6 +1591,7 @@ class Facility extends DataClass implements Insertable<Facility> {
     double? lat,
     double? lon,
     String? phone,
+    String? address,
   }) => Facility(
     id: id ?? this.id,
     nameBn: nameBn ?? this.nameBn,
@@ -1466,6 +1600,7 @@ class Facility extends DataClass implements Insertable<Facility> {
     lat: lat ?? this.lat,
     lon: lon ?? this.lon,
     phone: phone ?? this.phone,
+    address: address ?? this.address,
   );
   Facility copyWithCompanion(FacilitiesCompanion data) {
     return Facility(
@@ -1476,6 +1611,7 @@ class Facility extends DataClass implements Insertable<Facility> {
       lat: data.lat.present ? data.lat.value : this.lat,
       lon: data.lon.present ? data.lon.value : this.lon,
       phone: data.phone.present ? data.phone.value : this.phone,
+      address: data.address.present ? data.address.value : this.address,
     );
   }
 
@@ -1488,13 +1624,15 @@ class Facility extends DataClass implements Insertable<Facility> {
           ..write('type: $type, ')
           ..write('lat: $lat, ')
           ..write('lon: $lon, ')
-          ..write('phone: $phone')
+          ..write('phone: $phone, ')
+          ..write('address: $address')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nameBn, nameEn, type, lat, lon, phone);
+  int get hashCode =>
+      Object.hash(id, nameBn, nameEn, type, lat, lon, phone, address);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1505,7 +1643,8 @@ class Facility extends DataClass implements Insertable<Facility> {
           other.type == this.type &&
           other.lat == this.lat &&
           other.lon == this.lon &&
-          other.phone == this.phone);
+          other.phone == this.phone &&
+          other.address == this.address);
 }
 
 class FacilitiesCompanion extends UpdateCompanion<Facility> {
@@ -1516,6 +1655,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
   final Value<double> lat;
   final Value<double> lon;
   final Value<String> phone;
+  final Value<String> address;
   final Value<int> rowid;
   const FacilitiesCompanion({
     this.id = const Value.absent(),
@@ -1525,6 +1665,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
     this.lat = const Value.absent(),
     this.lon = const Value.absent(),
     this.phone = const Value.absent(),
+    this.address = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FacilitiesCompanion.insert({
@@ -1535,6 +1676,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
     required double lat,
     required double lon,
     required String phone,
+    this.address = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        nameBn = Value(nameBn),
@@ -1551,6 +1693,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
     Expression<double>? lat,
     Expression<double>? lon,
     Expression<String>? phone,
+    Expression<String>? address,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1561,6 +1704,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
       if (lat != null) 'lat': lat,
       if (lon != null) 'lon': lon,
       if (phone != null) 'phone': phone,
+      if (address != null) 'address': address,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1573,6 +1717,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
     Value<double>? lat,
     Value<double>? lon,
     Value<String>? phone,
+    Value<String>? address,
     Value<int>? rowid,
   }) {
     return FacilitiesCompanion(
@@ -1583,6 +1728,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
       lat: lat ?? this.lat,
       lon: lon ?? this.lon,
       phone: phone ?? this.phone,
+      address: address ?? this.address,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1611,6 +1757,9 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
     }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1627,6 +1776,7 @@ class FacilitiesCompanion extends UpdateCompanion<Facility> {
           ..write('lat: $lat, ')
           ..write('lon: $lon, ')
           ..write('phone: $phone, ')
+          ..write('address: $address, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1991,6 +2141,8 @@ typedef $$CasesTableCreateCompanionBuilder =
       required String redFlagsJson,
       required String level,
       required String reason,
+      Value<String?> reasonEn,
+      Value<String?> reasonBn,
       required String citation,
       Value<bool> needsReview,
       Value<String> syncStatus,
@@ -2008,6 +2160,8 @@ typedef $$CasesTableUpdateCompanionBuilder =
       Value<String> redFlagsJson,
       Value<String> level,
       Value<String> reason,
+      Value<String?> reasonEn,
+      Value<String?> reasonBn,
       Value<String> citation,
       Value<bool> needsReview,
       Value<String> syncStatus,
@@ -2061,6 +2215,16 @@ class $$CasesTableFilterComposer extends Composer<_$AppDatabase, $CasesTable> {
 
   ColumnFilters<String> get reason => $composableBuilder(
     column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reasonEn => $composableBuilder(
+    column: $table.reasonEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reasonBn => $composableBuilder(
+    column: $table.reasonBn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2139,6 +2303,16 @@ class $$CasesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get reasonEn => $composableBuilder(
+    column: $table.reasonEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reasonBn => $composableBuilder(
+    column: $table.reasonBn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get citation => $composableBuilder(
     column: $table.citation,
     builder: (column) => ColumnOrderings(column),
@@ -2204,6 +2378,12 @@ class $$CasesTableAnnotationComposer
   GeneratedColumn<String> get reason =>
       $composableBuilder(column: $table.reason, builder: (column) => column);
 
+  GeneratedColumn<String> get reasonEn =>
+      $composableBuilder(column: $table.reasonEn, builder: (column) => column);
+
+  GeneratedColumn<String> get reasonBn =>
+      $composableBuilder(column: $table.reasonBn, builder: (column) => column);
+
   GeneratedColumn<String> get citation =>
       $composableBuilder(column: $table.citation, builder: (column) => column);
 
@@ -2264,6 +2444,8 @@ class $$CasesTableTableManager
                 Value<String> redFlagsJson = const Value.absent(),
                 Value<String> level = const Value.absent(),
                 Value<String> reason = const Value.absent(),
+                Value<String?> reasonEn = const Value.absent(),
+                Value<String?> reasonBn = const Value.absent(),
                 Value<String> citation = const Value.absent(),
                 Value<bool> needsReview = const Value.absent(),
                 Value<String> syncStatus = const Value.absent(),
@@ -2279,6 +2461,8 @@ class $$CasesTableTableManager
                 redFlagsJson: redFlagsJson,
                 level: level,
                 reason: reason,
+                reasonEn: reasonEn,
+                reasonBn: reasonBn,
                 citation: citation,
                 needsReview: needsReview,
                 syncStatus: syncStatus,
@@ -2296,6 +2480,8 @@ class $$CasesTableTableManager
                 required String redFlagsJson,
                 required String level,
                 required String reason,
+                Value<String?> reasonEn = const Value.absent(),
+                Value<String?> reasonBn = const Value.absent(),
                 required String citation,
                 Value<bool> needsReview = const Value.absent(),
                 Value<String> syncStatus = const Value.absent(),
@@ -2311,6 +2497,8 @@ class $$CasesTableTableManager
                 redFlagsJson: redFlagsJson,
                 level: level,
                 reason: reason,
+                reasonEn: reasonEn,
+                reasonBn: reasonBn,
                 citation: citation,
                 needsReview: needsReview,
                 syncStatus: syncStatus,
@@ -2555,6 +2743,7 @@ typedef $$FacilitiesTableCreateCompanionBuilder =
       required double lat,
       required double lon,
       required String phone,
+      Value<String> address,
       Value<int> rowid,
     });
 typedef $$FacilitiesTableUpdateCompanionBuilder =
@@ -2566,6 +2755,7 @@ typedef $$FacilitiesTableUpdateCompanionBuilder =
       Value<double> lat,
       Value<double> lon,
       Value<String> phone,
+      Value<String> address,
       Value<int> rowid,
     });
 
@@ -2610,6 +2800,11 @@ class $$FacilitiesTableFilterComposer
 
   ColumnFilters<String> get phone => $composableBuilder(
     column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2657,6 +2852,11 @@ class $$FacilitiesTableOrderingComposer
     column: $table.phone,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FacilitiesTableAnnotationComposer
@@ -2688,6 +2888,9 @@ class $$FacilitiesTableAnnotationComposer
 
   GeneratedColumn<String> get phone =>
       $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
 }
 
 class $$FacilitiesTableTableManager
@@ -2725,6 +2928,7 @@ class $$FacilitiesTableTableManager
                 Value<double> lat = const Value.absent(),
                 Value<double> lon = const Value.absent(),
                 Value<String> phone = const Value.absent(),
+                Value<String> address = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FacilitiesCompanion(
                 id: id,
@@ -2734,6 +2938,7 @@ class $$FacilitiesTableTableManager
                 lat: lat,
                 lon: lon,
                 phone: phone,
+                address: address,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2745,6 +2950,7 @@ class $$FacilitiesTableTableManager
                 required double lat,
                 required double lon,
                 required String phone,
+                Value<String> address = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FacilitiesCompanion.insert(
                 id: id,
@@ -2754,6 +2960,7 @@ class $$FacilitiesTableTableManager
                 lat: lat,
                 lon: lon,
                 phone: phone,
+                address: address,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,14 +39,6 @@ class CaseDetailSheet extends ConsumerWidget {
     );
   }
 
-  TriageLevel _parseLevel(String raw) {
-    return switch (raw) {
-      'emergency' => TriageLevel.emergency,
-      'seeClinicianToday' => TriageLevel.seeClinicianToday,
-      _ => TriageLevel.homeCare,
-    };
-  }
-
   List<String> _parseJsonList(String raw) {
     try {
       final decoded = jsonDecode(raw);
@@ -53,15 +46,23 @@ class CaseDetailSheet extends ConsumerWidget {
         return decoded.whereType<String>().toList();
       }
       return const <String>[];
-    } on Object {
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[CaseDetailSheet] Failed to parse JSON list: $error');
+      }
       return const <String>[];
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final language = ref.watch(languageProvider);
     final strings = ref.watch(stringsProvider);
-    final level = _parseLevel(item.level);
+    final isBangla = language == AppLanguage.bn;
+    final level = TriageLevel.fromStorage(item.level);
+    final localizedReason = isBangla
+        ? (item.reasonBn ?? item.reason)
+        : (item.reasonEn ?? item.reason);
     final symptoms = _parseJsonList(item.symptomsJson);
     final redFlags = _parseJsonList(item.redFlagsJson);
     final decision = item.clinicianDecision;
@@ -123,7 +124,7 @@ class CaseDetailSheet extends ConsumerWidget {
                 border: Border.all(color: AppColors.outlineBorder),
               ),
               child: Text(
-                item.reason,
+                localizedReason,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
@@ -169,7 +170,7 @@ class CaseDetailSheet extends ConsumerWidget {
                     .map(
                       (s) => Chip(
                         label: Text(
-                          s.replaceAll('_', ' '),
+                          strings.symptomLabel(s),
                           style: Theme.of(context).textTheme.labelSmall,
                         ),
                         backgroundColor: AppColors.surfaceCard,
@@ -197,7 +198,7 @@ class CaseDetailSheet extends ConsumerWidget {
                     .map(
                       (f) => Chip(
                         label: Text(
-                          f.replaceAll('_', ' '),
+                          strings.dangerSignLabel(f),
                           style:
                               Theme.of(context).textTheme.labelSmall?.copyWith(
                                     color: AppColors.emergencyRed,

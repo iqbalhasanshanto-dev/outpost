@@ -103,9 +103,10 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
           }
           if (matched.isNotEmpty) {
             final current = ref.read(triageProvider).selectedSymptoms;
-            ref
-                .read(triageProvider.notifier)
-                .setSymptoms(<String>{...current, ...matched});
+            ref.read(triageProvider.notifier).setSymptoms(
+              <String>{...current, ...matched},
+              preserveDuration: durationHint != null,
+            );
 
             if (result.finalResult) {
               final strings = ref.read(stringsProvider);
@@ -142,8 +143,10 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
   Future<void> _stopListening() async {
     try {
       await _speech.stop();
-    } on Object {
-      // Ignore stop errors during fallback/dispose.
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint('[SymptomIntake] Speech stop error: $error');
+      }
     }
     if (!mounted) return;
     setState(() => _isListening = false);

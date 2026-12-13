@@ -133,6 +133,21 @@ void main() {
       expect(result!.level, equals(TriageLevel.emergency));
       expect(result.sectionCitation, contains('Meningitis'));
     });
+
+    test('10. maternal red flag triggers emergency even when forWhom is myself + pregnancy symptom', () {
+      final result = redFlagEngine.evaluate(
+        forWhom: ForWhom.myself,
+        symptoms: {'pregnancy'},
+        answers: const FollowUpAnswers(
+          dangerSigns: {'pregnancy_severe_abdominal_pain_or_bleeding'},
+        ),
+      );
+
+      expect(result, isNotNull);
+      expect(result!.level, equals(TriageLevel.emergency));
+      expect(result.guidelineSource, contains('MCPC'));
+      expect(result.selfCareStepsEn, isNotEmpty);
+    });
   });
 
   group('TriageEngine - Full Urgency Pipeline', () {

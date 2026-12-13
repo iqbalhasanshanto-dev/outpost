@@ -22,6 +22,9 @@ abstract final class ApiConfig {
   /// Short connection timeout so offline attempts fail fast and never hang UI.
   static const Duration connectTimeout = Duration(seconds: 5);
 
-  /// Short receive timeout for sync and explanation responses.
+  /// Short receive timeout for fast store-and-forward `/sync` requests.
   static const Duration receiveTimeout = Duration(seconds: 8);
+
+  /// Extended receive timeout for `/explain` (LLM) and `/transcribe` (Whisper).
+  static const Duration aiReceiveTimeout = Duration(seconds: 25);
 }
