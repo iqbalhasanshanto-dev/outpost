@@ -58,29 +58,13 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
               const SizedBox(width: AppSpacing.md),
             ],
             Expanded(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (title == null) ...[
-                    Image.asset(
-                      'assets/images/outpost_icon.png',
-                      width: 28,
-                      height: 28,
-                      fit: BoxFit.contain,
+              child: Text(
+                title ?? 'outpost',
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: AppColors.primaryTeal,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                  ],
-                  Flexible(
-                    child: Text(
-                      title ?? 'outpost',
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppColors.primaryTeal,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ),
-                ],
               ),
             ),
             if (showHistoryButton)

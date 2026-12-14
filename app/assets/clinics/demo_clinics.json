@@ -198,5 +198,115 @@
     "lon": 90.3821,
     "phone": "01711000202",
     "address": "Kalabagan, Dhaka"
+  },
+  {
+    "id": "chapainawabganj_sadar_hospital",
+    "nameBn": "২৫০ শয্যা বিশিষ্ট জেলা হাসপাতাল, চাঁপাইনবাবগঞ্জ",
+    "nameEn": "250-Bed District Hospital, Chapainawabganj",
+    "type": "hospital",
+    "lat": 24.5965,
+    "lon": 88.2775,
+    "phone": "078152301",
+    "address": "Hospital Road, Chapainawabganj"
+  },
+  {
+    "id": "chapainawabganj_mch_clinic",
+    "nameBn": "মা ও শিশু কল্যাণ কেন্দ্র, চাঁপাইনবাবগঞ্জ",
+    "nameEn": "Mother & Child Welfare Center, Chapainawabganj",
+    "type": "clinic",
+    "lat": 24.5952,
+    "lon": 88.2748,
+    "phone": "078152411",
+    "address": "Sadar, Chapainawabganj"
+  },
+  {
+    "id": "shibganj_uhc_chapai",
+    "nameBn": "শিবগঞ্জ উপজেলা স্বাস্থ্য কমপ্লেক্স",
+    "nameEn": "Shibganj Upazila Health Complex",
+    "type": "hospital",
+    "lat": 24.6836,
+    "lon": 88.1618,
+    "phone": "01730324514",
+    "address": "Shibganj, Chapainawabganj"
+  },
+  {
+    "id": "chattogram_mch",
+    "nameBn": "চট্টগ্রাম মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Chattogram Medical College Hospital",
+    "type": "hospital",
+    "lat": 22.3591,
+    "lon": 91.8307,
+    "phone": "031619400",
+    "address": "Panchlaish, Chattogram"
+  },
+  {
+    "id": "sylhet_osmani_mch",
+    "nameBn": "সিলেট এম. এ. জি. ওসমানী মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Sylhet M.A.G. Osmani Medical College Hospital",
+    "type": "hospital",
+    "lat": 24.9012,
+    "lon": 91.8535,
+    "phone": "0821713667",
+    "address": "Medical Road, Sylhet"
+  },
+  {
+    "id": "khulna_mch",
+    "nameBn": "খুলনা মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Khulna Medical College Hospital",
+    "type": "hospital",
+    "lat": 22.8286,
+    "lon": 89.5382,
+    "phone": "041760350",
+    "address": "Boyra, Khulna"
+  },
+  {
+    "id": "barishal_sb_mch",
+    "nameBn": "শের-ই-বাংলা মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Sher-e-Bangla Medical College Hospital",
+    "type": "hospital",
+    "lat": 22.6865,
+    "lon": 90.3612,
+    "phone": "04312173547",
+    "address": "Band Road, Barishal"
+  },
+  {
+    "id": "rangpur_mch",
+    "nameBn": "রংপুর মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Rangpur Medical College Hospital",
+    "type": "hospital",
+    "lat": 25.7662,
+    "lon": 89.2335,
+    "phone": "052162100",
+    "address": "Medical Purbo Gate, Rangpur"
+  },
+  {
+    "id": "mymensingh_mch",
+    "nameBn": "ময়মনসিংহ মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Mymensingh Medical College Hospital",
+    "type": "hospital",
+    "lat": 24.7422,
+    "lon": 90.4092,
+    "phone": "09166063",
+    "address": "Charpara, Mymensingh"
+  },
+  {
+    "id": "bogura_szmch",
+    "nameBn": "শহীদ জিয়াউর রহমান মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Shaheed Ziaur Rahman Medical College Hospital",
+    "type": "hospital",
+    "lat": 24.8282,
+    "lon": 89.3526,
+    "phone": "05169965",
+    "address": "Silimpur, Bogura"
+  },
+  {
+    "id": "comilla_mch",
+    "nameBn": "কুমিল্লা মেডিকেল কলেজ হাসপাতাল",
+    "nameEn": "Cumilla Medical College Hospital",
+    "type": "hospital",
+    "lat": 23.4508,
+    "lon": 91.2016,
+    "phone": "08165562",
+    "address": "Kuchaitoli, Cumilla"
   }
 ]

@@ -35,6 +35,7 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
   bool _isListening = false;
   bool _showPickerFallback = false;
   String _lastTranscript = '';
+  AppLanguage? _voiceLanguageOverride;
 
   @override
   void dispose() {
@@ -83,10 +84,23 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
         _lastTranscript = '';
       });
 
-      final localeId = language == AppLanguage.bn ? 'bn_BD' : 'en_US';
+      final preferredPrefix = language == AppLanguage.bn ? 'bn' : 'en';
+      String? resolvedLocaleId;
+      try {
+        final locales = await _speech.locales();
+        for (final locale in locales) {
+          if (locale.localeId.toLowerCase().startsWith(preferredPrefix)) {
+            resolvedLocaleId = locale.localeId;
+            break;
+          }
+        }
+      } on Object catch (_) {
+        // Fall back to device default locale if locale enumeration fails.
+      }
+
       await _speech.listen(
         listenOptions: SpeechListenOptions(
-          localeId: localeId,
+          localeId: resolvedLocaleId,
           listenFor: const Duration(seconds: 15),
           pauseFor: const Duration(seconds: 3),
         ),
@@ -245,90 +259,133 @@ class _SymptomIntakeScreenState extends ConsumerState<SymptomIntakeScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // Interactive Voice Input Bar (with graceful picker fallback)
-              InkWell(
-                borderRadius: AppSpacing.cardBorderRadius,
-                onTap: () => _toggleVoiceInput(activeLanguage),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.sm,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _isListening
-                        ? AppColors.primaryLight
-                        : AppColors.surfaceCard,
+              // Interactive Voice Input Bar (with independent BN/EN voice selector)
+              Builder(
+                builder: (context) {
+                  final voiceLang = _voiceLanguageOverride ?? activeLanguage;
+                  return InkWell(
                     borderRadius: AppSpacing.cardBorderRadius,
-                    border: Border.all(
-                      color: _isListening
-                          ? AppColors.primaryTeal
-                          : AppColors.outlineBorder,
-                      width: _isListening ? 2 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(AppSpacing.xs),
-                        decoration: BoxDecoration(
+                    onTap: () => _toggleVoiceInput(voiceLang),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _isListening
+                            ? AppColors.primaryLight
+                            : AppColors.surfaceCard,
+                        borderRadius: AppSpacing.cardBorderRadius,
+                        border: Border.all(
                           color: _isListening
                               ? AppColors.primaryTeal
-                              : AppColors.primaryLight,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _isListening ? Icons.mic_rounded : Icons.mic_none_rounded,
-                          color: _isListening
-                              ? AppColors.surfaceWhite
-                              : AppColors.primaryTeal,
-                          size: 18,
+                              : AppColors.outlineBorder,
+                          width: _isListening ? 2 : 1,
                         ),
                       ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _isListening
-                                  ? strings.voiceListeningLabel
-                                  : strings.voiceTapToSpeak,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: AppColors.primaryTeal,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(AppSpacing.xs),
+                            decoration: BoxDecoration(
+                              color: _isListening
+                                  ? AppColors.primaryTeal
+                                  : AppColors.primaryLight,
+                              shape: BoxShape.circle,
                             ),
-                            if (_lastTranscript.isNotEmpty) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                _lastTranscript,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                            child: Icon(
+                              _isListening
+                                  ? Icons.mic_rounded
+                                  : Icons.mic_none_rounded,
+                              color: _isListening
+                                  ? AppColors.surfaceWhite
+                                  : AppColors.primaryTeal,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _isListening
+                                      ? strings.voiceListeningLabel
+                                      : strings.voiceTapToSpeak,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.primaryTeal,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                                if (_lastTranscript.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _lastTranscript,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: AppColors.textPrimary,
+                                        ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          InkWell(
+                            borderRadius: AppSpacing.badgeBorderRadius,
+                            onTap: () {
+                              setState(() {
+                                _voiceLanguageOverride =
+                                    voiceLang == AppLanguage.bn
+                                        ? AppLanguage.en
+                                        : AppLanguage.bn;
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLight,
+                                borderRadius: AppSpacing.badgeBorderRadius,
+                                border: Border.all(
+                                  color: AppColors.primaryTeal
+                                      .withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Text(
+                                voiceLang == AppLanguage.bn ? 'বাংলা' : 'EN',
                                 style: Theme.of(context)
                                     .textTheme
                                     .labelSmall
                                     ?.copyWith(
-                                      color: AppColors.textPrimary,
+                                      color: AppColors.primaryTeal,
+                                      fontWeight: FontWeight.bold,
                                     ),
                               ),
-                            ],
-                          ],
-                        ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Icon(
+                            _isListening
+                                ? Icons.stop_circle_outlined
+                                : Icons.graphic_eq_rounded,
+                            size: 18,
+                            color: AppColors.primaryTeal,
+                          ),
+                        ],
                       ),
-                      Icon(
-                        _isListening
-                            ? Icons.stop_circle_outlined
-                            : Icons.graphic_eq_rounded,
-                        size: 18,
-                        color: AppColors.primaryTeal,
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
 
               // Friendly Picker Fallback Banner (Figma 13 · Tap a symptom instead)

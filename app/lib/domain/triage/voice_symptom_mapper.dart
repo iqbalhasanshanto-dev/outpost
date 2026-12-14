@@ -37,6 +37,8 @@ abstract final class VoiceSymptomMapper {
     'bleeding': [
       'রক্তক্ষরণ',
       'রক্তপাত',
+      'রক্ত পড়',
+      'রক্ত বের',
       'রক্ত',
       'bleeding',
       'blood',
@@ -45,6 +47,7 @@ abstract final class VoiceSymptomMapper {
     'stomach': [
       'পেটে ব্যথা',
       'পেট ব্যথা',
+      'পেট খারাপ',
       'পেটে যন্ত্রণা',
       'stomach',
       'abdominal pain',
@@ -69,9 +72,16 @@ abstract final class VoiceSymptomMapper {
     ],
     'injury': [
       'আঘাত',
+      'ইনজুরি',
       'কেটে গেছে',
+      'হাত কেটে',
+      'পা কেটে',
+      'কাটা',
+      'চোট',
       'পড়ে গেছে',
+      'পড়ে গেছি',
       'injury',
+      'injured',
       'wound',
       'trauma',
       'cut',

@@ -5,6 +5,7 @@ import '../../core/constants/app_routes.dart';
 import '../../core/constants/triage_enums.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../l10n/app_strings.dart';
 import '../state/language_provider.dart';
 import '../state/triage_provider.dart';
 import '../widgets/offline_status_banner.dart';
@@ -56,7 +57,9 @@ class WhoForScreen extends ConsumerWidget {
               _WhoForCard(
                 icon: Icons.person_outline_rounded,
                 title: strings.forMyself,
-                subtitle: 'Myself (Adult)',
+                subtitle: strings == AppStrings.bangla
+                    ? 'প্রাপ্তবয়স্ক (নিজের জন্য)'
+                    : 'Myself (Adult)',
                 isSelected: triageState.forWhom == ForWhom.myself,
                 onTap: () => selectCategory(ForWhom.myself),
               ),
@@ -66,7 +69,9 @@ class WhoForScreen extends ConsumerWidget {
               _WhoForCard(
                 icon: Icons.child_care_rounded,
                 title: strings.forChild,
-                subtitle: 'My child (Infant or under 5)',
+                subtitle: strings == AppStrings.bangla
+                    ? 'শিশু (৫ বছরের নিচে)'
+                    : 'My child (Infant or under 5)',
                 isSelected: triageState.forWhom == ForWhom.child,
                 onTap: () => selectCategory(ForWhom.child),
               ),
@@ -76,7 +81,9 @@ class WhoForScreen extends ConsumerWidget {
               _WhoForCard(
                 icon: Icons.pregnant_woman_rounded,
                 title: strings.forPregnant,
-                subtitle: 'Someone pregnant (Maternal signs)',
+                subtitle: strings == AppStrings.bangla
+                    ? 'গর্ভকালীন মাতৃস্বাস্থ্য লক্ষণ'
+                    : 'Someone pregnant (Maternal signs)',
                 isSelected: triageState.forWhom == ForWhom.pregnant,
                 onTap: () => selectCategory(ForWhom.pregnant),
               ),
@@ -156,7 +163,7 @@ class _WhoForCard extends StatelessWidget {
       borderRadius: AppSpacing.cardBorderRadius,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        height: AppSpacing.cardHeight,
+        constraints: const BoxConstraints(minHeight: AppSpacing.cardHeight),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
@@ -188,6 +195,7 @@ class _WhoForCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.base),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

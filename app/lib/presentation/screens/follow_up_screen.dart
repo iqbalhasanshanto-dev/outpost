@@ -201,23 +201,24 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
 
   // --- Step 1: Duration (Figma 04 · Duration) ---
   Widget _buildDurationStep(AppStrings strings) {
+    final isBn = strings == AppStrings.bangla;
     final durationOptions = [
       (
         value: SymptomDuration.today,
         title: strings.durationToday,
-        subtitle: 'Began today (< 24 hours)',
+        subtitle: isBn ? 'আজ শুরু হয়েছে (২৪ ঘণ্টার কম)' : 'Began today (< 24 hours)',
         icon: Icons.today_rounded,
       ),
       (
         value: SymptomDuration.oneToTwoDays,
         title: strings.durationOneToTwo,
-        subtitle: '1 to 2 days ongoing',
+        subtitle: isBn ? '১ থেকে ২ দিন ধরে চলছে' : '1 to 2 days ongoing',
         icon: Icons.calendar_view_day_rounded,
       ),
       (
         value: SymptomDuration.threePlusDays,
         title: strings.durationThreePlus,
-        subtitle: '3 or more days persistent',
+        subtitle: isBn ? '৩ দিন বা তার বেশি ধরে আছে' : '3 or more days persistent',
         icon: Icons.date_range_rounded,
       ),
     ];
@@ -231,7 +232,9 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'How long has this symptom been present?',
+          isBn
+              ? 'এই লক্ষণ কত দিন ধরে দেখা যাচ্ছে?'
+              : 'How long has this symptom been present?',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -254,25 +257,32 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
 
   // --- Step 2: Severity (Figma 05 · Severity) ---
   Widget _buildSeverityStep(AppStrings strings) {
+    final isBn = strings == AppStrings.bangla;
     final severityOptions = [
       (
         value: SymptomSeverity.mild,
         title: strings.severityMild,
-        subtitle: 'Can perform daily activities and eat/drink normally',
+        subtitle: isBn
+            ? 'দৈনন্দিন কাজ ও স্বাভাবিকভাবে খাওয়া-দাওয়া করতে পারছেন'
+            : 'Can perform daily activities and eat/drink normally',
         icon: Icons.sentiment_satisfied_rounded,
         color: AppColors.homeCareGreen,
       ),
       (
         value: SymptomSeverity.moderate,
         title: strings.severityModerate,
-        subtitle: 'Noticeable discomfort, difficulty with usual routine',
+        subtitle: isBn
+            ? 'স্পষ্ট অস্বস্তি হচ্ছে, স্বাভাবিক কাজে কষ্ট হচ্ছে'
+            : 'Noticeable discomfort, difficulty with usual routine',
         icon: Icons.sentiment_neutral_rounded,
         color: AppColors.clinicianTodayAmber,
       ),
       (
         value: SymptomSeverity.severe,
         title: strings.severitySevere,
-        subtitle: 'Severe distress, bedridden or unable to cope',
+        subtitle: isBn
+            ? 'তীব্র কষ্ট, শয্যাশায়ী বা সহ্য করা কঠিন'
+            : 'Severe distress, bedridden or unable to cope',
         icon: Icons.sentiment_very_dissatisfied_rounded,
         color: AppColors.emergencyRed,
       ),
@@ -287,7 +297,9 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'How severe does it feel to the patient?',
+          isBn
+              ? 'রোগীর কাছে সমস্যাটি কতটা তীব্র মনে হচ্ছে?'
+              : 'How severe does it feel to the patient?',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -557,10 +569,10 @@ class _SelectionOptionCard extends StatelessWidget {
       borderRadius: AppSpacing.cardBorderRadius,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        height: AppSpacing.buttonHeight + 10,
+        constraints: const BoxConstraints(minHeight: AppSpacing.buttonHeight + 10),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
-          vertical: AppSpacing.sm,
+          vertical: AppSpacing.mdCompact,
         ),
         decoration: BoxDecoration(
           color: isSelected
@@ -584,6 +596,7 @@ class _SelectionOptionCard extends StatelessWidget {
             const SizedBox(width: AppSpacing.base),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -595,10 +608,11 @@ class _SelectionOptionCard extends StatelessWidget {
                               isSelected ? FontWeight.bold : FontWeight.w600,
                         ),
                   ),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
                     style: Theme.of(context).textTheme.labelSmall,
-                    maxLines: 1,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

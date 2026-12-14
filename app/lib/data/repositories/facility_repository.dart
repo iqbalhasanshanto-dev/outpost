@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -64,10 +65,21 @@ class FacilityRepository {
   FacilityRepository({
     required AppDatabase database,
     AssetBundle? assetBundle,
+    Dio? dio,
   })  : _db = database,
-        _assetBundle = assetBundle ?? rootBundle;
+        _assetBundle = assetBundle ?? rootBundle,
+        _dio = dio ??
+            Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 8),
+                receiveTimeout: const Duration(seconds: 12),
+                headers: const <String, String>{
+                  'User-Agent': 'OutpostTriageApp/1.0',
+                },
+              ),
+            );
 
-  /// Bundled asset path for Manda Upazila demo clinics.
+  /// Bundled asset path for baseline offline Bangladesh clinics.
   static const String defaultAssetPath = 'assets/clinics/demo_clinics.json';
 
   /// Fallback center (Prasadpur / Manda Upazila, Naogaon) when GPS is unavailable.
@@ -76,8 +88,15 @@ class FacilityRepository {
   /// Fallback longitude (Prasadpur / Manda Upazila, Naogaon).
   static const double defaultCenterLon = 88.6852;
 
+  /// Public OpenStreetMap Overpass mirrors queried in order when online.
+  static const List<String> _overpassEndpoints = <String>[
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+  ];
+
   final AppDatabase _db;
   final AssetBundle _assetBundle;
+  final Dio _dio;
 
   /// Seeds [demo_clinics.json] into Drift's `Facilities` table when empty,
   /// when new bundled facilities have been added, or when v1->v2 rows need
@@ -92,7 +111,7 @@ class FacilityRepository {
           .customSelect(
             'SELECT COUNT(*) AS total, '
             "SUM(CASE WHEN address = '' THEN 1 ELSE 0 END) AS missing_addr "
-            'FROM facilities',
+            "FROM facilities WHERE id NOT LIKE 'osm_%'",
             readsFrom: {_db.facilities},
           )
           .getSingle();
@@ -196,15 +215,169 @@ class FacilityRepository {
     }
   }
 
-  /// Returns all facilities sorted nearest-first from ([userLat], [userLon]).
+  /// Queries OpenStreetMap Overpass API for real hospitals, clinics, and
+  /// pharmacies within [radiusMeters] of ([lat], [lon]) and caches them into
+  /// Drift's `Facilities` table so they remain available offline afterwards.
+  ///
+  /// Returns the count of facilities cached, or `0` if offline / unavailable.
+  Future<int> fetchAndCacheLiveNearby({
+    required double lat,
+    required double lon,
+    int radiusMeters = 15000,
+  }) async {
+    final query = '[out:json][timeout:10];'
+        '('
+        'node["amenity"~"^(hospital|clinic|doctors|pharmacy)\$"](around:$radiusMeters,$lat,$lon);'
+        'way["amenity"~"^(hospital|clinic|doctors|pharmacy)\$"](around:$radiusMeters,$lat,$lon);'
+        ');'
+        'out center tags 60;';
+
+    for (final endpoint in _overpassEndpoints) {
+      try {
+        final response = await _dio.post<dynamic>(
+          endpoint,
+          data: <String, String>{'data': query},
+          options: Options(
+            contentType: Headers.formUrlEncodedContentType,
+            responseType: ResponseType.json,
+          ),
+        );
+
+        final data = response.data;
+        if (data is! Map<String, dynamic>) continue;
+        final elements = data['elements'];
+        if (elements is! List<dynamic>) continue;
+
+        final companions = _parseOverpassElements(elements);
+        if (companions.isNotEmpty) {
+          await _db.batch((Batch b) {
+            b.insertAllOnConflictUpdate(_db.facilities, companions);
+          });
+        }
+        return companions.length;
+      } on Object catch (error) {
+        if (kDebugMode) {
+          debugPrint('[FacilityRepository] Overpass ($endpoint) failed: $error');
+        }
+      }
+    }
+    return 0;
+  }
+
+  List<FacilitiesCompanion> _parseOverpassElements(List<dynamic> elements) {
+    final companions = <FacilitiesCompanion>[];
+    final seenIds = <String>{};
+
+    for (final raw in elements) {
+      if (raw is! Map<String, dynamic>) continue;
+      final tags = raw['tags'];
+      if (tags is! Map<String, dynamic>) continue;
+
+      final osmType = (raw['type'] as String?) ?? 'node';
+      final osmId = raw['id'];
+      if (osmId == null) continue;
+      final id = 'osm_${osmType}_$osmId';
+      if (!seenIds.add(id)) continue;
+
+      final defaultName = (tags['name'] as String?)?.trim() ?? '';
+      final nameBn = (tags['name:bn'] as String?)?.trim() ?? '';
+      final nameEn = (tags['name:en'] as String?)?.trim() ?? '';
+      if (defaultName.isEmpty && nameBn.isEmpty && nameEn.isEmpty) continue;
+
+      final center = raw['center'];
+      final lat = (raw['lat'] as num?)?.toDouble() ??
+          (center is Map<String, dynamic>
+              ? (center['lat'] as num?)?.toDouble()
+              : null);
+      final lon = (raw['lon'] as num?)?.toDouble() ??
+          (center is Map<String, dynamic>
+              ? (center['lon'] as num?)?.toDouble()
+              : null);
+      if (lat == null || lon == null) continue;
+
+      final amenity = (tags['amenity'] as String?)?.trim().toLowerCase() ?? '';
+      final type = switch (amenity) {
+        'hospital' => 'hospital',
+        'pharmacy' => 'pharmacy',
+        _ => 'clinic',
+      };
+
+      final phone = _firstNonEmpty(<String?>[
+        tags['phone'] as String?,
+        tags['contact:phone'] as String?,
+        tags['contact:mobile'] as String?,
+        tags['mobile'] as String?,
+      ]);
+
+      final address = _buildOsmAddress(tags);
+
+      companions.add(
+        FacilitiesCompanion.insert(
+          id: id,
+          nameBn: nameBn.isNotEmpty
+              ? nameBn
+              : (defaultName.isNotEmpty ? defaultName : nameEn),
+          nameEn: nameEn.isNotEmpty
+              ? nameEn
+              : (defaultName.isNotEmpty ? defaultName : nameBn),
+          type: type,
+          lat: lat,
+          lon: lon,
+          phone: phone,
+          address: Value(address),
+        ),
+      );
+    }
+
+    return companions;
+  }
+
+  String _firstNonEmpty(List<String?> values) {
+    for (final v in values) {
+      final trimmed = v?.trim() ?? '';
+      if (trimmed.isNotEmpty) return trimmed;
+    }
+    return '';
+  }
+
+  String _buildOsmAddress(Map<String, dynamic> tags) {
+    final full = (tags['addr:full'] as String?)?.trim() ?? '';
+    if (full.isNotEmpty) return full;
+
+    final parts = <String>[];
+    for (final key in const <String>[
+      'addr:housename',
+      'addr:street',
+      'addr:suburb',
+      'addr:neighbourhood',
+      'addr:village',
+      'addr:town',
+      'addr:city',
+      'addr:district',
+    ]) {
+      final val = (tags[key] as String?)?.trim() ?? '';
+      if (val.isNotEmpty && !parts.contains(val)) {
+        parts.add(val);
+      }
+    }
+    return parts.join(', ');
+  }
+
+  /// Returns facilities sorted nearest-first from ([userLat], [userLon]).
   ///
   /// Falls back cleanly to the Manda Upazila demo center when GPS coordinates
   /// are `null` (e.g., Airplane Mode or denied location permission).
+  ///
+  /// When [maxDistanceKm] is provided, only facilities within that radius are
+  /// returned — falling back to the closest [fallbackLimit] facilities if none
+  /// fall within the radius so the user is never left with an empty screen.
   Future<Result<List<NearbyFacility>, Failure>> getNearestFacilities({
     double? userLat,
     double? userLon,
     TravelMode travelMode = TravelMode.vanRickshaw,
     FacilityType? filterType,
+    double? maxDistanceKm,
+    int fallbackLimit = 8,
   }) async {
     try {
       await seedIfEmpty();
@@ -248,6 +421,18 @@ class FacilityRepository {
       }
 
       mapped.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+
+      if (maxDistanceKm != null) {
+        final withinRadius =
+            mapped.where((f) => f.distanceKm <= maxDistanceKm).toList();
+        if (withinRadius.isNotEmpty) {
+          return Result<List<NearbyFacility>, Failure>.success(withinRadius);
+        }
+        return Result<List<NearbyFacility>, Failure>.success(
+          mapped.take(fallbackLimit).toList(),
+        );
+      }
+
       return Result<List<NearbyFacility>, Failure>.success(mapped);
     } on Object catch (error, stackTrace) {
       _logDebugError('Failed to load nearest facilities', error, stackTrace);

@@ -78,6 +78,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
         await ref.read(facilityRepositoryProvider).getNearestFacilities(
               userLat: _originLat,
               userLon: _originLon,
+              maxDistanceKm: 50.0,
             );
     if (!mounted) return;
     setState(() {
@@ -86,6 +87,19 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
     });
     if (_mapReady) {
       _mapController.move(LatLng(_originLat, _originLon), 13.0);
+    }
+  }
+
+  Future<void> _discoverAndCacheLiveFacilities() async {
+    final cached = await ref
+        .read(facilityRepositoryProvider)
+        .fetchAndCacheLiveNearby(
+          lat: _originLat,
+          lon: _originLon,
+          radiusMeters: 15000,
+        );
+    if (cached > 0 && mounted) {
+      await _refreshFacilitiesForOrigin();
     }
   }
 
@@ -156,11 +170,17 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
       }
     }
 
-    // 2. Render offline Haversine results immediately.
+    // 2. Render offline Haversine results immediately (within 50 km radius).
     await _refreshFacilitiesForOrigin();
     if (!mounted || !hasLocationPermission) return;
 
-    // 3. Refine asynchronously with a 20s GPS fix timeout for indoor/rural fixes.
+    // 3. If last-known GPS was already available, start fetching real local
+    //    OSM hospitals/clinics/pharmacies around the user right away.
+    if (_usingLiveGps) {
+      _discoverAndCacheLiveFacilities();
+    }
+
+    // 4. Refine asynchronously with a 20s GPS fix timeout for indoor/rural fixes.
     setState(() => _locatingGps = true);
     try {
       final fresh = await Geolocator.getCurrentPosition(
@@ -174,6 +194,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
       _originLon = fresh.longitude;
       _usingLiveGps = true;
       await _refreshFacilitiesForOrigin();
+      await _discoverAndCacheLiveFacilities();
     } on Object catch (error) {
       if (kDebugMode) {
         debugPrint('[NearestFacility] Live GPS fix unavailable: $error');
@@ -615,12 +636,13 @@ class _FacilityCard extends StatelessWidget {
                         fontWeight: FontWeight.bold,
                       ),
                 ),
-                Text(
-                  item.address,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                ),
+                if (item.address.trim().isNotEmpty)
+                  Text(
+                    item.address,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                  ),
                 const SizedBox(height: AppSpacing.xs),
                 Wrap(
                   spacing: AppSpacing.sm,
@@ -686,37 +708,39 @@ class _FacilityCard extends StatelessWidget {
                   }
                 },
               ),
-              const SizedBox(width: 4),
-              IconButton.filledTonal(
-                style: IconButton.styleFrom(
-                  backgroundColor: AppColors.primaryLight,
-                  foregroundColor: AppColors.primaryTeal,
-                ),
-                icon: const Icon(Icons.phone_rounded, size: 20),
-                tooltip: strings.callFacility,
-                onPressed: () async {
-                  final displayName = isBangla ? item.nameBn : item.nameEn;
-                  final uri = Uri(scheme: 'tel', path: item.phone);
-                  var launched = false;
-                  try {
-                    launched = await launchUrl(uri);
-                  } on Object catch (error) {
-                    if (kDebugMode) {
-                      debugPrint('[NearestFacility] Dialer launch failed: $error');
+              if (item.phone.trim().isNotEmpty) ...[
+                const SizedBox(width: 4),
+                IconButton.filledTonal(
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.primaryLight,
+                    foregroundColor: AppColors.primaryTeal,
+                  ),
+                  icon: const Icon(Icons.phone_rounded, size: 20),
+                  tooltip: strings.callFacility,
+                  onPressed: () async {
+                    final displayName = isBangla ? item.nameBn : item.nameEn;
+                    final uri = Uri(scheme: 'tel', path: item.phone);
+                    var launched = false;
+                    try {
+                      launched = await launchUrl(uri);
+                    } on Object catch (error) {
+                      if (kDebugMode) {
+                        debugPrint('[NearestFacility] Dialer launch failed: $error');
+                      }
+                      launched = false;
                     }
-                    launched = false;
-                  }
-                  if (!launched && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          strings.callingFacilityNotice(displayName, item.phone),
+                    if (!launched && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            strings.callingFacilityNotice(displayName, item.phone),
+                          ),
                         ),
-                      ),
-                    );
-                  }
-                },
-              ),
+                      );
+                    }
+                  },
+                ),
+              ],
             ],
           ),
         ],
