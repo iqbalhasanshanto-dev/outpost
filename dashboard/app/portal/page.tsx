@@ -120,7 +120,7 @@ export default function ClinicianPortalPage() {
               href="/"
               className="shrink-0 rounded-lg bg-[#006B60] px-3 py-1.5 text-center font-semibold text-white hover:bg-[#00584f]"
             >
-              Open Patient App →
+              Open patient triage
             </Link>
           </div>
         )}
@@ -281,7 +281,7 @@ export default function ClinicianPortalPage() {
                 <div className="mt-3 flex items-center justify-between border-t border-[#D6E5E1]/60 pt-2.5 text-xs text-[#536C68]">
                   <span>Source: {item.citation}</span>
                   <span className="font-semibold text-[#006B60]">
-                    Inspect &amp; Review →
+                    Inspect and review
                   </span>
                 </div>
               </Link>

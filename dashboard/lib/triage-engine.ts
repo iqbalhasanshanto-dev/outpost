@@ -136,43 +136,38 @@ export const RED_FLAG_RULES: readonly RedFlagRule[] = [
 ];
 
 export const SYMPTOM_OPTIONS = [
-  { id: "fever", labelBn: "জ্বর", labelEn: "Fever", emoji: "🌡️" },
+  { id: "fever", labelBn: "জ্বর", labelEn: "Fever" },
   {
     id: "breathing",
     labelBn: "কাশি বা শ্বাসকষ্ট",
     labelEn: "Cough / Breathing",
-    emoji: "💨",
   },
-  { id: "chest_pain", labelBn: "বুকে তীব্র ব্যথা", labelEn: "Chest pain", emoji: "❤️" },
-  { id: "bleeding", labelBn: "রক্তক্ষরণ", labelEn: "Bleeding", emoji: "🩸" },
-  { id: "stomach", labelBn: "পেটে তীব্র ব্যথা", labelEn: "Stomach pain", emoji: "😣" },
+  { id: "chest_pain", labelBn: "বুকে তীব্র ব্যথা", labelEn: "Chest pain" },
+  { id: "bleeding", labelBn: "রক্তক্ষরণ", labelEn: "Bleeding" },
+  { id: "stomach", labelBn: "পেটে তীব্র ব্যথা", labelEn: "Stomach pain" },
   {
     id: "headache",
     labelBn: "তীব্র মাথা ব্যথা",
     labelEn: "Severe headache",
-    emoji: "🧠",
   },
   {
     id: "diarrhea",
     labelBn: "বমি বা পাতলা পায়খানা",
     labelEn: "Vomiting / Diarrhea",
-    emoji: "💧",
   },
   {
     id: "pregnancy",
     labelBn: "গর্ভকালীন সমস্যা",
     labelEn: "Pregnancy concern",
-    emoji: "🤰",
   },
-  { id: "injury", labelBn: "আঘাত", labelEn: "Injury / trauma", emoji: "🩹" },
+  { id: "injury", labelBn: "আঘাত", labelEn: "Injury / trauma" },
   {
     id: "dizziness",
     labelBn: "মাথা ঘোরা বা অজ্ঞান",
     labelEn: "Dizziness / faint",
-    emoji: "😵",
   },
-  { id: "rash", labelBn: "ত্বকে ফুসকুড়ি", labelEn: "Skin rash", emoji: "🔴" },
-  { id: "other", labelBn: "অন্যান্য লক্ষণ", labelEn: "Other symptom", emoji: "•••" },
+  { id: "rash", labelBn: "ত্বকে ফুসকুড়ি", labelEn: "Skin rash" },
+  { id: "other", labelBn: "অন্যান্য লক্ষণ", labelEn: "Other symptom" },
 ] as const;
 
 export function getApplicableRedFlags(

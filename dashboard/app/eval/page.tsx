@@ -115,7 +115,7 @@ export default function SafetyEvalPage() {
             href="/portal"
             className="inline-flex items-center justify-center rounded-xl border border-[#006B60] bg-white px-4 py-2 text-sm font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
           >
-            ← Back to Queue
+            Back to Queue
           </Link>
         </div>
 
@@ -214,12 +214,12 @@ export default function SafetyEvalPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     {item.original_level && (
                       <>
-                        <span className="text-[11px] font-semibold uppercase text-[#536C68]">
+                        <span className="text-[11px] font-semibold text-[#536C68]">
                           Original:
                         </span>
                         <TriageBadge level={item.original_level} />
-                        <span className="text-xs font-bold text-[#536C68]">
-                          →
+                        <span className="text-xs font-medium text-[#536C68]">
+                          updated to
                         </span>
                       </>
                     )}
@@ -229,7 +229,7 @@ export default function SafetyEvalPage() {
                     </span>
                   </div>
                   <span className="text-xs font-semibold text-[#006B60]">
-                    Inspect →
+                    Inspect case
                   </span>
                 </Link>
               ))}

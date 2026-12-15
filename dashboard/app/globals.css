@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  /* Outpost clinical design tokens — single source of truth */
   --outpost-primary-teal: #006b60;
+  --outpost-primary-dark: #00584f;
   --outpost-primary-light: #eaf5f2;
   --outpost-text-primary: #173c38;
   --outpost-text-secondary: #536c68;
@@ -11,12 +13,21 @@
   --outpost-clinician-amber-light: #fff0d2;
   --outpost-home-green: #226c39;
   --outpost-home-green-light: #e7f4e9;
-  --outpost-surface-card: #f2f8f6;
+  --outpost-surface-page: #f4f8f7;
+  --outpost-surface-card: #f8fbfa;
   --outpost-outline-border: #d6e5e1;
+
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
-  background-color: #ffffff;
+  background-color: var(--outpost-surface-page);
   color: var(--outpost-text-primary);
-  font-family: "Inter", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
+}
+
+code,
+.font-mono {
+  font-family: var(--font-mono);
 }

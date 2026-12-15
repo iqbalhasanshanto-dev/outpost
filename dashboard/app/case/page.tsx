@@ -181,13 +181,13 @@ function CaseDetailContent() {
             href="/portal"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006B60] hover:underline"
           >
-            ← Back to Flagged Queue
+            Back to Flagged Queue
           </Link>
           <Link
             href="/"
             className="text-xs font-semibold text-[#536C68] hover:text-[#006B60] hover:underline"
           >
-            View Patient App History →
+            View Patient App History
           </Link>
         </div>
 
@@ -240,7 +240,7 @@ function CaseDetailContent() {
               </p>
 
               <div className="mt-4 rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#536C68]">
+                <p className="text-xs font-semibold text-[#536C68]">
                   Outpost Clinical Rationale
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed text-[#173C38]">
@@ -249,7 +249,7 @@ function CaseDetailContent() {
               </div>
 
               <div className="mt-3 rounded-xl border border-[#D6E5E1] bg-[#EAF5F2] p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#006B60]">
+                <p className="text-xs font-semibold text-[#006B60]">
                   WHO Guideline Citation
                 </p>
                 <p className="mt-1 text-sm font-medium text-[#173C38]">
@@ -283,7 +283,7 @@ function CaseDetailContent() {
               </div>
 
               <div className="mt-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#536C68]">
+                <p className="text-xs font-semibold text-[#536C68]">
                   Reported Symptoms
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -305,7 +305,7 @@ function CaseDetailContent() {
               </div>
 
               <div className="mt-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#536C68]">
+                <p className="text-xs font-semibold text-[#536C68]">
                   Triggered Red Flags / Danger Signs
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -358,7 +358,7 @@ function CaseDetailContent() {
                 <div>
                   <label
                     htmlFor="clinician-note"
-                    className="block text-xs font-semibold uppercase tracking-wide text-[#536C68]"
+                    className="block text-xs font-semibold text-[#536C68]"
                   >
                     Clinician Note (required for Override)
                   </label>
@@ -375,7 +375,7 @@ function CaseDetailContent() {
                 <div>
                   <label
                     htmlFor="override-level"
-                    className="block text-xs font-semibold uppercase tracking-wide text-[#536C68]"
+                    className="block text-xs font-semibold text-[#536C68]"
                   >
                     Override Triage Urgency Level
                   </label>
