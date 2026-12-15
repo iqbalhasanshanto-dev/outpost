@@ -112,7 +112,7 @@ export default function SafetyEvalPage() {
             </p>
           </div>
           <Link
-            href="/"
+            href="/portal"
             className="inline-flex items-center justify-center rounded-xl border border-[#006B60] bg-white px-4 py-2 text-sm font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
           >
             ← Back to Queue
@@ -122,7 +122,7 @@ export default function SafetyEvalPage() {
         {/* Vignette disclaimer */}
         <div className="mt-5 rounded-2xl border border-[#825500]/25 bg-[#FFF0D2] p-4 text-xs text-[#825500]">
           <span className="font-bold">Evaluation Scope:</span> Metrics below are
-          loaded live from {totalVignettes} synthetic clinical vignettes (
+          loaded from {totalVignettes} synthetic clinical vignettes (
           {breakdown.emergency} Emergency, {breakdown.seeClinicianToday}{" "}
           See-a-Clinician-Today, {breakdown.homeCare} Home Care) in{" "}
           <code className="font-mono">eval/vignettes.json</code>. Vignette
@@ -208,7 +208,7 @@ export default function SafetyEvalPage() {
               {auditStats.overriddenCases.map((item) => (
                 <Link
                   key={item.id}
-                  href={`/cases/${encodeURIComponent(item.id)}`}
+                  href={`/case?id=${encodeURIComponent(item.id)}`}
                   className="flex flex-col gap-2 rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-3 transition hover:border-[#006B60] sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex flex-wrap items-center gap-2">

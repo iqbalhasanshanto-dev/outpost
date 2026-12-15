@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   DEMO_CLINICIAN,
   IS_DEMO_MODE,
+  IS_STANDALONE_WEB_DEMO,
   getClinicianSession,
   loginClinician,
 } from "@/lib/api";
@@ -12,18 +14,22 @@ import {
 /**
  * Clinician login screen for the Outpost web portal.
  *
- * Patients never log in on mobile; only reviewing clinicians authenticate here.
+ * Patients never log in on mobile or web; only reviewing clinicians authenticate here.
  */
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState<string>(IS_DEMO_MODE ? DEMO_CLINICIAN.email : "");
-  const [password, setPassword] = useState<string>(IS_DEMO_MODE ? DEMO_CLINICIAN.password : "");
+  const [email, setEmail] = useState<string>(
+    IS_DEMO_MODE ? DEMO_CLINICIAN.email : ""
+  );
+  const [password, setPassword] = useState<string>(
+    IS_DEMO_MODE ? DEMO_CLINICIAN.password : ""
+  );
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (getClinicianSession()) {
-      router.replace("/");
+      router.replace("/portal");
     }
   }, [router]);
 
@@ -33,7 +39,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await loginClinician(email, password);
-      router.replace("/");
+      router.replace("/portal");
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to sign in right now."
@@ -46,20 +52,28 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-[#F2F8F6] px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-[#D6E5E1] bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <img
-            src="/outpost-logo.png"
-            alt="Outpost logo"
-            className="h-12 w-12 rounded-2xl border border-[#D6E5E1] bg-white object-cover"
-          />
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[#006B60]">
-              outpost
-            </h1>
-            <p className="text-xs font-medium text-[#536C68]">
-              Clinician Triage Review Portal
-            </p>
+        <div className="mb-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <img
+              src="/outpost-logo.png"
+              alt="Outpost logo"
+              className="h-12 w-12 rounded-2xl border border-[#D6E5E1] bg-white object-cover"
+            />
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight text-[#006B60]">
+                outpost
+              </h1>
+              <p className="text-xs font-medium text-[#536C68]">
+                Clinician Triage Review Portal
+              </p>
+            </div>
           </div>
+          <Link
+            href="/"
+            className="rounded-lg border border-[#D6E5E1] bg-[#F2F8F6] px-2.5 py-1 text-xs font-semibold text-[#006B60] hover:bg-[#EAF5F2]"
+          >
+            ← Patient App
+          </Link>
         </div>
 
         <h2 className="text-lg font-bold text-[#173C38]">Clinician Sign In</h2>
@@ -115,7 +129,11 @@ export default function LoginPage() {
             disabled={submitting}
             className="w-full rounded-xl bg-[#006B60] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#00584f] disabled:opacity-60"
           >
-            {submitting ? "Signing in..." : "Sign in to Queue"}
+            {submitting
+              ? "Signing in..."
+              : IS_STANDALONE_WEB_DEMO
+                ? "Sign in as Demo Clinician"
+                : "Sign in to Queue"}
           </button>
         </form>
 

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { TopNav } from "@/components/top-nav";
 import { TriageBadge } from "@/components/triage-badge";
 import {
@@ -41,16 +41,10 @@ function parseAnswersJson(raw: string): ParsedAnswers {
   }
 }
 
-/**
- * Case Detail & Clinician Review page (`dashboard/app/cases/[id]/page.tsx`).
- *
- * Displays full patient intake, Outpost's urgency & WHO citation, and lets
- * the clinician Confirm or Override urgency with a clinical note.
- */
-export default function CaseDetailPage() {
-  const params = useParams<{ id: string }>();
+function CaseDetailContent() {
+  const searchParams = useSearchParams();
   const router = useRouter();
-  const caseId = decodeURIComponent(params.id);
+  const caseId = searchParams.get("id") ?? "";
 
   const [session, setSession] = useState<ClinicianSession | null>(null);
   const [caseItem, setCaseItem] = useState<CaseItem | null>(null);
@@ -67,6 +61,11 @@ export default function CaseDetailPage() {
   } | null>(null);
 
   const loadCase = useCallback(async () => {
+    if (!caseId) {
+      setError("No case ID provided in URL.");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -114,7 +113,7 @@ export default function CaseDetailPage() {
       setFeedback({
         type: "success",
         message:
-          "Triage urgency confirmed. Decision will sync back to the patient device.",
+          "Triage urgency confirmed. Decision is now synced back to Patient Case History.",
       });
     } catch (err) {
       setFeedback({
@@ -151,7 +150,7 @@ export default function CaseDetailPage() {
       setFeedback({
         type: "success",
         message:
-          "Triage urgency overridden and saved. Decision will sync back to the patient device.",
+          "Triage urgency overridden and saved. Decision is now synced back to Patient Case History.",
       });
     } catch (err) {
       setFeedback({
@@ -177,12 +176,20 @@ export default function CaseDetailPage() {
       <TopNav session={session} />
 
       <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006B60] hover:underline"
-        >
-          ← Back to Flagged Queue
-        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link
+            href="/portal"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006B60] hover:underline"
+          >
+            ← Back to Flagged Queue
+          </Link>
+          <Link
+            href="/"
+            className="text-xs font-semibold text-[#536C68] hover:text-[#006B60] hover:underline"
+          >
+            View Patient App History →
+          </Link>
+        </div>
 
         {loading && (
           <div className="mt-6 rounded-2xl border border-[#D6E5E1] bg-white p-8 text-center text-sm text-[#536C68]">
@@ -199,7 +206,6 @@ export default function CaseDetailPage() {
 
         {!loading && !error && caseItem && (
           <div className="mt-4 space-y-5">
-            {/* Case Overview Card */}
             <section className="rounded-2xl border border-[#D6E5E1] bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
@@ -233,7 +239,6 @@ export default function CaseDetailPage() {
                 ID: {caseItem.id}
               </p>
 
-              {/* Rationale */}
               <div className="mt-4 rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#536C68]">
                   Outpost Clinical Rationale
@@ -243,7 +248,6 @@ export default function CaseDetailPage() {
                 </p>
               </div>
 
-              {/* WHO Guideline Citation */}
               <div className="mt-3 rounded-xl border border-[#D6E5E1] bg-[#EAF5F2] p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[#006B60]">
                   WHO Guideline Citation
@@ -254,7 +258,6 @@ export default function CaseDetailPage() {
               </div>
             </section>
 
-            {/* Patient Intake Details */}
             <section className="rounded-2xl border border-[#D6E5E1] bg-white p-6">
               <h2 className="text-base font-bold text-[#173C38]">
                 Patient Intake Details
@@ -324,11 +327,10 @@ export default function CaseDetailPage() {
               </div>
             </section>
 
-            {/* Clinician Review Form */}
             <section className="rounded-2xl border border-[#D6E5E1] bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-bold text-[#173C38]">
-                  Clinician Review & Decision
+                  Clinician Review &amp; Decision
                 </h2>
                 {caseItem.clinician_decision && (
                   <span className="rounded-full bg-[#E7F4E9] px-3 py-1 text-xs font-semibold capitalize text-[#226C39]">
@@ -416,5 +418,19 @@ export default function CaseDetailPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function CaseDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F2F8F6] p-8 text-center text-sm text-[#536C68]">
+          Loading case assessment...
+        </div>
+      }
+    >
+      <CaseDetailContent />
+    </Suspense>
   );
 }

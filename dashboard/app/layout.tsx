@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Outpost · Clinician Triage Portal",
+  title: "Outpost (আউটপোস্ট) · Offline-First Clinical Triage & Clinician Portal",
   description:
-    "Clinician review queue for offline-first Outpost community triage cases.",
+    "Live interactive web demo of Outpost: offline-first Bangla & English WHO clinical triage app, local facility finder, and clinician review portal.",
 };
 
 /**

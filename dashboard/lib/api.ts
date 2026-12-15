@@ -1,9 +1,18 @@
 /**
- * API client and clinician session helpers for the Outpost Clinician Portal.
+ * API client and clinician session helpers for the Outpost Live Web App & Clinician Portal.
  *
- * Communicates with the FastAPI backend configured via `NEXT_PUBLIC_API_URL`
- * (defaulting to `http://localhost:8000`).
+ * When `NEXT_PUBLIC_API_URL` is configured, communicates with the live FastAPI backend.
+ * When omitted (e.g. Cloudflare Pages static hosting), seamlessly runs in standalone
+ * browser mode backed by `demo-store.ts` (`localStorage`) so judges can test the full
+ * Patient App -> Sync -> Clinician Portal -> Override loop with zero backend required.
  */
+
+import {
+  STATIC_EVAL_SUMMARY,
+  getDemoCaseById,
+  getDemoSyncedCases,
+  reviewDemoCase,
+} from "./demo-store";
 
 export type TriageLevel = "emergency" | "seeClinicianToday" | "homeCare";
 export type ForWhom = "myself" | "child" | "pregnant";
@@ -60,12 +69,16 @@ export interface CaseReviewPayload {
   note?: string;
 }
 
+/** True when deployed as a standalone static web app (e.g. Cloudflare Pages) without a backend URL. */
+export const IS_STANDALONE_WEB_DEMO = !process.env.NEXT_PUBLIC_API_URL;
+
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "") ||
   "http://localhost:8000";
 
 const SESSION_STORAGE_KEY = "outpost_clinician_session";
 const SESSION_COOKIE_NAME = "outpost_clinician_token";
+const DEMO_SIGNED_OUT_KEY = "outpost_demo_signed_out";
 
 /** Single source of truth for patient category labels across dashboard views. */
 export const FOR_WHOM_LABELS: Record<string, string> = {
@@ -74,18 +87,25 @@ export const FOR_WHOM_LABELS: Record<string, string> = {
   pregnant: "Pregnant (Maternal)",
 };
 
-/** True only when the deployment explicitly enables demo pre-fill mode. */
-export const IS_DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+/** True when demo pre-fill mode is enabled or running as standalone web demo. */
+export const IS_DEMO_MODE =
+  IS_STANDALONE_WEB_DEMO || process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-/** Demo clinician credentials used only when `NEXT_PUBLIC_DEMO_MODE=true`. */
+/** Demo clinician credentials used in demo / standalone mode. */
 export const DEMO_CLINICIAN = {
   email: process.env.NEXT_PUBLIC_DEMO_EMAIL || "clinician@outpost.local",
   password: process.env.NEXT_PUBLIC_DEMO_PASSWORD || "demo-clinician-password",
   name: "Dr. Ayesha Rahman",
 } as const;
 
+const STANDALONE_DEMO_SESSION: ClinicianSession = {
+  email: DEMO_CLINICIAN.email,
+  name: DEMO_CLINICIAN.name,
+  token: "standalone-demo-token",
+};
+
 /**
- * Authenticates a clinician against FastAPI `POST /auth/login`.
+ * Authenticates a clinician against FastAPI `POST /auth/login` or standalone demo session.
  */
 export async function loginClinician(
   email: string,
@@ -94,6 +114,22 @@ export async function loginClinician(
   const trimmedEmail = email.trim().toLowerCase();
   if (!trimmedEmail || !password) {
     throw new Error("Email and password are required.");
+  }
+
+  if (IS_STANDALONE_WEB_DEMO) {
+    if (typeof window !== "undefined") {
+      window.sessionStorage.removeItem(DEMO_SIGNED_OUT_KEY);
+    }
+    const session: ClinicianSession = {
+      email: trimmedEmail,
+      name:
+        trimmedEmail === DEMO_CLINICIAN.email
+          ? DEMO_CLINICIAN.name
+          : "Outpost Demo Clinician",
+      token: "standalone-demo-token",
+    };
+    persistSession(session);
+    return session;
   }
 
   let res: Response;
@@ -138,18 +174,29 @@ function persistSession(session: ClinicianSession): void {
   )}; path=/; SameSite=Lax`;
 }
 
-/** Returns the active clinician session from `sessionStorage`, or `null`. */
+/**
+ * Returns the active clinician session from `sessionStorage`, or `null`.
+ * In standalone Cloudflare Pages mode, auto-signs in as Demo Clinician unless explicitly signed out.
+ */
 export function getClinicianSession(): ClinicianSession | null {
   if (typeof window === "undefined") return null;
   const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ClinicianSession;
-  } catch (err) {
-    console.warn("[Outpost] Clearing corrupt clinician session JSON:", err);
-    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    return null;
+  if (raw) {
+    try {
+      return JSON.parse(raw) as ClinicianSession;
+    } catch (err) {
+      console.warn("[Outpost] Clearing corrupt clinician session JSON:", err);
+      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    }
   }
+  if (
+    IS_STANDALONE_WEB_DEMO &&
+    window.sessionStorage.getItem(DEMO_SIGNED_OUT_KEY) !== "true"
+  ) {
+    persistSession(STANDALONE_DEMO_SESSION);
+    return STANDALONE_DEMO_SESSION;
+  }
+  return null;
 }
 
 /** Clears the active clinician session from `sessionStorage` and cookies. */
@@ -157,6 +204,9 @@ export function logoutClinician(): void {
   if (typeof window === "undefined") return;
   window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
   document.cookie = `${SESSION_COOKIE_NAME}=; path=/; max-age=0`;
+  if (IS_STANDALONE_WEB_DEMO) {
+    window.sessionStorage.setItem(DEMO_SIGNED_OUT_KEY, "true");
+  }
 }
 
 function authHeaders(extra?: Record<string, string>): Record<string, string> {
@@ -175,11 +225,22 @@ function handleAuthFailure(status: number): void {
   }
 }
 
-/** Fetches synced cases from `GET /cases` with optional filters. */
+/** Fetches synced cases from `GET /cases` (or standalone localStorage store). */
 export async function fetchCases(options?: {
   needsReview?: boolean;
   level?: TriageLevel;
 }): Promise<CaseItem[]> {
+  if (IS_STANDALONE_WEB_DEMO) {
+    let items = getDemoSyncedCases();
+    if (options?.needsReview !== undefined) {
+      items = items.filter((c) => c.needs_review === options.needsReview);
+    }
+    if (options?.level) {
+      items = items.filter((c) => c.level === options.level);
+    }
+    return items;
+  }
+
   const params = new URLSearchParams();
   if (options?.needsReview !== undefined) {
     params.set("needs_review", String(options.needsReview));
@@ -201,8 +262,16 @@ export async function fetchCases(options?: {
   return (await res.json()) as CaseItem[];
 }
 
-/** Fetches a single triage case from `GET /cases/{id}`. */
+/** Fetches a single triage case from `GET /cases/{id}` (or standalone localStorage store). */
 export async function fetchCaseById(caseId: string): Promise<CaseItem> {
+  if (IS_STANDALONE_WEB_DEMO) {
+    const found = getDemoCaseById(caseId);
+    if (!found) {
+      throw new Error("Case not found in browser demo store.");
+    }
+    return found;
+  }
+
   const res = await fetch(`${API_BASE_URL}/cases/${encodeURIComponent(caseId)}`, {
     cache: "no-store",
     headers: authHeaders(),
@@ -214,11 +283,15 @@ export async function fetchCaseById(caseId: string): Promise<CaseItem> {
   return (await res.json()) as CaseItem;
 }
 
-/** Submits a clinician Confirm or Override review via `PATCH /cases/{id}/review`. */
+/** Submits a clinician Confirm or Override review via `PATCH /cases/{id}/review` (or demo store). */
 export async function submitCaseReview(
   caseId: string,
   payload: CaseReviewPayload
 ): Promise<CaseItem> {
+  if (IS_STANDALONE_WEB_DEMO) {
+    return reviewDemoCase(caseId, payload);
+  }
+
   const res = await fetch(
     `${API_BASE_URL}/cases/${encodeURIComponent(caseId)}/review`,
     {
@@ -234,8 +307,12 @@ export async function submitCaseReview(
   return (await res.json()) as CaseItem;
 }
 
-/** Fetches live evaluation summary metrics from `GET /eval/summary`. */
+/** Fetches live evaluation summary metrics from `GET /eval/summary` (or static verified summary). */
 export async function fetchEvalSummary(): Promise<EvalSummaryResponse> {
+  if (IS_STANDALONE_WEB_DEMO) {
+    return STATIC_EVAL_SUMMARY;
+  }
+
   const res = await fetch(`${API_BASE_URL}/eval/summary`, {
     cache: "no-store",
     headers: authHeaders(),
