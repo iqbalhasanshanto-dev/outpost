@@ -71,7 +71,7 @@ def get_eval_summary(
         logger.exception("Failed to read or parse %s", VIGNETTES_PATH)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Evaluation vignettes file could not be parsed: {exc}",
+            detail="Evaluation vignettes file could not be parsed.",
         ) from exc
 
     breakdown = {"emergency": 0, "seeClinicianToday": 0, "homeCare": 0}
@@ -105,7 +105,7 @@ def get_eval_summary(
         logger.exception("Failed to read or parse %s", SUMMARY_MD_PATH)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Evaluation summary metrics could not be parsed: {exc}",
+            detail="Evaluation summary metrics could not be parsed.",
         ) from exc
 
     return {

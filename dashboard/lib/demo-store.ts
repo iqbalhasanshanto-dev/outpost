@@ -185,6 +185,16 @@ export function getDemoCaseById(caseId: string): CaseItem | null {
   return readAllCases().find((c) => c.id === caseId) ?? null;
 }
 
+function sanitizePlainText(value: string | undefined): string | null {
+  if (!value) return null;
+  const cleaned = value
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
+    .replace(/<[^>]*>/g, "")
+    .trim()
+    .slice(0, 2000);
+  return cleaned || null;
+}
+
 /** Applies a clinician Confirm or Override review and persists it back to the shared store. */
 export function reviewDemoCase(
   caseId: string,
@@ -192,6 +202,7 @@ export function reviewDemoCase(
 ): CaseItem {
   const cases = readAllCases();
   let updatedItem: CaseItem | null = null;
+  const sanitizedNote = sanitizePlainText(payload.note);
   const next = cases.map((c) => {
     if (c.id !== caseId) return c;
     updatedItem = {
@@ -202,7 +213,7 @@ export function reviewDemoCase(
           ? payload.new_level
           : c.level,
       clinician_decision: payload.decision,
-      clinician_note: payload.note?.trim() || c.clinician_note,
+      clinician_note: sanitizedNote || c.clinician_note,
       needs_review: false,
       reviewed_at: new Date().toISOString(),
     };

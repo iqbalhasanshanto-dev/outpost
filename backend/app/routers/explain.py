@@ -18,8 +18,8 @@ class ExplainRequest(BaseModel):
     """Input payload for `POST /explain`."""
 
     for_whom: ForWhomLiteral
-    symptoms: list[str] = Field(default_factory=list)
-    red_flags: list[str] = Field(default_factory=list)
+    symptoms: list[str] = Field(default_factory=list, max_length=25)
+    red_flags: list[str] = Field(default_factory=list, max_length=25)
     triage_level: TriageLevelLiteral
     language: Literal["bn", "en"] = "bn"
 

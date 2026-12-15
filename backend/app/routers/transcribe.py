@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
@@ -10,6 +12,7 @@ from app.services.whisper import WhisperNotConfiguredError, transcribe_audio
 router = APIRouter(tags=["transcribe"])
 
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # 10 MB safety cap for short voice clips
+ALLOWED_AUDIO_EXTENSIONS = {".wav", ".mp3", ".m4a", ".ogg", ".webm", ".flac", ".mp4"}
 
 
 class TranscribeResponse(BaseModel):
@@ -27,7 +30,17 @@ async def transcribe_voice(
     language: str = Form(default="bn"),
 ) -> TranscribeResponse:
     """Accepts a short audio upload and returns transcript + extracted symptom IDs."""
-    audio_bytes = await file.read()
+    safe_filename = Path(file.filename or "audio.wav").name
+    ext = Path(safe_filename).suffix.lower()
+    content_type = (file.content_type or "").lower()
+    if ext not in ALLOWED_AUDIO_EXTENSIONS and not content_type.startswith("audio/"):
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file type. Please upload an audio clip.",
+        )
+
+    # Read at most MAX_AUDIO_BYTES + 1 bytes to prevent unbounded memory allocation.
+    audio_bytes = await file.read(MAX_AUDIO_BYTES + 1)
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
     if len(audio_bytes) > MAX_AUDIO_BYTES:
@@ -36,8 +49,8 @@ async def transcribe_voice(
     try:
         outcome = transcribe_audio(
             audio_bytes=audio_bytes,
-            filename=file.filename or "audio.wav",
-            language=language,
+            filename=safe_filename,
+            language=language if language in {"bn", "en"} else "bn",
         )
     except WhisperNotConfiguredError as exc:
         raise HTTPException(

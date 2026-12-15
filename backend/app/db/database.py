@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import secrets
 import sqlite3
 from collections.abc import Generator
 from pathlib import Path
@@ -19,6 +20,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 DEFAULT_DB_PATH = str(Path(__file__).resolve().parents[2] / "outpost.db")
+PBKDF2_ITERATIONS = 600_000
 
 
 def get_db_path() -> str:
@@ -26,29 +28,43 @@ def get_db_path() -> str:
     return os.getenv("OUTPOST_DB_PATH", DEFAULT_DB_PATH)
 
 
-def _hash_password(password: str, salt: str) -> str:
-    """Hashes a clinician password with PBKDF2-HMAC-SHA256."""
+def hash_password(password: str) -> str:
+    """Hashes a clinician password with PBKDF2-HMAC-SHA256 (600k iterations, random 16-byte salt)."""
+    salt = secrets.token_hex(16)
     derived = hashlib.pbkdf2_hmac(
         "sha256",
         password.encode("utf-8"),
         salt.encode("utf-8"),
-        100_000,
+        PBKDF2_ITERATIONS,
     )
-    return f"{salt}${derived.hex()}"
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${derived.hex()}"
 
 
 def open_connection(db_path: str | None = None) -> sqlite3.Connection:
-    """Opens a SQLite connection with row dictionary access enabled."""
+    """Opens a SQLite connection with row dictionary access and safe PRAGMAs."""
     resolved = db_path or get_db_path()
     conn = sqlite3.connect(resolved, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute("PRAGMA busy_timeout = 5000;")
     return conn
+
+
+def _harden_db_permissions(db_path: str) -> None:
+    """Restricts SQLite database file permissions to owner read/write (0600)."""
+    if db_path == ":memory:" or not os.path.exists(db_path):
+        return
+    try:
+        os.chmod(db_path, 0o600)
+    except OSError:
+        pass
 
 
 def init_db(db_path: str | None = None) -> None:
     """Creates tables if missing and seeds the demo clinician account."""
-    conn = open_connection(db_path)
+    resolved = db_path or get_db_path()
+    conn = open_connection(resolved)
     try:
         conn.executescript(
             """
@@ -119,7 +135,7 @@ def init_db(db_path: str | None = None) -> None:
                 (demo_email,),
             ).fetchone()
             if existing is None:
-                password_hash = _hash_password(demo_password, salt=demo_email)
+                password_hash = hash_password(demo_password)
                 conn.execute(
                     """
                     INSERT INTO clinicians (email, name, password_hash)
@@ -131,6 +147,7 @@ def init_db(db_path: str | None = None) -> None:
         conn.commit()
     finally:
         conn.close()
+        _harden_db_permissions(resolved)
 
 
 def get_db() -> Generator[sqlite3.Connection, None, None]:

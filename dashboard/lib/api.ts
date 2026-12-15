@@ -169,9 +169,10 @@ export async function loginClinician(
 function persistSession(session: ClinicianSession): void {
   if (typeof window === "undefined") return;
   window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${SESSION_COOKIE_NAME}=${encodeURIComponent(
     session.token
-  )}; path=/; SameSite=Lax`;
+  )}; path=/; SameSite=Lax${secureFlag}`;
 }
 
 /**

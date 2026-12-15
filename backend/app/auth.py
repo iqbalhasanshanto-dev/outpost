@@ -57,17 +57,38 @@ def _get_secret_key() -> bytes:
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
-    """Verifies a plaintext password against a `salt$hex` PBKDF2-SHA256 hash."""
-    if "$" not in stored_hash:
-        return False
-    salt, expected_hex = stored_hash.split("$", 1)
-    derived = hashlib.pbkdf2_hmac(
-        "sha256",
-        password.encode("utf-8"),
-        salt.encode("utf-8"),
-        100_000,
-    ).hex()
-    return hmac.compare_digest(derived, expected_hex)
+    """Verifies a plaintext password against a PBKDF2-SHA256 hash.
+
+    Supports both the current OWASP format
+    (`pbkdf2_sha256$<iterations>$<random_salt>$<hex>`) and legacy
+    `salt$hex` (100,000 iterations) hashes.
+    """
+    parts = stored_hash.split("$")
+    if len(parts) == 4 and parts[0] == "pbkdf2_sha256":
+        try:
+            iterations = int(parts[1])
+        except ValueError:
+            return False
+        salt, expected_hex = parts[2], parts[3]
+        derived = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
+            iterations,
+        ).hex()
+        return hmac.compare_digest(derived, expected_hex)
+
+    if len(parts) == 2:
+        salt, expected_hex = parts
+        derived = hashlib.pbkdf2_hmac(
+            "sha256",
+            password.encode("utf-8"),
+            salt.encode("utf-8"),
+            100_000,
+        ).hex()
+        return hmac.compare_digest(derived, expected_hex)
+
+    return False
 
 
 def create_access_token(*, email: str, name: str) -> str:

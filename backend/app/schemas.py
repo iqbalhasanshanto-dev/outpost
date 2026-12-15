@@ -2,36 +2,55 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 TriageLevelLiteral = Literal["emergency", "seeClinicianToday", "homeCare"]
 ForWhomLiteral = Literal["myself", "child", "pregnant"]
 ClinicianDecisionLiteral = Literal["confirmed", "overridden"]
 
+_HTML_TAG_RE = re.compile(r"<[^>]*>")
+_CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def sanitize_plain_text(value: str) -> str:
+    """Strips HTML tags and unsafe control characters to prevent stored XSS."""
+    cleaned = _CONTROL_CHAR_RE.sub("", value)
+    cleaned = _HTML_TAG_RE.sub("", cleaned)
+    return cleaned.strip()
+
 
 class SyncCaseIn(BaseModel):
     """Single triage case payload uploaded from the offline Flutter app."""
 
-    id: str = Field(..., min_length=1, description="UUID v4 generated on mobile.")
-    created_at: str = Field(..., min_length=1, description="ISO-8601 UTC timestamp.")
+    id: str = Field(..., min_length=1, max_length=128, description="UUID v4 generated on mobile.")
+    created_at: str = Field(..., min_length=1, max_length=64, description="ISO-8601 UTC timestamp.")
     for_whom: ForWhomLiteral
-    symptoms_json: str = Field(..., min_length=2)
-    answers_json: str = Field(..., min_length=2)
-    red_flags_json: str = Field(..., min_length=2)
+    symptoms_json: str = Field(..., min_length=2, max_length=4096)
+    answers_json: str = Field(..., min_length=2, max_length=8192)
+    red_flags_json: str = Field(..., min_length=2, max_length=4096)
     level: TriageLevelLiteral
-    reason: str = Field(..., min_length=1)
-    citation: str = Field(..., min_length=1)
+    reason: str = Field(..., min_length=1, max_length=2000)
+    citation: str = Field(..., min_length=1, max_length=500)
     needs_review: bool = False
+
+    @field_validator("reason", "citation")
+    @classmethod
+    def _sanitize_text_fields(cls, value: str) -> str:
+        cleaned = sanitize_plain_text(value)
+        if not cleaned:
+            raise ValueError("Field cannot be empty after sanitization.")
+        return cleaned
 
 
 class SyncRequest(BaseModel):
     """Batch sync payload containing pending cases and already-synced IDs to poll."""
 
-    cases: list[SyncCaseIn] = Field(default_factory=list)
-    synced_case_ids: list[str] = Field(default_factory=list)
+    cases: list[SyncCaseIn] = Field(default_factory=list, max_length=100)
+    synced_case_ids: list[str] = Field(default_factory=list, max_length=200)
 
 
 class ClinicianDecisionOut(BaseModel):
@@ -99,7 +118,15 @@ class CaseReviewIn(BaseModel):
 
     decision: ClinicianDecisionLiteral
     new_level: Optional[TriageLevelLiteral] = None
-    note: Optional[str] = None
+    note: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("note")
+    @classmethod
+    def _sanitize_note(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        cleaned = sanitize_plain_text(value)
+        return cleaned or None
 
     @model_validator(mode="after")
     def validate_override_level(self) -> CaseReviewIn:
