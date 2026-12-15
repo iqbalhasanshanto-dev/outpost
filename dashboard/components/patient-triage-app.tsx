@@ -93,6 +93,7 @@ export function PatientTriageApp() {
   const [lang, setLang] = useState<AppLanguage>("en");
   const [offlineMode, setOfflineMode] = useState(false);
   const [screen, setScreen] = useState<AppScreen>("splash");
+  const [returnScreen, setReturnScreen] = useState<AppScreen>("splash");
 
   const [forWhom, setForWhom] = useState<ForWhom>("myself");
   const [symptoms, setSymptoms] = useState<string[]>([]);
@@ -143,6 +144,47 @@ export function PatientTriageApp() {
   useEffect(() => {
     refreshHistory();
   }, [refreshHistory]);
+
+  const navigateTo = useCallback((next: AppScreen, step?: 0 | 1 | 2) => {
+    setScreen(next);
+    if (typeof step === "number") {
+      setFollowUpStep(step);
+    }
+    if (typeof window !== "undefined") {
+      window.history.pushState({ appScreen: next, followUpStep: step ?? 0 }, "");
+    }
+  }, []);
+
+  const openSecondaryScreen = useCallback(
+    (target: "facilities" | "history") => {
+      if (screen !== "facilities" && screen !== "history") {
+        setReturnScreen(screen);
+      }
+      if (target === "history") {
+        refreshHistory();
+      }
+      navigateTo(target);
+    },
+    [screen, refreshHistory, navigateTo]
+  );
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.history.replaceState({ appScreen: "splash", followUpStep: 0 }, "");
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as { appScreen?: AppScreen; followUpStep?: 0 | 1 | 2 } | null;
+      if (state?.appScreen) {
+        setScreen(state.appScreen);
+        if (typeof state.followUpStep === "number") {
+          setFollowUpStep(state.followUpStep);
+        }
+      } else {
+        setScreen("splash");
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   const pendingCount = useMemo(
     () => historyCases.filter((c) => c.sync_status !== "synced").length,
@@ -202,7 +244,7 @@ export function PatientTriageApp() {
     setVoiceTranscript("");
     setVoiceNotice(null);
     setSyncMessage(null);
-    setScreen(nextScreen);
+    navigateTo(nextScreen);
   }
 
   function runTriageAndSave(params: {
@@ -261,7 +303,7 @@ export function PatientTriageApp() {
     setActiveCaseId(newId);
     setAuditOpen(evaluated.ruleLocked);
     setSyncMessage(null);
-    setScreen("result");
+    navigateTo("result");
   }
 
   function runPresetDemo(preset: "emergency" | "maternal" | "homecare") {
@@ -520,7 +562,7 @@ export function PatientTriageApp() {
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setScreen("splash")}
+                  onClick={() => navigateTo("splash")}
                   className="text-sm font-bold tracking-tight text-[#006B60]"
                 >
                   outpost
@@ -545,7 +587,7 @@ export function PatientTriageApp() {
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setScreen(result ? "result" : "who")}
+                  onClick={() => navigateTo(result ? "result" : "who")}
                   className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                     screen === "who" ||
                     screen === "symptoms" ||
@@ -559,7 +601,7 @@ export function PatientTriageApp() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setScreen("facilities")}
+                  onClick={() => openSecondaryScreen("facilities")}
                   className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                     screen === "facilities"
                       ? "bg-[#006B60] text-white"
@@ -570,10 +612,7 @@ export function PatientTriageApp() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    refreshHistory();
-                    setScreen("history");
-                  }}
+                  onClick={() => openSecondaryScreen("history")}
                   className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                     screen === "history"
                       ? "bg-[#006B60] text-white"
@@ -626,7 +665,7 @@ export function PatientTriageApp() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setScreen("facilities")}
+                      onClick={() => openSecondaryScreen("facilities")}
                       className="inline-flex items-center gap-2 rounded-xl border border-[#006B60] bg-white px-5 py-3 text-sm font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
                     >
                       <IconHospital className="h-4 w-4" />
@@ -658,7 +697,7 @@ export function PatientTriageApp() {
                   <div className="mb-3 flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => setScreen("splash")}
+                      onClick={() => navigateTo("splash")}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
@@ -709,7 +748,7 @@ export function PatientTriageApp() {
                         type="button"
                         onClick={() => {
                           setForWhom(opt.id);
-                          setScreen("symptoms");
+                          navigateTo("symptoms");
                         }}
                         className={`flex w-full items-center justify-between rounded-xl border p-4 text-left transition ${
                           forWhom === opt.id
@@ -745,7 +784,7 @@ export function PatientTriageApp() {
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => setScreen("who")}
+                      onClick={() => navigateTo("who")}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
@@ -851,7 +890,7 @@ export function PatientTriageApp() {
                   <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#D6E5E1]/70 pt-4">
                     <button
                       type="button"
-                      onClick={() => setScreen("who")}
+                      onClick={() => navigateTo("who")}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-4 w-4" />
@@ -860,10 +899,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       disabled={symptoms.length === 0}
-                      onClick={() => {
-                        setFollowUpStep(0);
-                        setScreen("followup");
-                      }}
+                      onClick={() => navigateTo("followup", 0)}
                       className="rounded-xl bg-[#006B60] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00584f] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isBn ? "পরবর্তী ধাপ" : "Continue"}
@@ -882,7 +918,7 @@ export function PatientTriageApp() {
                         if (followUpStep > 0) {
                           setFollowUpStep((followUpStep - 1) as 0 | 1 | 2);
                         } else {
-                          setScreen("symptoms");
+                          navigateTo("symptoms");
                         }
                       }}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
@@ -991,7 +1027,7 @@ export function PatientTriageApp() {
                       <div className="mt-5 flex items-center justify-start border-t border-[#D6E5E1]/70 pt-4">
                         <button
                           type="button"
-                          onClick={() => setScreen("symptoms")}
+                          onClick={() => navigateTo("symptoms")}
                           className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
                         >
                           <IconChevronLeft className="h-4 w-4" />
@@ -1169,10 +1205,7 @@ export function PatientTriageApp() {
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
-                      onClick={() => {
-                        setFollowUpStep(2);
-                        setScreen("followup");
-                      }}
+                      onClick={() => navigateTo("followup", 2)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
@@ -1358,7 +1391,7 @@ export function PatientTriageApp() {
 
                     <button
                       type="button"
-                      onClick={() => setScreen("facilities")}
+                      onClick={() => openSecondaryScreen("facilities")}
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#006B60] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#00584f]"
                     >
                       <IconHospital className="h-4 w-4" />
@@ -1394,6 +1427,23 @@ export function PatientTriageApp() {
               {/* 6. NEARBY FACILITIES SCREEN */}
               {screen === "facilities" && (
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(returnScreen)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                    >
+                      <IconChevronLeft className="h-3.5 w-3.5" />
+                      {returnScreen === "splash"
+                        ? isBn
+                          ? "শুরুতে ফিরুন"
+                          : "Back to start"
+                        : isBn
+                          ? "পেছনে যান"
+                          : "Back"}
+                    </button>
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-xl font-bold text-[#173C38]">
@@ -1547,6 +1597,23 @@ export function PatientTriageApp() {
               {/* 7. CASE HISTORY & SYNC SCREEN */}
               {screen === "history" && (
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => navigateTo(returnScreen)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                    >
+                      <IconChevronLeft className="h-3.5 w-3.5" />
+                      {returnScreen === "splash"
+                        ? isBn
+                          ? "শুরুতে ফিরুন"
+                          : "Back to start"
+                        : isBn
+                          ? "পেছনে যান"
+                          : "Back"}
+                    </button>
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="text-xl font-bold text-[#173C38]">
