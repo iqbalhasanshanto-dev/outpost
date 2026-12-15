@@ -8,7 +8,7 @@
 
 Tells patients how urgent their symptoms are and where to go next—with zero internet required—while queuing flagged cases for clinician review.
 
-**`v3.6.1`** · **Android & Web** · **Flutter · Next.js 15 · FastAPI** · **MIT License**
+**`v3.7.0`** · **Android & Web** · **Flutter · Next.js 15 · FastAPI** · **MIT License**
 
 **Live Web Demo (Cloudflare Workers):** [outpost.mdiqbalhasan-dev.workers.dev](https://outpost.mdiqbalhasan-dev.workers.dev/)
 
@@ -41,8 +41,8 @@ Cloud-only symptom checkers break down where they are needed most: rural clinics
 ### Live Web App & Clinician Portal
 Open **[outpost.mdiqbalhasan-dev.workers.dev](https://outpost.mdiqbalhasan-dev.workers.dev/)** to try both the bilingual **Patient Triage Web App** (`/`) and the **Clinician Review Portal** (`/portal`, `/eval`) directly in your browser.
 
-### Android App (`v3.6.1`)
-1. Open the **Releases** section of this repository and download **`app-release.apk`** from `v3.6.1`.
+### Android App (`v3.7.0`)
+1. Open the **Releases** section of this repository and download **`app-release.apk`** from `v3.7.0`.
 2. Install the APK on your Android device.
 3. Launch **Outpost**—triage, bundled Bangla fonts, WHO citations, and the offline facility distance radar work immediately in Airplane Mode.
 4. *(Optional)* To connect to a local FastAPI backend on your Wi-Fi LAN, open **Settings** (gear icon in the top bar) and set your server URL (e.g., `http://192.168.1.50:8000`).
@@ -112,14 +112,14 @@ Outpost/
 ├── .github/workflows/ci.yml  # CI: backend pytest, 4-suite eval, Next.js build, Flutter analyze & test
 ├── docker-compose.yml        # One-command local launch for backend + dashboard
 ├── LICENSE                   # MIT License
-├── app/                      # Flutter Android mobile app (v3.6.1+37)
+├── app/                      # Flutter Android mobile app (v3.7.0+38)
 │   ├── assets/               # Bundled NotoSansBengali TTFs, WHO guidelines JSON, OSM clinics JSON, icons
 │   ├── lib/                  # Theme, Drift DB, sync services, 14-rule RedFlagEngine, offline radar, UI
 │   └── test/                 # 58 unit, widget, sync, FTS5, Haversine, 60-vignette & 40-transcript NLP tests
-├── backend/                  # FastAPI server (v3.6.1) + Dockerfile
+├── backend/                  # FastAPI server (v3.7.0) + Dockerfile
 │   ├── app/                  # Shared triage_engine, bilingual FAISS RAG, hardened LLM guardrails, bangla_nlp
 │   └── tests/                # 28 security, server red-flag, RAG guardrail, and sync/case pytest tests
-├── dashboard/                # Next.js 15 Patient Web App & Clinician Portal (v3.6.1)
+├── dashboard/                # Next.js 15 Patient Web App & Clinician Portal (v3.7.0)
 │   ├── app/                  # Routes: /, /login, /portal, /case, /eval
 │   ├── components/           # Shared nav, triage badges, patient triage flow
 │   └── wrangler.jsonc        # Cloudflare Workers static asset deployment config

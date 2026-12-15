@@ -54,7 +54,7 @@ def create_app() -> FastAPI:
     is_dev = _is_dev_or_test_env()
     application = FastAPI(
         title="Outpost Triage Backend",
-        version="3.6.1",
+        version="3.7.0",
         debug=False,
         docs_url="/docs" if is_dev else None,
         redoc_url="/redoc" if is_dev else None,
