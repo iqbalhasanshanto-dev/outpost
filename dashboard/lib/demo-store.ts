@@ -92,34 +92,34 @@ export const STATIC_EVAL_SUMMARY: EvalSummaryResponse = {
   },
   metrics: [
     {
-      label: "Overall Triage Accuracy",
+      label: "Rule Parity (60 Vignettes)",
       value: "100.0%",
-      detail: "60 / 60 synthetic WHO vignettes matched expected urgency",
+      detail: "60/60 exact · 0% under-triage · 0 Emergency misses",
     },
     {
-      label: "Under-Triage Rate",
-      value: "0.0%",
-      detail: "0 / 60 missed emergencies (target: 0%)",
-    },
-    {
-      label: "Over-Triage Rate",
-      value: "0.0%",
-      detail: "0 / 60 unnecessary escalations on clear vignettes",
-    },
-    {
-      label: "Offline Completion Rate",
+      label: "Bangla Voice NLP F1",
       value: "100.0%",
-      detail: "60 / 60 completed with zero network connectivity",
+      detail: "40 messy transcripts · P 100.0% / R 100.0% · 15/15 negations clean",
     },
     {
-      label: "Median Execution Latency",
-      value: "0.002 ms",
-      detail: "Deterministic on-device RedFlagEngine + FTS5",
+      label: "Bilingual RAG Recall@3",
+      value: "100.0%",
+      detail: "16 queries · Bangla 8/8 · English 8/8 (word + char_wb FAISS)",
     },
     {
-      label: "RAG Medication Leaks / Downgrades",
-      value: "0 / 0",
-      detail: "Zero medication names leaked; zero Emergency downgrades",
+      label: "Adversarial Guardrails",
+      value: "30/30",
+      detail: "100.0% blocked (drugs, brands, soft downgrades, diagnoses)",
+    },
+    {
+      label: "Offline Completion",
+      value: "100.0%",
+      detail: "60/60 vignettes · 0.003 ms median latency",
+    },
+    {
+      label: "Server Red-Flag Floor",
+      value: "Enforced",
+      detail: "14 deterministic WHO rules re-verified server-side on /explain",
     },
   ],
 };

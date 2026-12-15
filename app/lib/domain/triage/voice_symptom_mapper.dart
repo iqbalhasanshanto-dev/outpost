@@ -2,22 +2,40 @@ import '../entities/triage_models.dart';
 
 /// Maps spoken Bangla and English transcripts to standardized Outpost symptom IDs.
 ///
-/// Implements clause-level splitting, English/Bangla negation filtering, and
-/// word-boundary matching so negated symptoms ("No chest pain", "বুকে ব্যথা নেই")
-/// and unrelated substrings ("acute", "cold water", "রক্তচাপ") never false-trigger.
+/// Implements clause-level splitting, English/Bangla negation filtering, dialect
+/// matching, and word-boundary matching so negated symptoms ("No chest pain",
+/// "বুকে ব্যথা নেই") and unrelated substrings ("acute", "cold water", "রক্তচাপ")
+/// never false-trigger. Kept in parity with `backend/app/services/bangla_nlp.py`.
 abstract final class VoiceSymptomMapper {
   /// Keyword dictionary mapping symptom card IDs to spoken Bangla/English terms.
   static const Map<String, List<String>> _keywordMap = {
-    'fever': ['জ্বর', 'গা গরম', 'তাপমাত্রা', 'fever', 'temperature', 'chills'],
+    'fever': [
+      'জ্বর',
+      'গা গরম',
+      'শরীর গরম',
+      'তাপমাত্রা',
+      'কাঁপুনি',
+      'কাপুনি',
+      'fever',
+      'temperature',
+      'chills',
+    ],
     'breathing': [
       'কাশি',
+      'কফ',
       'শ্বাসকষ্ট',
       'শ্বাস নিতে কষ্ট',
       'দম বন্ধ',
+      'দম আটকে',
+      'হাঁপানি',
+      'হাপানি',
+      'বুক ধড়ফড়',
+      'বুক ধড়ফড়',
       'গলা ব্যথা',
       'গলাব্যথা',
       'সর্দি',
       'ঠান্ডা',
+      'ঠাণ্ডা',
       'cough',
       'coughing',
       'breathing',
@@ -33,6 +51,9 @@ abstract final class VoiceSymptomMapper {
       'বুকে ব্যথা',
       'বুকে চাপ',
       'বুক ব্যথা',
+      'বুক চিনচিন',
+      'বুকে চিনচিন',
+      'বুক চেপে',
       'chest pain',
       'chest tightness',
       'chest pressure',
@@ -44,6 +65,7 @@ abstract final class VoiceSymptomMapper {
       'রক্ত পড়',
       'রক্ত বের',
       'রক্ত বমি',
+      'রক্ত যাচ্ছে',
       'bleeding',
       'blood',
       'hemorrhage',
@@ -53,17 +75,32 @@ abstract final class VoiceSymptomMapper {
       'পেট ব্যথা',
       'পেট খারাপ',
       'পেটে যন্ত্রণা',
+      'পেট কামড়',
+      'পেট কামড়',
+      'পেট ফাঁপা',
+      'পেট ফাপা',
       'stomach',
       'abdominal pain',
       'belly pain',
     ],
-    'headache': ['মাথা ব্যথা', 'মাথাব্যথা', 'headache', 'migraine'],
+    'headache': [
+      'মাথা ব্যথা',
+      'মাথাব্যথা',
+      'মাথা ধরে',
+      'মাথা ভার',
+      'headache',
+      'migraine',
+    ],
     'diarrhea': [
       'বমি',
       'পাতলা পায়খানা',
       'পাতলা পায়খানা',
+      'বারবার পায়খানা',
+      'বারবার পায়খানা',
       'ডায়রিয়া',
       'ডায়রিয়া',
+      'পায়খানা হচ্ছে',
+      'পায়খানা হচ্ছে',
       'vomit',
       'vomiting',
       'diarrhea',
@@ -73,6 +110,10 @@ abstract final class VoiceSymptomMapper {
       'গর্ভ',
       'গর্ভবতী',
       'গর্ভকালীন',
+      'প্রেগন্যান্ট',
+      'সন্তানসম্ভবা',
+      'পোয়াতি',
+      'পোয়াতি',
       'pregnant',
       'pregnancy',
     ],
@@ -88,6 +129,11 @@ abstract final class VoiceSymptomMapper {
       'পড়ে গেছে',
       'পড়ে গেছি',
       'পড়ে গেছি',
+      'পুড়ে গেছে',
+      'পুড়ে গেছে',
+      'সাপে কেটে',
+      'সাপে কামড়',
+      'সাপে কামড়',
       'injury',
       'injured',
       'wound',
@@ -98,8 +144,12 @@ abstract final class VoiceSymptomMapper {
       'মাথা ঘোরা',
       'মাথা ঘুরছে',
       'মাথা ঘুরতেছে',
+      'মাথা ঘোরায়',
+      'মাথা ঘোরায়',
       'মাথা চক্কর',
+      'চোখে অন্ধকার',
       'অজ্ঞান',
+      'জ্ঞান হার',
       'dizzy',
       'dizziness',
       'vertigo',
@@ -111,8 +161,10 @@ abstract final class VoiceSymptomMapper {
       'ফুসকুড়ি',
       'ফুসকুড়ি',
       'চুলকানি',
+      'গা চুলকা',
       'র‍্যাশ',
       'র্যাশ',
+      'লাল দাগ',
       'rash',
       'skin rash',
       'itching',
@@ -121,8 +173,10 @@ abstract final class VoiceSymptomMapper {
     ],
     'other': [
       'দুর্বলতা',
+      'খুব দুর্বল',
       'গায়ে ব্যথা',
       'গায়ে ব্যথা',
+      'শরীর ব্যথা',
       'অন্যান্য',
       'weakness',
       'body ache',
@@ -131,19 +185,19 @@ abstract final class VoiceSymptomMapper {
   };
 
   static final RegExp _clauseSplitPattern = RegExp(
-    r'[.,;!?।]+|\s+(?:but|এবং|কিন্তু|তবে)\s+',
+    r'[.,;!?।]+|\s+(?:but|however|although|এবং|আর|ও|কিন্তু|তবে|শুধু|খালি)\s+',
     caseSensitive: false,
   );
 
   static final RegExp _asciiWordPattern = RegExp(r'^[a-z0-9\s\-]+$');
 
   static final RegExp _englishNegationBefore = RegExp(
-    r"\b(no|not|without|never|denies|none|don't have|doesn't have)\b",
+    r"\b(no|not|without|never|denies|none|don't have|doesn't have|isn't|aren't)\b",
     caseSensitive: false,
   );
 
   static final RegExp _banglaNegationAfter = RegExp(
-    r'(নেই|নাই|না|হয়নি|হয়নি|নয়|নয়)',
+    r'(নেই|নাই|না|হয়নি|হয়নি|হচ্ছে\s*না|করছে\s*না|নয়|নয়|ছাড়া|ছাড়া)',
   );
 
   static bool _matchesClause(String clause, String keyword) {

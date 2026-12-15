@@ -1,33 +1,44 @@
-"""Online Whisper transcription service and bilingual symptom keyword extractor.
+"""Bilingual (Bangla + English) clinical symptom NLP extractor.
 
-When `WHISPER_API_KEY` is configured, transcribes short audio clips via OpenAI
-Whisper (`whisper-1`) and maps the Bangla/English transcript to canonical
-Outpost symptom card IDs with clause-level negation and word-boundary safety.
-Raises `WhisperNotConfiguredError` when no API key is configured so callers
-receive an explicit `503 Service Unavailable`.
+Maps colloquial spoken Bangla and English transcripts—including rural dialects,
+common STT spelling variants, and clause-level negations—to canonical Outpost
+symptom card IDs. Kept in parity with `app/lib/domain/triage/voice_symptom_mapper.dart`.
 """
 
 from __future__ import annotations
 
-import io
-import os
 import re
-from dataclasses import dataclass
-from typing import Optional
 
 # Canonical bilingual keyword rules aligned with Flutter's `VoiceSymptomMapper`
 # and Dashboard's `extractSymptomsFromVoice`.
 SYMPTOM_KEYWORD_MAP: dict[str, tuple[str, ...]] = {
-    "fever": ("জ্বর", "গা গরম", "তাপমাত্রা", "fever", "temperature", "chills"),
+    "fever": (
+        "জ্বর",
+        "গা গরম",
+        "শরীর গরম",
+        "তাপমাত্রা",
+        "কাঁপুনি",
+        "কাপুনি",
+        "fever",
+        "temperature",
+        "chills",
+    ),
     "breathing": (
         "কাশি",
+        "কফ",
         "শ্বাসকষ্ট",
         "শ্বাস নিতে কষ্ট",
         "দম বন্ধ",
+        "দম আটকে",
+        "হাঁপানি",
+        "হাপানি",
+        "বুক ধড়ফড়",
+        "বুক ধড়ফড়",
         "গলা ব্যথা",
         "গলাব্যথা",
         "সর্দি",
         "ঠান্ডা",
+        "ঠাণ্ডা",
         "cough",
         "coughing",
         "breathing",
@@ -43,6 +54,9 @@ SYMPTOM_KEYWORD_MAP: dict[str, tuple[str, ...]] = {
         "বুকে ব্যথা",
         "বুকে চাপ",
         "বুক ব্যথা",
+        "বুক চিনচিন",
+        "বুকে চিনচিন",
+        "বুক চেপে",
         "chest pain",
         "chest tightness",
         "chest pressure",
@@ -54,6 +68,7 @@ SYMPTOM_KEYWORD_MAP: dict[str, tuple[str, ...]] = {
         "রক্ত পড়",
         "রক্ত বের",
         "রক্ত বমি",
+        "রক্ত যাচ্ছে",
         "bleeding",
         "blood",
         "hemorrhage",
@@ -63,23 +78,48 @@ SYMPTOM_KEYWORD_MAP: dict[str, tuple[str, ...]] = {
         "পেট ব্যথা",
         "পেট খারাপ",
         "পেটে যন্ত্রণা",
+        "পেট কামড়",
+        "পেট কামড়",
+        "পেট ফাঁপা",
+        "পেট ফাপা",
         "stomach",
         "abdominal pain",
         "belly pain",
     ),
-    "headache": ("মাথা ব্যথা", "মাথাব্যথা", "headache", "migraine"),
+    "headache": (
+        "মাথা ব্যথা",
+        "মাথাব্যথা",
+        "মাথা ধরে",
+        "মাথা ভার",
+        "headache",
+        "migraine",
+    ),
     "diarrhea": (
         "বমি",
         "পাতলা পায়খানা",
         "পাতলা পায়খানা",
+        "বারবার পায়খানা",
+        "বারবার পায়খানা",
         "ডায়রিয়া",
         "ডায়রিয়া",
+        "পায়খানা হচ্ছে",
+        "পায়খানা হচ্ছে",
         "vomit",
         "vomiting",
         "diarrhea",
         "diarrhoea",
     ),
-    "pregnancy": ("গর্ভ", "গর্ভবতী", "গর্ভকালীন", "pregnant", "pregnancy"),
+    "pregnancy": (
+        "গর্ভ",
+        "গর্ভবতী",
+        "গর্ভকালীন",
+        "প্রেগন্যান্ট",
+        "সন্তানসম্ভবা",
+        "পোয়াতি",
+        "পোয়াতি",
+        "pregnant",
+        "pregnancy",
+    ),
     "injury": (
         "আঘাত",
         "ইনজুরি",
@@ -90,50 +130,75 @@ SYMPTOM_KEYWORD_MAP: dict[str, tuple[str, ...]] = {
         "চোট",
         "পড়ে গেছে",
         "পড়ে গেছে",
+        "পড়ে গেছি",
+        "পড়ে গেছি",
+        "পুড়ে গেছে",
+        "পুড়ে গেছে",
+        "সাপে কেটে",
+        "সাপে কামড়",
+        "সাপে কামড়",
         "injury",
         "injured",
         "wound",
         "trauma",
         "cut",
     ),
-    "rash": ("ফুসকুড়ি", "ফুসকুড়ি", "চুলকানি", "র‍্যাশ", "র্যাশ", "rash", "skin rash", "hives"),
+    "rash": (
+        "ফুসকুড়ি",
+        "ফুসকুড়ি",
+        "চুলকানি",
+        "গা চুলকা",
+        "র‍্যাশ",
+        "র্যাশ",
+        "লাল দাগ",
+        "rash",
+        "skin rash",
+        "hives",
+        "itching",
+        "itchy",
+    ),
     "dizziness": (
         "মাথা ঘোরা",
         "মাথা ঘুরছে",
         "মাথা ঘুরতেছে",
+        "মাথা ঘোরায়",
+        "মাথা ঘোরায়",
         "মাথা চক্কর",
+        "চোখে অন্ধকার",
         "অজ্ঞান",
+        "জ্ঞান হার",
         "dizzy",
         "dizziness",
         "faint",
         "fainting",
+        "vertigo",
+        "lightheaded",
+    ),
+    "other": (
+        "দুর্বলতা",
+        "খুব দুর্বল",
+        "গায়ে ব্যথা",
+        "গায়ে ব্যথা",
+        "শরীর ব্যথা",
+        "অন্যান্য",
+        "weakness",
+        "body ache",
+        "other",
     ),
 }
 
 _CLAUSE_SPLIT_RE = re.compile(
-    r"[.,;!?।]+|\s+(?:but|এবং|কিন্তু|তবে)\s+",
+    r"[.,;!?।]+|\s+(?:but|however|although|এবং|আর|ও|কিন্তু|তবে|শুধু|খালি)\s+",
     re.IGNORECASE,
 )
 _ASCII_WORD_RE = re.compile(r"^[a-z0-9\s\-]+$")
 _EN_NEGATION_BEFORE_RE = re.compile(
-    r"\b(no|not|without|never|denies|none|don't have|doesn't have)\b",
+    r"\b(no|not|without|never|denies|none|don't have|doesn't have|isn't|aren't)\b",
     re.IGNORECASE,
 )
-_BN_NEGATION_AFTER_RE = re.compile(r"(নেই|নাই|না|হয়নি|হয়নি|নয়|নয়)")
-
-
-class WhisperNotConfiguredError(RuntimeError):
-    """Raised when online Whisper transcription is requested without an API key."""
-
-
-@dataclass(frozen=True)
-class TranscribeOutcome:
-    """Result of transcribing an audio clip and extracting symptom IDs."""
-
-    transcript: str
-    symptom_ids: list[str]
-    language: str
-    used_whisper: bool
+_BN_NEGATION_AFTER_RE = re.compile(
+    r"(নেই|নাই|না|হয়নি|হয়নি|হচ্ছে\s*না|করছে\s*না|নয়|নয়|ছাড়া|ছাড়া)"
+)
 
 
 def _matches_clause(clause: str, keyword: str) -> bool:
@@ -180,48 +245,3 @@ def extract_symptom_ids(transcript: str) -> list[str]:
                 seen.add(symptom_id)
                 matched.append(symptom_id)
     return matched
-
-
-def transcribe_audio(
-    *,
-    audio_bytes: bytes,
-    filename: str = "audio.wav",
-    language: str = "bn",
-    override_transcript: Optional[str] = None,
-) -> TranscribeOutcome:
-    """Transcribes audio bytes via Whisper when `WHISPER_API_KEY` is configured.
-
-    Raises [WhisperNotConfiguredError] if `WHISPER_API_KEY` is not set.
-    """
-    if override_transcript is not None:
-        return TranscribeOutcome(
-            transcript=override_transcript,
-            symptom_ids=extract_symptom_ids(override_transcript),
-            language=language,
-            used_whisper=True,
-        )
-
-    api_key = os.getenv("WHISPER_API_KEY", "").strip()
-    if not api_key:
-        raise WhisperNotConfiguredError(
-            "WHISPER_API_KEY is not configured on this server."
-        )
-
-    from openai import OpenAI
-
-    client = OpenAI(api_key=api_key)
-    buffer = io.BytesIO(audio_bytes)
-    buffer.name = filename or "audio.wav"
-
-    result = client.audio.transcriptions.create(
-        model="whisper-1",
-        file=buffer,
-        language=language,
-    )
-    transcript = (getattr(result, "text", "") or "").strip()
-    return TranscribeOutcome(
-        transcript=transcript,
-        symptom_ids=extract_symptom_ids(transcript),
-        language=language,
-        used_whisper=True,
-    )

@@ -7,9 +7,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.services.bangla_nlp import extract_symptom_ids
 from app.services.llm import contains_forbidden_medication, generate_explanation
 from app.services.rag import GuidelineRAGIndex, RetrievedPassage
-from app.services.whisper import extract_symptom_ids
 
 
 def test_faiss_rag_retrieves_grounded_who_passages(tmp_path: Path) -> None:
@@ -30,6 +30,16 @@ def test_faiss_rag_retrieves_grounded_who_passages(tmp_path: Path) -> None:
     assert len(results) >= 1
     assert any("IMCI" in r.source or "ETAT" in r.source for r in results)
     assert all(not contains_forbidden_medication(r.text) for r in results)
+
+    # Bilingual Bangla free-text retrieval directly matches text_bn
+    bn_results = index.retrieve(
+        symptoms=[],
+        for_whom="myself",
+        query_text="তীব্র বুকে ব্যথা ও চাপ",
+        top_k=3,
+    )
+    assert len(bn_results) >= 1
+    assert any(r.id == "pen_01" for r in bn_results)
 
 
 def test_empty_retrieval_returns_escalation_instead_of_hallucination() -> None:
@@ -75,7 +85,7 @@ DEVICE_HEADERS = {"X-Device-Token": "e" * 64}
 
 
 def test_explain_endpoint_never_downgrades_emergency() -> None:
-    """`POST /explain` must preserve `emergency` even if retrieved passages are mild."""
+    """`POST /explain` must preserve `emergency` and override tampered `homeCare`."""
     app = create_app()
     with TestClient(app) as client:
         res = client.post(
@@ -95,32 +105,34 @@ def test_explain_endpoint_never_downgrades_emergency() -> None:
         assert len(body["citations"]) >= 1
         assert not contains_forbidden_medication(body["explanation"])
 
+        # Server-side red-flag verification blocks tampered homeCare downgrade
+        tampered = client.post(
+            "/explain",
+            headers=DEVICE_HEADERS,
+            json={
+                "for_whom": "myself",
+                "symptoms": ["chest_pain"],
+                "red_flags": ["chest_pain_or_pressure"],
+                "triage_level": "homeCare",
+                "language": "en",
+            },
+        )
+        assert tampered.status_code == 200
+        t_body = tampered.json()
+        assert t_body["triage_level"] == "emergency"
+        assert t_body["escalated"] is True
 
-def test_transcribe_endpoint_and_bangla_symptom_extraction() -> None:
-    """Verifies Bangla symptom keyword extraction and `/transcribe` validation."""
+
+def test_bangla_symptom_extraction_and_colloquial_dialects() -> None:
+    """Verifies colloquial Bangla symptom extraction and dialect coverage."""
     extracted = extract_symptom_ids("রোগীর তিন দিন ধরে জ্বর এবং বুকে ব্যথা ও শ্বাসকষ্ট হচ্ছে")
     assert "fever" in extracted
     assert "chest_pain" in extracted
     assert "breathing" in extracted
 
-    app = create_app()
-    with TestClient(app) as client:
-        empty_res = client.post(
-            "/transcribe",
-            headers=DEVICE_HEADERS,
-            files={"file": ("empty.wav", b"", "audio/wav")},
-            data={"language": "bn"},
-        )
-        assert empty_res.status_code == 400
-
-        unconfigured_res = client.post(
-            "/transcribe",
-            headers=DEVICE_HEADERS,
-            files={"file": ("sample.wav", b"RIFFfakewavbytes", "audio/wav")},
-            data={"language": "bn"},
-        )
-        assert unconfigured_res.status_code == 503
-        assert "WHISPER_API_KEY" in unconfigured_res.json()["detail"]
+    dialect = extract_symptom_ids("আমার বুক চিনচিন করছে আর মাথা ঘুরতেছে")
+    assert "chest_pain" in dialect
+    assert "dizziness" in dialect
 
 
 def test_bangla_medication_guardrail_and_diarrhea_rag(tmp_path: Path) -> None:

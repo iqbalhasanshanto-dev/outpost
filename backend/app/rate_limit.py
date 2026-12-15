@@ -17,7 +17,6 @@ DEFAULT_RULES: tuple[tuple[str, int, int], ...] = (
     ("/auth/login", 10, 60),
     ("/sync", 60, 60),
     ("/explain", 60, 60),
-    ("/transcribe", 30, 60),
     ("/cases", 120, 60),
     ("/eval", 60, 60),
 )

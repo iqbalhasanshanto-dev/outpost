@@ -126,7 +126,7 @@ def test_login_rate_limiting_enforced(tmp_path: Path, monkeypatch) -> None:
     assert 429 in statuses
 
 
-def test_sync_explain_transcribe_require_device_token(tmp_path: Path, monkeypatch) -> None:
+def test_sync_and_explain_require_device_token(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("OUTPOST_DB_PATH", str(tmp_path / "devauth.db"))
     app = create_app()
     with TestClient(app) as client:
@@ -149,14 +149,6 @@ def test_sync_explain_transcribe_require_device_token(tmp_path: Path, monkeypatc
                     "triage_level": "homeCare",
                     "language": "en",
                 },
-            ).status_code
-            == 401
-        )
-        assert (
-            client.post(
-                "/transcribe",
-                files={"file": ("sample.wav", b"RIFFfake", "audio/wav")},
-                data={"language": "bn"},
             ).status_code
             == 401
         )

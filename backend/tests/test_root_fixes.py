@@ -12,13 +12,13 @@ from app import auth
 from app.db.database import init_db, open_connection
 from app.main import create_app
 from app.routers import eval as eval_router
+from app.services.bangla_nlp import extract_symptom_ids
 from app.services.llm import generate_explanation
 from app.services.rag import RetrievedPassage
-from app.services.whisper import WhisperNotConfiguredError, extract_symptom_ids, transcribe_audio
 
 
-def test_whisper_extracts_canonical_flutter_symptom_ids() -> None:
-    """Whisper keyword extractor must emit Flutter's canonical `diarrhea` and `breathing` IDs."""
+def test_bangla_nlp_extracts_canonical_flutter_symptom_ids() -> None:
+    """Bangla NLP extractor must emit Flutter's canonical `diarrhea` and `breathing` IDs."""
     extracted = extract_symptom_ids("রোগীর পাতলা পায়খানা, কাশি, গলা ব্যথা এবং মাথা ঘুরতেছে")
     assert "diarrhea" in extracted
     assert "breathing" in extracted
@@ -27,7 +27,7 @@ def test_whisper_extracts_canonical_flutter_symptom_ids() -> None:
     assert "cough" not in extracted
 
 
-def test_whisper_negation_and_boundary_safety() -> None:
+def test_bangla_nlp_negation_and_boundary_safety() -> None:
     """Negated symptoms and unrelated substrings must never false-trigger."""
     assert extract_symptom_ids("No chest pain") == []
     assert extract_symptom_ids("আমার বুকে ব্যথা নেই") == []
@@ -37,17 +37,10 @@ def test_whisper_negation_and_boundary_safety() -> None:
     assert extract_symptom_ids("Fever but no chest pain") == ["fever"]
 
 
-def test_whisper_raises_when_api_key_unset(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Unconfigured Whisper must raise instead of returning a fake 200 transcript."""
-    monkeypatch.delenv("WHISPER_API_KEY", raising=False)
-    with pytest.raises(WhisperNotConfiguredError):
-        transcribe_audio(audio_bytes=b"RIFFfake", language="bn")
-
-
 def test_eval_summary_parses_real_breakdown_and_fails_honestly_when_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """`GET /eval/summary` must return real 15/15/15 counts and 503 when artifacts are missing."""
+    """`GET /eval/summary` must return structured JSON counts and 503 when artifacts are missing."""
     db_file = tmp_path / "eval_test.db"
     monkeypatch.setenv("OUTPOST_DB_PATH", str(db_file))
     init_db(str(db_file))
@@ -75,7 +68,7 @@ def test_eval_summary_parses_real_breakdown_and_fails_honestly_when_missing(
         }
 
         # Pointing to a missing file must return 503, NOT fake 100.0% metrics.
-        monkeypatch.setattr(eval_router, "SUMMARY_MD_PATH", tmp_path / "missing.md")
+        monkeypatch.setattr(eval_router, "SUMMARY_JSON_PATH", tmp_path / "missing.json")
         missing_res = client.get("/eval/summary", headers=headers)
         assert missing_res.status_code == 503
 

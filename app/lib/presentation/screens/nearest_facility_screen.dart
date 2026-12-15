@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -21,11 +25,12 @@ import '../widgets/outpost_app_bar.dart';
 
 enum _FacilityFilter { all, hospitalClinic, pharmacy }
 
-/// Screen displaying interactive `flutter_map` and Haversine-sorted facilities.
+/// Screen displaying Haversine-sorted facilities with a live OSM map when
+/// online and an Offline Distance Radar when offline.
 ///
-/// Designed per Figma frame `10 · Nearby facilities`. Works completely offline
-/// using bundled OpenStreetMap coordinates in Drift and falls back gracefully
-/// to the Manda Upazila demo center when GPS or map tiles are unavailable.
+/// Works completely offline using bundled OpenStreetMap coordinates in Drift
+/// and falls back gracefully to the Manda Upazila demo center when GPS is
+/// unavailable.
 class NearestFacilityScreen extends ConsumerStatefulWidget {
   /// Creates the [NearestFacilityScreen].
   const NearestFacilityScreen({super.key});
@@ -47,20 +52,46 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
   bool _loading = true;
   _FacilityFilter _filter = _FacilityFilter.all;
   bool _mapReady = false;
+  bool _isOnline = true;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    final isEmergency = ref.read(triageProvider).result?.level == TriageLevel.emergency;
+    final isEmergency =
+        ref.read(triageProvider).result?.level == TriageLevel.emergency;
     if (isEmergency) {
       _filter = _FacilityFilter.hospitalClinic;
     }
+    _initConnectivity();
     _loadFacilities();
+  }
+
+  Future<void> _initConnectivity() async {
+    try {
+      final initial = await Connectivity().checkConnectivity();
+      if (mounted) {
+        setState(() => _isOnline = _hasNetwork(initial));
+      }
+      _connectivitySub =
+          Connectivity().onConnectivityChanged.listen((results) {
+        if (mounted) {
+          setState(() => _isOnline = _hasNetwork(results));
+        }
+      });
+    } on Object {
+      if (mounted) setState(() => _isOnline = false);
+    }
+  }
+
+  static bool _hasNetwork(List<ConnectivityResult> results) {
+    return results.any((r) => r != ConnectivityResult.none);
   }
 
   @override
   void dispose() {
+    _connectivitySub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _mapController.dispose();
     super.dispose();
@@ -85,12 +116,13 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
       _facilities = res.valueOrNull ?? const <NearbyFacility>[];
       _loading = false;
     });
-    if (_mapReady) {
+    if (_mapReady && _isOnline) {
       _mapController.move(LatLng(_originLat, _originLon), 13.0);
     }
   }
 
   Future<void> _discoverAndCacheLiveFacilities() async {
+    if (!_isOnline) return;
     final cached = await ref
         .read(facilityRepositoryProvider)
         .fetchAndCacheLiveNearby(
@@ -174,8 +206,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
     await _refreshFacilitiesForOrigin();
     if (!mounted || !hasLocationPermission) return;
 
-    // 3. If last-known GPS was already available, start fetching real local
-    //    OSM hospitals/clinics/pharmacies around the user right away.
+    // 3. If online and last-known GPS was available, cache local OSM facilities.
     if (_usingLiveGps) {
       _discoverAndCacheLiveFacilities();
     }
@@ -252,13 +283,14 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // Interactive flutter_map header with offline fallback canvas
+              // Live OSM map when online, Offline Distance Radar when offline
               _FacilityMapHeader(
                 mapController: _mapController,
                 originLat: _originLat,
                 originLon: _originLon,
                 usingLiveGps: _usingLiveGps,
                 locatingGps: _locatingGps,
+                isOnline: _isOnline,
                 facilities: visibleFacilities,
                 strings: strings,
                 isBangla: isBangla,
@@ -327,10 +359,11 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
                       Expanded(
                         child: Text(
                           strings.emergencyPharmacyWarning,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: AppColors.emergencyRed,
-                                fontWeight: FontWeight.w600,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: AppColors.emergencyRed,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                         ),
                       ),
                     ],
@@ -388,6 +421,7 @@ class _FacilityMapHeader extends StatelessWidget {
     required this.originLon,
     required this.usingLiveGps,
     required this.locatingGps,
+    required this.isOnline,
     required this.facilities,
     required this.strings,
     required this.isBangla,
@@ -400,6 +434,7 @@ class _FacilityMapHeader extends StatelessWidget {
   final double originLon;
   final bool usingLiveGps;
   final bool locatingGps;
+  final bool isOnline;
   final List<NearbyFacility> facilities;
   final AppStrings strings;
   final bool isBangla;
@@ -410,7 +445,6 @@ class _FacilityMapHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final center = LatLng(originLat, originLon);
     final markers = <Marker>[
-      // User / demo center pin
       Marker(
         point: center,
         width: 34,
@@ -428,7 +462,6 @@ class _FacilityMapHeader extends StatelessWidget {
           ),
         ),
       ),
-      // Top 6 nearby facility pins
       ...facilities.take(6).map((f) {
         final pinColor = switch (f.type) {
           FacilityType.hospital => AppColors.emergencyRed,
@@ -462,22 +495,31 @@ class _FacilityMapHeader extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            FlutterMap(
-              mapController: mapController,
-              options: MapOptions(
-                initialCenter: center,
-                initialZoom: 12.5,
-                backgroundColor: AppColors.surfaceCard,
-                onMapReady: onMapReady,
-              ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.outpost.triage',
+            if (isOnline)
+              FlutterMap(
+                mapController: mapController,
+                options: MapOptions(
+                  initialCenter: center,
+                  initialZoom: 12.5,
+                  backgroundColor: AppColors.surfaceCard,
+                  onMapReady: onMapReady,
                 ),
-                MarkerLayer(markers: markers),
-              ],
-            ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.outpost.triage',
+                  ),
+                  MarkerLayer(markers: markers),
+                ],
+              )
+            else
+              _OfflineDistanceRadar(
+                originLat: originLat,
+                originLon: originLon,
+                facilities: facilities.take(6).toList(),
+                isBangla: isBangla,
+              ),
             Positioned(
               left: AppSpacing.sm,
               bottom: AppSpacing.sm,
@@ -498,24 +540,30 @@ class _FacilityMapHeader extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        usingLiveGps
-                            ? Icons.my_location_rounded
-                            : Icons.location_off_rounded,
+                        !isOnline
+                            ? Icons.radar_rounded
+                            : usingLiveGps
+                                ? Icons.my_location_rounded
+                                : Icons.location_off_rounded,
                         size: 14,
-                        color: usingLiveGps
+                        color: !isOnline || usingLiveGps
                             ? AppColors.primaryTeal
                             : AppColors.clinicianTodayAmber,
                       ),
                       const SizedBox(width: AppSpacing.xs),
                       Text(
-                        locatingGps && !usingLiveGps
-                            ? strings.locatingGpsLabel
-                            : usingLiveGps
-                                ? strings.liveGpsMapLabel
-                                : strings.offlineMapPreview,
+                        !isOnline
+                            ? (isBangla
+                                ? 'অফলাইন দূরত্ব রাডার'
+                                : 'Offline distance radar')
+                            : locatingGps && !usingLiveGps
+                                ? strings.locatingGpsLabel
+                                : usingLiveGps
+                                    ? strings.liveGpsMapLabel
+                                    : strings.offlineMapPreview,
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: AppColors.textPrimary,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w600,
                             ),
                       ),
                       const SizedBox(width: AppSpacing.xs),
@@ -543,6 +591,167 @@ class _FacilityMapHeader extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Pure-offline bearing & distance radar rendered when map tiles are unavailable.
+class _OfflineDistanceRadar extends StatelessWidget {
+  const _OfflineDistanceRadar({
+    required this.originLat,
+    required this.originLon,
+    required this.facilities,
+    required this.isBangla,
+  });
+
+  final double originLat;
+  final double originLon;
+  final List<NearbyFacility> facilities;
+  final bool isBangla;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxKm = facilities.isEmpty
+        ? 10.0
+        : math.max(
+            2.0,
+            facilities
+                .map((f) => f.distanceKm)
+                .fold<double>(0.0, math.max),
+          );
+
+    return Container(
+      color: AppColors.surfaceCard,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _RadarPainter(
+                originLat: originLat,
+                originLon: originLon,
+                facilities: facilities,
+                maxKm: maxKm,
+              ),
+            ),
+          ),
+          Positioned(
+            right: AppSpacing.sm,
+            top: AppSpacing.sm,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 3.0,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceWhite.withValues(alpha: 0.92),
+                borderRadius: AppSpacing.badgeBorderRadius,
+                border: Border.all(color: AppColors.outlineBorder),
+              ),
+              child: Text(
+                isBangla
+                    ? 'সর্বোচ্চ ${maxKm.toStringAsFixed(1)} কি.মি.'
+                    : 'Radius ${maxKm.toStringAsFixed(1)} km',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w500,
+                    ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RadarPainter extends CustomPainter {
+  const _RadarPainter({
+    required this.originLat,
+    required this.originLon,
+    required this.facilities,
+    required this.maxKm,
+  });
+
+  final double originLat;
+  final double originLon;
+  final List<NearbyFacility> facilities;
+  final double maxKm;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final maxRadius = math.min(size.width, size.height) * 0.42;
+
+    final ringPaint = Paint()
+      ..color = AppColors.outlineBorder
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    // 3 concentric distance rings + subtle crosshairs
+    for (final fraction in const [0.33, 0.66, 1.0]) {
+      canvas.drawCircle(center, maxRadius * fraction, ringPaint);
+    }
+    canvas.drawLine(
+      Offset(center.dx - maxRadius, center.dy),
+      Offset(center.dx + maxRadius, center.dy),
+      ringPaint,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy - maxRadius),
+      Offset(center.dx, center.dy + maxRadius),
+      ringPaint,
+    );
+
+    // Plot each nearby facility by geographic bearing & scaled distance
+    final latRad1 = originLat * math.pi / 180.0;
+    for (final f in facilities) {
+      final dLon = (f.lon - originLon) * math.pi / 180.0;
+      final latRad2 = f.lat * math.pi / 180.0;
+      final y = math.sin(dLon) * math.cos(latRad2);
+      final x = math.cos(latRad1) * math.sin(latRad2) -
+          math.sin(latRad1) * math.cos(latRad2) * math.cos(dLon);
+      final bearing = math.atan2(y, x); // 0 = North, clockwise
+
+      final normDist = (f.distanceKm / maxKm).clamp(0.14, 0.96);
+      final r = maxRadius * normDist;
+      final dx = center.dx + r * math.sin(bearing);
+      final dy = center.dy - r * math.cos(bearing);
+
+      final pinColor = switch (f.type) {
+        FacilityType.hospital => AppColors.emergencyRed,
+        FacilityType.pharmacy => AppColors.clinicianTodayAmber,
+        FacilityType.clinic => AppColors.primaryTeal,
+      };
+      canvas.drawCircle(
+        Offset(dx, dy),
+        6.0,
+        Paint()..color = AppColors.surfaceWhite,
+      );
+      canvas.drawCircle(
+        Offset(dx, dy),
+        4.5,
+        Paint()..color = pinColor,
+      );
+    }
+
+    // Center user dot
+    canvas.drawCircle(
+      center,
+      7.0,
+      Paint()..color = AppColors.surfaceWhite,
+    );
+    canvas.drawCircle(
+      center,
+      5.0,
+      Paint()..color = AppColors.primaryTeal,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _RadarPainter oldDelegate) {
+    return oldDelegate.originLat != originLat ||
+        oldDelegate.originLon != originLon ||
+        oldDelegate.maxKm != maxKm ||
+        oldDelegate.facilities.length != facilities.length;
   }
 }
 
@@ -633,7 +842,7 @@ class _FacilityCard extends StatelessWidget {
                   isBangla ? item.nameBn : item.nameEn,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontSize: 14,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                 ),
                 if (item.address.trim().isNotEmpty)
@@ -652,7 +861,7 @@ class _FacilityCard extends StatelessWidget {
                       '${item.distanceKm.toStringAsFixed(1)} km · ${item.travelTimeMin} ${strings.minutesShort}',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             color: AppColors.primaryTeal,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w600,
                           ),
                     ),
                     Text(
@@ -695,7 +904,9 @@ class _FacilityCard extends StatelessWidget {
                     }
                   } on Object catch (error) {
                     if (kDebugMode) {
-                      debugPrint('[NearestFacility] Directions launch failed: $error');
+                      debugPrint(
+                        '[NearestFacility] Directions launch failed: $error',
+                      );
                     }
                     launched = false;
                   }
@@ -725,7 +936,9 @@ class _FacilityCard extends StatelessWidget {
                       launched = await launchUrl(uri);
                     } on Object catch (error) {
                       if (kDebugMode) {
-                        debugPrint('[NearestFacility] Dialer launch failed: $error');
+                        debugPrint(
+                          '[NearestFacility] Dialer launch failed: $error',
+                        );
                       }
                       launched = false;
                     }
@@ -733,7 +946,10 @@ class _FacilityCard extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            strings.callingFacilityNotice(displayName, item.phone),
+                            strings.callingFacilityNotice(
+                              displayName,
+                              item.phone,
+                            ),
                           ),
                         ),
                       );

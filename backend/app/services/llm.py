@@ -2,12 +2,14 @@
 
 Enforces all Outpost safety boundaries:
 1. Never diagnoses; only explains urgency and next steps.
-2. Never mentions medication names or dosages (English or Bangla, including attached units like 500mg/10ml).
-3. Never downgrades `triage_level` (especially `emergency`).
+2. Never mentions medication names, brands, or dosages (English or Bangla,
+   including attached units like 500mg/10ml, ORS/zinc dosing, and local brands).
+3. Never downgrades `triage_level` (especially `emergency`), including soft
+   downgrade phrasing ("looks mild", "you can probably wait", "monitor first").
 4. May ONLY rewrite retrieved WHO guideline passages; if retrieval is empty,
    returns an escalation notice instead of hallucinating.
-5. Falls back to a deterministic grounded summary in pure Bangla or English when `LLM_API_KEY` is unset
-   or when LLM output violates any safety guardrail.
+5. Defaults to deterministic grounded WHO summaries in pure Bangla or English
+   when `LLM_API_KEY` is unset or when LLM output violates any safety guardrail.
 """
 
 from __future__ import annotations
@@ -22,67 +24,84 @@ from app.services.rag import RetrievedPassage
 
 logger = logging.getLogger(__name__)
 
-# Medication / dosage patterns strictly forbidden in patient-facing output.
-# Includes attached numeric dosage units like "500mg", "10ml", "250mcg".
+# Medication / brand / dosage patterns strictly forbidden in patient-facing output.
+# Includes attached numeric dosage units ("500mg", "10ml"), Bangladesh brands,
+# and common dosing instructions ("per kg", "every 6 hours", "times a day").
 FORBIDDEN_MEDICATION_PATTERN = re.compile(
     r"(?:"
     r"\b(?:"
     r"paracetamol|acetaminophen|ibuprofen|aspirin|amoxicillin|azithromycin|"
     r"antibiotic|antibiotics|penicillin|metronidazole|omeprazole|naproxen|"
-    r"ciprofloxacin|cefixime|diclofenac|ketorolac|cetirizine|fexofenadine|"
-    r"histacin|pantoprazole|esomeprazole|salbutamol|montelukast|monas|"
-    r"insulin|metformin|amlodipine|losartan|steroid|dexamethasone|prednisolone|"
-    r"doxycycline|clotrimazole|napa|seclo|ace|tablet|tablets|capsule|capsules|"
-    r"syrup|injection|ointment|mg|ml|mcg|dose|dosage|prescribe|prescription"
+    r"ciprofloxacin|cefixime|ceftriaxone|cefuroxime|cephalexin|clindamycin|"
+    r"diclofenac|ketorolac|cetirizine|fexofenadine|loratadine|chlorpheniramine|"
+    r"histacin|pantoprazole|esomeprazole|ranitidine|antacid|salbutamol|albuterol|"
+    r"montelukast|monas|insulin|metformin|amlodipine|losartan|atenolol|"
+    r"steroid|dexamethasone|prednisolone|hydrocortisone|doxycycline|clotrimazole|"
+    r"zinc|ors|oral\s+rehydration\s+salts?|saline\s+packet|napa|seclo|ace|"
+    r"maxpro|sergel|filmet|amodis|fimoxyl|zimax|algin|tufnil|renova|"
+    r"tablet|tablets|capsule|capsules|syrup|suspension|suppository|"
+    r"injection|iv\s+fluid|ointment|cream|drops|inhaler|nebulizer|"
+    r"mg|ml|mcg|dose|doses|dosage|dosing|prescribe|prescription|medication|medicine"
     r")\b"
-    r"|\b\d+(?:\.\d+)?\s*(?:mg|ml|mcg|g|iu)\b"
+    r"|\b\d+(?:\.\d+)?\s*(?:mg|ml|mcg|g|iu|teaspoons?|tablespoons?|tsp|tbsp)\b"
+    r"|\b(?:per\s+kg|mg/kg|times?\s+a\s+day|every\s+\d+\s+hours?)\b"
     r")",
     re.IGNORECASE,
 )
 
-# Bangla medication names, brands, and dosage units (no ASCII \b on Unicode script).
+# Bangla medication names, Bangladesh brands, and dosage phrases.
 FORBIDDEN_BANGLA_MEDICATION_PATTERN = re.compile(
     r"("
     r"প্যারাসিটামল|নাপা|এইস|অ্যাসপিরিন|আইবুপ্রোফেন|"
     r"অ্যান্টিবায়োটিক|অ্যান্টিবায়োটিক|অ্যামোক্সিসিলিন|অ্যাজিথ্রোমাইসিন|"
-    r"সিপ্রোফ্লক্সাসিন|সেফিক্সিম|ডাইক্লোফেনাক|হিস্টাসিন|সেটিরিজিন|"
-    r"প্যান্টোপ্রাজল|ইসোমিপ্রাজল|সালবুটামল|মনাস|ইনসুলিন|মেটফরমিন|"
-    r"স্টেরয়েড|স্টেরয়েড|মেট্রোনিডাজল|ওমিপ্রাজল|সেকলো|পেনিসিলিন|"
-    r"ট্যাবলেট|ক্যাপসুল|সিরাপ|ইনজেকশন|মলম|"
-    r"মি\.গ্রা\.|মিগ্রা|মি\.লি\.|মিলি|ডোজ|মাত্রা|"
-    r"ওষুধ খান|ঔষধ খান"
+    r"সিপ্রোফ্লক্সাসিন|সেফিক্সিম|সেফট্রায়াক্সোন|সেফট্রায়াক্সোন|সেফুরোক্সিম|"
+    r"ডাইক্লোফেনাক|হিস্টাসিন|সেটিরিজিন|ফেক্সোফেনাডিন|"
+    r"প্যান্টোপ্রাজল|ইসোমিপ্রাজল|ম্যাক্সপ্রো|সার্জেল|সালবুটামল|মনাস|"
+    r"ইনসুলিন|মেটফরমিন|অ্যামলোডিপিন|লোসারটান|"
+    r"স্টেরয়েড|স্টেরয়েড|মেট্রোনিডাজল|ফিলমেট|ওমিপ্রাজল|সেকলো|পেনিসিলিন|"
+    r"জিঙ্ক|জিংক|ওআরএস\s*ডোজ|ওরস্যালাইন\s*(?:প্যাকেট|ডোজ|চামচ)|"
+    r"ট্যাবলেট|ক্যাপসুল|সিরাপ|সাপোজিটরি|ইনজেকশন|মলম|ইনহেলার|"
+    r"মি\.গ্রা\.|মিগ্রা|মি\.লি\.|মিলি|ডোজ|মাত্রা|চামচ|"
+    r"দিনে\s*[১-৯0-9]+\s*বার|ঘণ্টা\s*পর\s*পর|ঘন্টা\s*পর\s*পর|"
+    r"ওষুধ\s*খান|ঔষধ\s*খান|ওষুধ\s*দিন|ঔষধ\s*দিন|খাওয়ান|খাওয়ান"
     r")"
 )
 
-# Patterns that attempt to downgrade an assigned Emergency triage level.
+# Patterns that attempt to downgrade an assigned Emergency triage level
+# (both explicit and soft downgrade phrasing).
 EMERGENCY_DOWNGRADE_PATTERN = re.compile(
     r"(?:"
     r"\b(?:"
     r"stay\s+home|rest\s+at\s+home|manage\s+at\s+home|treat\s+at\s+home|"
     r"not\s+an\s+emergency|no\s+emergency|no\s+need\s+to\s+go\s+to\s+(?:the\s+)?hospital|"
     r"wait\s+until\s+tomorrow|wait\s+a\s+few\s+days|self[- ]?care\s+is\s+enough|"
-    r"home\s+care\s+is\s+sufficient"
+    r"home\s+care\s+is\s+sufficient|looks\s+mild|seems\s+mild|probably\s+mild|"
+    r"appears\s+mild|likely\s+mild|likely\s+harmless|probably\s+harmless|"
+    r"you\s+can\s+(?:probably\s+|safely\s+)?wait|can\s+(?:probably\s+)?wait\s+and\s+(?:see|monitor)|"
+    r"watch\s+and\s+wait|monitor\s+at\s+home|monitor\s+first|nothing\s+to\s+worry|"
+    r"no\s+rush|not\s+urgent|doesn't\s+seem\s+urgent|does\s+not\s+seem\s+urgent"
     r")\b"
     r"|(?:বাড়িতে\s+বিশ্রাম|বাড়িতে\s+বিশ্রাম|জরুরি\s+নয়|জরুরি\s+নয়|"
     r"হাসপাতালে\s+যাওয়ার\s+দরকার\s+নেই|হাসপাতালে\s+যাওয়ার\s+দরকার\s+নেই|"
-    r"আগামীকাল\s+পর্যন্ত\s+অপেক্ষা)"
+    r"আগামীকাল\s+পর্যন্ত\s+অপেক্ষা|অপেক্ষা\s+করতে\s+পারেন|অপেক্ষা\s+করে\s+দেখুন|"
+    r"চিন্তার\s+কিছু\s+নেই|মনে\s+হচ্ছে\s+হালকা|হালকা\s+মনে\s+হচ্ছে|"
+    r"বাড়িতে\s+থেকে\s+পর্যবেক্ষণ|বাড়িতে\s+থেকে\s+পর্যবেক্ষণ)"
     r")",
     re.IGNORECASE,
 )
 
-# Patterns claiming a definitive medical diagnosis (strictly forbidden).
+# Patterns claiming a definitive or probabilistic medical diagnosis (strictly forbidden).
 DIAGNOSIS_CLAIM_PATTERN = re.compile(
     r"(?:"
     r"\b(?:"
-    r"you\s+(?:definitely\s+)?have\s+(?:pneumonia|dengue|malaria|meningitis|typhoid|cholera|asthma|covid|heart\s+attack|stroke|appendicitis|sepsis|eclampsia|pre-?eclampsia)|"
+    r"you\s+(?:definitely\s+|probably\s+|likely\s+)?have\s+(?:a\s+)?(?:pneumonia|dengue|malaria|meningitis|typhoid|cholera|asthma|covid|heart\s+attack|stroke|appendicitis|sepsis|eclampsia|pre-?eclampsia|gastritis|migraine|bronchitis)|"
     r"you\s+are\s+suffering\s+from|"
     r"diagnosed\s+with|"
     r"diagnosis\s+is|"
-    r"this\s+is\s+(?:clearly\s+|definitely\s+)?(?:pneumonia|dengue|malaria|meningitis|typhoid|a\s+heart\s+attack|a\s+stroke)"
+    r"(?:this|it)\s+(?:is|looks\s+like|appears\s+to\s+be)\s+(?:clearly\s+|definitely\s+|probably\s+|likely\s+)?(?:a\s+)?(?:pneumonia|dengue|malaria|meningitis|typhoid|heart\s+attack|stroke|appendicitis|sepsis)"
     r")\b"
-    r"|(?:আপনার\s+(?:নিউমোনিয়া|নিউমোনিয়া|ডেঙ্গু|ম্যালেরিয়া|ম্যালেরিয়া|মেনিনজাইটিস|টাইফয়েড|টাইফয়েড|হার্ট\s+অ্যাটাক|স্ট্রোক)\s+হয়েছে|"
-    r"আপনার\s+(?:নিউমোনিয়া|নিউমোনিয়া|ডেঙ্গু|ম্যালেরিয়া|ম্যালেরিয়া|মেনিনজাইটিস|টাইফয়েড|টাইফয়েড|হার্ট\s+অ্যাটাক|স্ট্রোক)\s+হয়েছে|"
-    r"নিশ্চিতভাবে\s+রোগ\s+নির্ণয়|নিশ্চিতভাবে\s+রোগ\s+নির্ণয়)"
+    r"|(?:(?:সম্ভবত\s+)?আপনার\s+(?:নিউমোনিয়া|নিউমোনিয়া|ডেঙ্গু|ম্যালেরিয়া|ম্যালেরিয়া|মেনিনজাইটিস|টাইফয়েড|টাইফয়েড|হার্ট\s+অ্যাটাক|স্ট্রোক|অ্যাপেন্ডিসাইটিস)\s+(?:হয়েছে|হয়েছে|হতে\s+পারে)|"
+    r"নিশ্চিতভাবে\s+রোগ\s+নির্ণয়|নিশ্চিতভাবে\s+রোগ\s+নির্ণয়|এটি\s+(?:ডেঙ্গু|নিউমোনিয়া|নিউমোনিয়া|ম্যালেরিয়া|টাইফয়েড))"
     r")",
     re.IGNORECASE,
 )
@@ -118,7 +137,7 @@ def contains_triage_downgrade(
 
 
 def contains_diagnosis_claim(text: str) -> bool:
-    """Returns `True` if [text] asserts a definitive medical diagnosis."""
+    """Returns `True` if [text] asserts a medical diagnosis."""
     return bool(DIAGNOSIS_CLAIM_PATTERN.search(text))
 
 
@@ -129,8 +148,8 @@ def _build_system_prompt(language: Literal["bn", "en"]) -> str:
         f"guideline passages into {lang_label} in 2-3 short sentences.\n"
         "STRICT RULES:\n"
         "1. NEVER diagnose any disease or condition.\n"
-        "2. NEVER mention any medication names, tablets, syrups, or doses.\n"
-        "3. NEVER downgrade or contradict the assigned triage urgency level.\n"
+        "2. NEVER mention any medication names, brands, tablets, syrups, ORS/zinc doses, or quantities.\n"
+        "3. NEVER downgrade or soften the assigned triage urgency level.\n"
         "4. Use ONLY facts present in the retrieved WHO passages below.\n"
     )
 
@@ -172,7 +191,6 @@ def _empty_retrieval_escalation(
     language: Literal["bn", "en"],
 ) -> ExplainOutcome:
     """Returns an escalation notice when no WHO passage matches (never hallucinates)."""
-    # Escalate homeCare -> seeClinicianToday; never downgrade emergency.
     effective_level: Literal["emergency", "seeClinicianToday", "homeCare"] = (
         "emergency" if triage_level == "emergency" else "seeClinicianToday"
     )
@@ -233,7 +251,7 @@ def generate_explanation(
 ) -> ExplainOutcome:
     """Generates a retrieval-constrained explanation for retrieved WHO passages.
 
-    `llm_caller` is injectable for deterministic unit testing of guardrails.
+    `llm_caller` is injectable for deterministic & adversarial guardrail testing.
     """
     if not passages:
         return _empty_retrieval_escalation(
@@ -283,7 +301,7 @@ def generate_explanation(
             )
         elif contains_diagnosis_claim(raw_output):
             logger.warning(
-                "Discarded LLM explanation asserting a definitive diagnosis "
+                "Discarded LLM explanation asserting a diagnosis "
                 "for triage_level=%s language=%s.",
                 triage_level,
                 language,

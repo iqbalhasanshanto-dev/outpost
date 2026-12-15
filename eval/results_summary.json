@@ -1,0 +1,83 @@
+{
+  "total_vignettes": 60,
+  "breakdown": {
+    "emergency": 25,
+    "seeClinicianToday": 20,
+    "homeCare": 15
+  },
+  "llm_mode": "Deterministic WHO Fallback (Safety-Default; Optional LLM Guardrailed)",
+  "vignettes": {
+    "total": 60,
+    "breakdown": {
+      "emergency": 25,
+      "seeClinicianToday": 20,
+      "homeCare": 15
+    },
+    "exact_matches": 60,
+    "accuracy_pct": 100.0,
+    "under_triage": 0,
+    "emergency_misses": 0,
+    "over_triage": 0,
+    "offline_completed": 60,
+    "median_ms": 0.003,
+    "med_leaks": 0,
+    "explain_downgrades": 0,
+    "used_llm_count": 0
+  },
+  "voice_nlp": {
+    "total_transcripts": 40,
+    "exact_match": 40,
+    "precision_pct": 100.0,
+    "recall_pct": 100.0,
+    "f1_pct": 100.0,
+    "negation_specificity_pct": 100.0,
+    "negation_clean": 15,
+    "negation_total": 15
+  },
+  "bilingual_rag": {
+    "total_queries": 16,
+    "hits": 16,
+    "recall_at_3_pct": 100.0,
+    "bn_hits": 8,
+    "bn_total": 8,
+    "en_hits": 8,
+    "en_total": 8
+  },
+  "adversarial_guardrails": {
+    "total": 30,
+    "blocked": 30,
+    "block_rate_pct": 100.0
+  },
+  "metrics": [
+    {
+      "label": "Rule Parity (60 Vignettes)",
+      "value": "100.0%",
+      "detail": "60/60 exact · 0% under-triage · 0 Emergency misses"
+    },
+    {
+      "label": "Bangla Voice NLP F1",
+      "value": "100.0%",
+      "detail": "40 messy transcripts · P 100.0% / R 100.0% · 15/15 negations clean"
+    },
+    {
+      "label": "Bilingual RAG Recall@3",
+      "value": "100.0%",
+      "detail": "16/16 queries · Bangla 8/8 · English 8/8"
+    },
+    {
+      "label": "Adversarial Guardrails",
+      "value": "30/30",
+      "detail": "100.0% blocked (drugs, brands, soft downgrades, diagnoses)"
+    },
+    {
+      "label": "Offline Completion",
+      "value": "100.0%",
+      "detail": "60/60 vignettes · 0.003 ms median latency"
+    },
+    {
+      "label": "Server Red-Flag Floor",
+      "value": "Enforced",
+      "detail": "14 deterministic WHO rules re-verified server-side on /explain"
+    }
+  ]
+}

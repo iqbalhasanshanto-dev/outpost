@@ -15,7 +15,7 @@ from starlette.responses import Response
 
 from app.db.database import init_db
 from app.rate_limit import RateLimitMiddleware, SlidingWindowRateLimiter
-from app.routers import auth, cases, eval as eval_router, explain, sync, transcribe
+from app.routers import auth, cases, eval as eval_router, explain, sync
 
 
 def _is_dev_or_test_env() -> bool:
@@ -54,7 +54,7 @@ def create_app() -> FastAPI:
     is_dev = _is_dev_or_test_env()
     application = FastAPI(
         title="Outpost Triage Backend",
-        version="0.1.0",
+        version="3.6.1",
         debug=False,
         docs_url="/docs" if is_dev else None,
         redoc_url="/redoc" if is_dev else None,
@@ -92,7 +92,6 @@ def create_app() -> FastAPI:
     application.include_router(cases.router)
     application.include_router(eval_router.router)
     application.include_router(explain.router)
-    application.include_router(transcribe.router)
     return application
 
 
