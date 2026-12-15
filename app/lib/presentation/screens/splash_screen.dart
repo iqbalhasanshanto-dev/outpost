@@ -11,8 +11,8 @@ import '../widgets/offline_status_banner.dart';
 
 /// Entry screen: Welcome and Language Selection.
 ///
-/// Designed per Figma frame "01 · Welcome". Presents Outpost branding,
-/// core one-line clinical purpose, offline-first assurance, and language choice.
+/// Presents Outpost branding, core one-line clinical purpose,
+/// offline-first status, and language choice on neutral clinical surfaces.
 class SplashScreen extends ConsumerWidget {
   /// Creates the [SplashScreen].
   const SplashScreen({super.key});
@@ -36,25 +36,15 @@ class SplashScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         const SizedBox(height: AppSpacing.sm),
-                        // Prominent offline-first indicator pill
                         const OfflineStatusBanner(),
                         const Spacer(),
-                        // Welcome hero section matching Figma 01 · Welcome
                         Container(
-                          width: 96,
-                          height: 96,
+                          width: 88,
+                          height: 88,
                           decoration: BoxDecoration(
                             color: AppColors.surfaceWhite,
                             borderRadius: AppSpacing.heroIconBorderRadius,
                             border: Border.all(color: AppColors.outlineBorder),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primaryTeal
-                                    .withValues(alpha: 0.08),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6),
-                              ),
-                            ],
                           ),
                           child: ClipRRect(
                             borderRadius: AppSpacing.heroIconBorderRadius,
@@ -64,14 +54,14 @@ class SplashScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.mdCompact),
+                        const SizedBox(height: AppSpacing.md),
                         Text(
                           strings.appName,
                           style: Theme.of(context).textTheme.displayLarge,
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         SizedBox(
-                          height: 68,
+                          height: 64,
                           child: Center(
                             child: Text(
                               strings.appOneLineTagline,
@@ -82,7 +72,7 @@ class SplashScreen extends ConsumerWidget {
                                   .textTheme
                                   .headlineMedium
                                   ?.copyWith(
-                                    fontWeight: FontWeight.bold,
+                                    fontWeight: FontWeight.w600,
                                   ),
                             ),
                           ),
@@ -94,15 +84,14 @@ class SplashScreen extends ConsumerWidget {
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
                         const Spacer(),
-                        // Language Selection Header
                         Text(
                           strings.chooseLanguageTitle,
                           style:
                               Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                         ),
-                        const SizedBox(height: AppSpacing.mdCompact),
+                        const SizedBox(height: AppSpacing.sm),
                         // Bangla Language Selection Card
                         InkWell(
                           borderRadius: AppSpacing.cardBorderRadius,
@@ -114,7 +103,7 @@ class SplashScreen extends ConsumerWidget {
                           child: Container(
                             height: AppSpacing.buttonHeight,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.lg),
+                                horizontal: AppSpacing.base),
                             decoration: BoxDecoration(
                               color: activeLanguage == AppLanguage.bn
                                   ? AppColors.primaryTeal
@@ -144,7 +133,7 @@ class SplashScreen extends ConsumerWidget {
                                                       AppLanguage.bn
                                                   ? AppColors.surfaceWhite
                                                   : AppColors.textPrimary,
-                                              fontWeight: FontWeight.bold,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                       ),
                                       Text(
@@ -166,13 +155,14 @@ class SplashScreen extends ConsumerWidget {
                                 if (activeLanguage == AppLanguage.bn)
                                   const Icon(
                                     Icons.check_circle,
+                                    size: 20,
                                     color: AppColors.surfaceWhite,
                                   ),
                               ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: AppSpacing.mdCompact),
+                        const SizedBox(height: AppSpacing.sm),
                         // English Language Selection Card
                         InkWell(
                           borderRadius: AppSpacing.cardBorderRadius,
@@ -184,7 +174,7 @@ class SplashScreen extends ConsumerWidget {
                           child: Container(
                             height: AppSpacing.buttonHeight,
                             padding: const EdgeInsets.symmetric(
-                                horizontal: AppSpacing.lg),
+                                horizontal: AppSpacing.base),
                             decoration: BoxDecoration(
                               color: activeLanguage == AppLanguage.en
                                   ? AppColors.primaryTeal
@@ -214,7 +204,7 @@ class SplashScreen extends ConsumerWidget {
                                                       AppLanguage.en
                                                   ? AppColors.surfaceWhite
                                                   : AppColors.textPrimary,
-                                              fontWeight: FontWeight.bold,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                       ),
                                       Text(
@@ -236,6 +226,7 @@ class SplashScreen extends ConsumerWidget {
                                 if (activeLanguage == AppLanguage.en)
                                   const Icon(
                                     Icons.check_circle,
+                                    size: 20,
                                     color: AppColors.surfaceWhite,
                                   ),
                               ],
@@ -258,19 +249,18 @@ class SplashScreen extends ConsumerWidget {
                                     : 'Start Intake',
                               ),
                               const SizedBox(width: AppSpacing.sm),
-                              const Icon(Icons.arrow_forward_rounded),
+                              const Icon(Icons.arrow_forward_rounded, size: 18),
                             ],
                           ),
                         ),
                         const SizedBox(height: AppSpacing.base),
-                        // Offline reassurance chip
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Icon(
                               Icons.lock_outline,
                               size: 14,
-                              color: AppColors.primaryTeal,
+                              color: AppColors.textSecondary,
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             Text(
@@ -279,7 +269,7 @@ class SplashScreen extends ConsumerWidget {
                                   .textTheme
                                   .bodySmall
                                   ?.copyWith(
-                                    color: AppColors.primaryTeal,
+                                    color: AppColors.textSecondary,
                                     fontWeight: FontWeight.w500,
                                   ),
                             ),

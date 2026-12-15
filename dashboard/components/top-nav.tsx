@@ -11,21 +11,21 @@ interface TopNavProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Patient Triage", match: (p: string) => p === "/" },
+  { href: "/", label: "Patient triage", match: (p: string) => p === "/" },
   {
     href: "/portal",
-    label: "Clinician Portal",
+    label: "Clinician portal",
     match: (p: string) => p.startsWith("/portal") || p.startsWith("/case"),
   },
   {
     href: "/eval",
-    label: "Safety & Eval",
+    label: "Safety evaluation",
     match: (p: string) => p.startsWith("/eval"),
   },
 ];
 
 /**
- * Unified top navigation bar for Outpost.
+ * Quiet top navigation bar for Outpost.
  */
 export function TopNav({ session = null }: TopNavProps) {
   const pathname = usePathname() || "/";
@@ -37,30 +37,30 @@ export function TopNav({ session = null }: TopNavProps) {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#D6E5E1] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+    <header className="sticky top-0 z-30 border-b border-[#E5E5E5] bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Link href="/" className="flex items-center gap-2">
           <img
             src="/outpost-icon.png"
-            alt="Outpost logo"
-            className="h-8 w-8 rounded-lg object-contain"
+            alt="Outpost"
+            className="h-7 w-7 rounded-md object-contain"
           />
-          <span className="text-lg font-bold tracking-tight text-[#006B60]">
+          <span className="text-base font-semibold tracking-tight text-[#171717]">
             outpost
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1 rounded-xl border border-[#D6E5E1] bg-[#F4F8F7] p-1">
+        <nav className="flex items-center gap-1 rounded-[10px] border border-[#E5E5E5] bg-[#F4F4F5] p-1">
           {NAV_ITEMS.map((item) => {
             const active = item.match(pathname);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150 ${
                   active
-                    ? "bg-[#006B60] text-white"
-                    : "text-[#173C38] hover:bg-white"
+                    ? "bg-white text-[#171717] shadow-[0_1px_2px_rgba(0,0,0,0.06)]"
+                    : "text-[#525252] hover:text-[#171717]"
                 }`}
               >
                 {item.label}
@@ -73,15 +73,15 @@ export function TopNav({ session = null }: TopNavProps) {
           {session ? (
             <>
               <div className="hidden text-right md:block">
-                <p className="text-xs font-semibold text-[#173C38]">
+                <p className="text-xs font-medium text-[#171717]">
                   {session.name}
                 </p>
-                <p className="text-[11px] text-[#536C68]">{session.email}</p>
+                <p className="text-xs text-[#737373]">{session.email}</p>
               </div>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="rounded-lg border border-[#D6E5E1] bg-[#F4F8F7] px-2.5 py-1.5 text-xs font-semibold text-[#173C38] transition hover:bg-[#EAF5F2]"
+                className="text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717]"
               >
                 Sign out
               </button>
@@ -89,9 +89,9 @@ export function TopNav({ session = null }: TopNavProps) {
           ) : (
             <Link
               href="/login"
-              className="rounded-lg border border-[#D6E5E1] bg-[#F4F8F7] px-3 py-1.5 text-xs font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
+              className="text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717]"
             >
-              Clinician Login
+              Clinician login
             </Link>
           )}
         </div>

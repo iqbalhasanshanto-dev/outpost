@@ -55,7 +55,7 @@ export default function ClinicianPortalPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Could not load the triage queue."
+          : "Could not load the triage queue"
       );
     } finally {
       setLoading(false);
@@ -99,60 +99,56 @@ export default function ClinicianPortalPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F2F8F6]">
+    <div className="min-h-screen bg-[#FAFAFA]">
       <TopNav session={session} />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {IS_STANDALONE_WEB_DEMO && (
-          <div className="mb-5 flex flex-col gap-2 rounded-2xl border border-[#006B60]/20 bg-[#EAF5F2] px-4 py-3 text-xs text-[#173C38] sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-[#E5E5E5] bg-white px-4 py-3 text-xs text-[#525252] sm:flex-row sm:items-center sm:justify-between">
             <p>
-              <span className="font-bold text-[#006B60]">
-                Live Browser Sync Active:
+              <span className="font-medium text-[#171717]">
+                Live browser sync active:
               </span>{" "}
-              Any triage case you sync from the{" "}
-              <Link href="/" className="font-semibold text-[#006B60] underline">
-                Patient App
+              Any case synced from the{" "}
+              <Link href="/" className="font-medium text-[#006B60] underline">
+                Patient app
               </Link>{" "}
-              appears here immediately. Confirm or override a case to see the
-              decision sync back to Patient History.
+              appears here immediately. Confirm or override a case to sync back
+              to Patient history.
             </p>
             <Link
               href="/"
-              className="shrink-0 rounded-lg bg-[#006B60] px-3 py-1.5 text-center font-semibold text-white hover:bg-[#00584f]"
+              className="shrink-0 rounded-lg bg-[#006B60] px-3 py-2 text-center font-medium text-white transition-colors duration-150 hover:bg-[#00584f]"
             >
               Open patient triage
             </Link>
           </div>
         )}
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[#173C38]">
-              Flagged Triage Queue
+            <h1 className="text-2xl font-medium tracking-tight text-[#171717]">
+              Flagged triage queue
             </h1>
-            <p className="mt-1 text-sm text-[#536C68]">
+            <p className="mt-1 text-sm text-[#525252]">
               Synced offline assessments prioritized by emergency risk and
-              review flags.
+              review flags
             </p>
           </div>
           <button
             type="button"
             onClick={() => void loadQueue()}
             disabled={loading}
-            className="inline-flex items-center justify-center rounded-xl border border-[#006B60] bg-white px-4 py-2 text-sm font-semibold text-[#006B60] transition hover:bg-[#EAF5F2] disabled:opacity-60"
+            className="inline-flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 text-xs font-medium text-[#171717] transition-colors duration-150 hover:bg-[#F4F4F5] disabled:opacity-60"
           >
-            {loading ? "Refreshing..." : "Refresh Queue"}
+            {loading ? "Refreshing..." : "Refresh queue"}
           </button>
         </div>
 
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <SummaryCard label="Total synced" value={counts.all} />
           <SummaryCard
-            label="Total Synced"
-            value={counts.all}
-            accent="text-[#006B60]"
-          />
-          <SummaryCard
-            label="Needs Review"
+            label="Needs review"
             value={counts.needs_review}
             accent="text-[#825500]"
           />
@@ -171,13 +167,14 @@ export default function ClinicianPortalPage() {
         <div className="mt-6 flex flex-wrap gap-2">
           {(
             [
-              { key: "all", label: `All (${counts.all})` },
+              { key: "all", label: "All", count: counts.all },
               {
                 key: "needs_review",
-                label: `Needs Review (${counts.needs_review})`,
+                label: "Needs review",
+                count: counts.needs_review,
               },
-              { key: "emergency", label: `Emergency (${counts.emergency})` },
-              { key: "reviewed", label: `Reviewed (${counts.reviewed})` },
+              { key: "emergency", label: "Emergency", count: counts.emergency },
+              { key: "reviewed", label: "Reviewed", count: counts.reviewed },
             ] as const
           ).map((pill) => {
             const active = filter === pill.key;
@@ -186,13 +183,20 @@ export default function ClinicianPortalPage() {
                 key={pill.key}
                 type="button"
                 onClick={() => setFilter(pill.key)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors duration-150 ${
                   active
                     ? "bg-[#006B60] text-white"
-                    : "border border-[#D6E5E1] bg-white text-[#536C68] hover:bg-[#EAF5F2]"
+                    : "border border-[#E5E5E5] bg-white text-[#525252] hover:bg-[#F4F4F5] hover:text-[#171717]"
                 }`}
               >
-                {pill.label}
+                <span>{pill.label}</span>
+                <span
+                  className={`font-mono tabular-nums ${
+                    active ? "text-white/80" : "text-[#737373]"
+                  }`}
+                >
+                  {pill.count}
+                </span>
               </button>
             );
           })}
@@ -200,19 +204,19 @@ export default function ClinicianPortalPage() {
 
         <div className="mt-6 space-y-3">
           {error && (
-            <div className="rounded-2xl border border-[#B3261E]/25 bg-[#FCE9E7] p-4 text-sm text-[#B3261E]">
-              <p className="font-semibold">Failed to load queue</p>
+            <div className="rounded-xl border border-[#B3261E]/20 bg-[#FCE9E7] p-4 text-sm text-[#B3261E]">
+              <p className="font-medium">Failed to load queue</p>
               <p className="mt-1 text-xs">{error}</p>
             </div>
           )}
 
           {!loading && !error && filteredCases.length === 0 && (
-            <div className="rounded-2xl border border-[#D6E5E1] bg-white p-8 text-center">
-              <p className="text-base font-semibold text-[#173C38]">
+            <div className="rounded-xl border border-[#E5E5E5] bg-white p-8 text-center">
+              <p className="text-base font-medium text-[#171717]">
                 No cases match this filter
               </p>
-              <p className="mt-1 text-sm text-[#536C68]">
-                Synced cases from the Outpost Patient App will appear here.
+              <p className="mt-1 text-sm text-[#525252]">
+                Synced cases from the Outpost Patient app will appear here
               </p>
             </div>
           )}
@@ -226,44 +230,42 @@ export default function ClinicianPortalPage() {
               <Link
                 key={item.id}
                 href={`/case?id=${encodeURIComponent(item.id)}`}
-                className="block rounded-2xl border border-[#D6E5E1] bg-white p-5 transition hover:border-[#006B60] hover:shadow-sm"
+                className="block rounded-xl border border-[#E5E5E5] bg-white p-5 transition-colors duration-150 hover:border-[#006B60]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <TriageBadge level={item.level} />
-                    <span className="rounded-full bg-[#EAF5F2] px-2.5 py-1 text-xs font-semibold text-[#006B60]">
+                    <span className="rounded-md bg-[#F4F4F5] px-2 py-1 text-xs font-medium text-[#525252]">
                       {FOR_WHOM_LABELS[item.for_whom] ?? item.for_whom}
                     </span>
                     {item.needs_review && (
-                      <span className="rounded-full bg-[#FFF0D2] px-2.5 py-1 text-xs font-semibold text-[#825500]">
-                        Needs Review
+                      <span className="rounded-md bg-[#FFF0D2] px-2 py-1 text-xs font-medium text-[#825500]">
+                        Needs review
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex items-center gap-3 text-xs">
                     {item.clinician_decision ? (
-                      <span className="rounded-full bg-[#E7F4E9] px-2.5 py-1 font-semibold capitalize text-[#226C39]">
+                      <span className="rounded-md bg-[#E7F4E9] px-2 py-1 font-medium capitalize text-[#226C39]">
                         {item.clinician_decision}
                       </span>
                     ) : (
-                      <span className="rounded-full border border-[#D6E5E1] bg-[#F2F8F6] px-2.5 py-1 font-medium text-[#536C68]">
-                        Pending Review
-                      </span>
+                      <span className="text-[#737373]">Pending review</span>
                     )}
-                    <span className="text-[#536C68]">{createdLabel}</span>
+                    <span className="font-mono tabular-nums text-[#737373]">
+                      {createdLabel}
+                    </span>
                   </div>
                 </div>
 
-                <p className="mt-3 text-sm font-medium text-[#173C38]">
-                  {item.reason}
-                </p>
+                <p className="mt-3 text-sm text-[#171717]">{item.reason}</p>
 
-                <div className="mt-3 flex flex-wrap gap-1.5">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {symptoms.map((symptom) => (
                     <span
                       key={symptom}
-                      className="rounded-md border border-[#D6E5E1] bg-[#F2F8F6] px-2 py-0.5 text-xs text-[#173C38]"
+                      className="rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-1 text-xs text-[#525252]"
                     >
                       {symptom.replaceAll("_", " ")}
                     </span>
@@ -271,16 +273,16 @@ export default function ClinicianPortalPage() {
                   {redFlags.map((flag) => (
                     <span
                       key={flag}
-                      className="rounded-md border border-[#B3261E]/25 bg-[#FCE9E7] px-2 py-0.5 text-xs font-semibold text-[#B3261E]"
+                      className="rounded-md border border-[#B3261E]/20 bg-[#FCE9E7] px-2 py-1 text-xs font-medium text-[#B3261E]"
                     >
                       Red flag: {flag.replaceAll("_", " ")}
                     </span>
                   ))}
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-[#D6E5E1]/60 pt-2.5 text-xs text-[#536C68]">
-                  <span>Source: {item.citation}</span>
-                  <span className="font-semibold text-[#006B60]">
+                <div className="mt-4 flex items-center justify-between border-t border-[#E5E5E5] pt-3 text-xs text-[#737373]">
+                  <span className="font-mono">{item.citation}</span>
+                  <span className="font-medium text-[#006B60]">
                     Inspect and review
                   </span>
                 </div>
@@ -296,16 +298,20 @@ export default function ClinicianPortalPage() {
 function SummaryCard({
   label,
   value,
-  accent,
+  accent = "text-[#171717]",
 }: {
   label: string;
   value: number;
-  accent: string;
+  accent?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[#D6E5E1] bg-white p-4">
-      <p className="text-xs font-medium text-[#536C68]">{label}</p>
-      <p className={`mt-1 text-2xl font-bold ${accent}`}>{value}</p>
+    <div className="rounded-xl border border-[#E5E5E5] bg-white p-4">
+      <p className="text-xs text-[#737373]">{label}</p>
+      <p
+        className={`mt-2 font-mono text-2xl font-medium tabular-nums ${accent}`}
+      >
+        {value}
+      </p>
     </div>
   );
 }

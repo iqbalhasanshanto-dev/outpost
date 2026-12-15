@@ -500,17 +500,17 @@ export function PatientTriageApp() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
       {/* Direct product header + environment controls */}
-      <div className="mb-6 flex flex-col gap-4 border-b border-[#D6E5E1] pb-5 md:flex-row md:items-end md:justify-between">
+      <div className="mb-6 flex flex-col gap-4 border-b border-[#E5E5E5] pb-5 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#173C38] sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#171717] sm:text-3xl">
             {isBn
               ? "ইন্টারনেট ছাড়াই WHO প্রাথমিক স্বাস্থ্য ট্রায়াজ"
               : "Offline WHO clinical triage for rural Bangladesh"}
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[#536C68]">
+          <p className="mt-2 max-w-2xl text-sm text-[#525252]">
             {isBn
               ? "৯টি নির্ধারিত WHO বিপদচিহ্ন নিয়ম, নিকটস্থ স্বাস্থ্যকেন্দ্র এবং ক্লিনিশিয়ান রিভিউ সিঙ্ক—সম্পূর্ণ ব্রাউজারেই যাচাই করুন।"
-              : "Deterministic 9-rule WHO emergency screening, 50 km local facility routing, and store-and-forward clinician review."}
+              : "Deterministic 9-rule WHO emergency screening, 50 km local facility routing, and store-and-forward clinician review"}
           </p>
         </div>
 
@@ -518,7 +518,7 @@ export function PatientTriageApp() {
           <button
             type="button"
             onClick={() => setOfflineMode((prev) => !prev)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
               offlineMode
                 ? "border-[#825500] bg-[#FFF0D2] text-[#825500]"
                 : "border-[#226C39]/30 bg-[#E7F4E9] text-[#226C39]"
@@ -545,7 +545,7 @@ export function PatientTriageApp() {
               setLang(next);
               setVoiceLang(next);
             }}
-            className="rounded-xl border border-[#D6E5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
+            className="rounded-xl border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#006B60] transition-colors duration-150 hover:bg-[#EEF6F5]"
           >
             {isBn ? "English" : "বাংলা"}
           </button>
@@ -556,19 +556,19 @@ export function PatientTriageApp() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Interactive Patient Triage Workspace */}
         <div className="lg:col-span-8">
-          <div className="overflow-hidden rounded-2xl border border-[#D6E5E1] bg-white shadow-xs">
+          <div className="overflow-hidden rounded-2xl border border-[#E5E5E5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
             {/* Workspace Sub-Navigation */}
-            <div className="flex items-center justify-between border-b border-[#D6E5E1] bg-[#F8FBFA] px-5 py-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex items-center justify-between border-b border-[#E5E5E5] bg-[#FAFAFA] px-5 py-3">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => navigateTo("splash")}
-                  className="text-sm font-bold tracking-tight text-[#006B60]"
+                  className="text-sm font-semibold tracking-tight text-[#006B60]"
                 >
                   outpost
                 </button>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                  className={`rounded-md px-2 py-1 text-xs font-medium ${
                     offlineMode
                       ? "bg-[#FFF0D2] text-[#825500]"
                       : "bg-[#E7F4E9] text-[#226C39]"
@@ -588,13 +588,13 @@ export function PatientTriageApp() {
                 <button
                   type="button"
                   onClick={() => navigateTo(result ? "result" : "who")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
                     screen === "who" ||
                     screen === "symptoms" ||
                     screen === "followup" ||
                     screen === "result"
                       ? "bg-[#006B60] text-white"
-                      : "text-[#536C68] hover:bg-[#EAF5F2]"
+                      : "text-[#525252] hover:bg-[#EEF6F5]"
                   }`}
                 >
                   {isBn ? "ট্রায়াজ" : "Triage"}
@@ -602,10 +602,10 @@ export function PatientTriageApp() {
                 <button
                   type="button"
                   onClick={() => openSecondaryScreen("facilities")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
                     screen === "facilities"
                       ? "bg-[#006B60] text-white"
-                      : "text-[#536C68] hover:bg-[#EAF5F2]"
+                      : "text-[#525252] hover:bg-[#EEF6F5]"
                   }`}
                 >
                   {isBn ? "হাসপাতাল" : "Facilities"}
@@ -613,10 +613,10 @@ export function PatientTriageApp() {
                 <button
                   type="button"
                   onClick={() => openSecondaryScreen("history")}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
                     screen === "history"
                       ? "bg-[#006B60] text-white"
-                      : "text-[#536C68] hover:bg-[#EAF5F2]"
+                      : "text-[#525252] hover:bg-[#EEF6F5]"
                   }`}
                 >
                   {isBn
@@ -635,13 +635,13 @@ export function PatientTriageApp() {
                     <img
                       src="/outpost-logo.png"
                       alt="Outpost"
-                      className="h-16 w-16 rounded-2xl border border-[#D6E5E1] object-cover"
+                      className="h-16 w-16 rounded-2xl border border-[#E5E5E5] object-cover"
                     />
                     <div>
-                      <h2 className="text-2xl font-bold tracking-tight text-[#173C38]">
+                      <h2 className="text-2xl font-semibold tracking-tight text-[#171717]">
                         {isBn ? "আউটপোস্ট (Outpost)" : "Outpost"}
                       </h2>
-                      <p className="mt-0.5 text-sm text-[#536C68]">
+                      <p className="mt-0.5 text-sm text-[#525252]">
                         {isBn
                           ? "WHO নির্দেশিকা-ভিত্তিক অফলাইন ট্রায়াজ"
                           : "WHO-aligned offline clinical triage"}
@@ -649,7 +649,7 @@ export function PatientTriageApp() {
                     </div>
                   </div>
 
-                  <p className="mt-5 text-sm leading-relaxed text-[#536C68]">
+                  <p className="mt-5 text-sm leading-relaxed text-[#525252]">
                     {isBn
                       ? "কোনো ইন্টারনেট ছাড়াই জরুরি বিপদচিহ্ন শনাক্ত করুন, নিকটস্থ হাসপাতাল খুঁজুন এবং সংযোগ ফিরলে চিকিৎসকের পর্যালোচনার জন্য সিঙ্ক করুন।"
                       : "Screen for WHO emergency danger signs with zero internet connectivity, find verified facilities within 50 km, and sync flagged cases to a reviewing clinician once signal returns."}
@@ -659,24 +659,24 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => resetAssessment("who")}
-                      className="rounded-xl bg-[#006B60] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#00584f]"
+                      className="rounded-xl bg-[#006B60] px-5 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#00584f]"
                     >
                       {isBn ? "স্বাস্থ্য যাচাই শুরু করুন" : "Start triage assessment"}
                     </button>
                     <button
                       type="button"
                       onClick={() => openSecondaryScreen("facilities")}
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#006B60] bg-white px-5 py-3 text-sm font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#006B60] bg-white px-5 py-3 text-sm font-semibold text-[#006B60] transition-colors duration-150 hover:bg-[#EEF6F5]"
                     >
                       <IconHospital className="h-4 w-4" />
                       {isBn ? "নিকটস্থ হাসপাতাল দেখুন" : "Find nearest facility"}
                     </button>
                   </div>
 
-                  <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#D6E5E1] bg-[#F8FBFA] p-4 text-xs text-[#536C68]">
+                  <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4 text-xs text-[#525252]">
                     <IconShield className="mt-0.5 h-4 w-4 shrink-0 text-[#006B60]" />
                     <div>
-                      <p className="font-semibold text-[#173C38]">
+                      <p className="font-semibold text-[#171717]">
                         {isBn
                           ? "নিরাপত্তা ও গোপনীয়তা"
                           : "Clinical scope and safety boundary"}
@@ -698,20 +698,20 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => navigateTo("splash")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
                       {isBn ? "শুরুতে ফিরুন" : "Back to start"}
                     </button>
                   </div>
 
-                  <h2 className="text-xl font-bold text-[#173C38]">
+                  <h2 className="text-xl font-semibold text-[#171717]">
                     {isBn ? "কার জন্য সাহায্য চান?" : "Who needs care?"}
                   </h2>
-                  <p className="mt-1 text-sm text-[#536C68]">
+                  <p className="mt-1 text-sm text-[#525252]">
                     {isBn
                       ? "সঠিক WHO নিয়ম চালু করতে একটি বেছে নিন"
-                      : "Select a patient profile to activate age- and pregnancy-specific WHO rules."}
+                      : "Select a patient profile to activate age- and pregnancy-specific WHO rules"}
                   </p>
 
                   <div className="mt-5 space-y-3">
@@ -750,21 +750,21 @@ export function PatientTriageApp() {
                           setForWhom(opt.id);
                           navigateTo("symptoms");
                         }}
-                        className={`flex w-full items-center justify-between rounded-xl border p-4 text-left transition ${
+                        className={`flex w-full items-center justify-between rounded-xl border p-4 text-left transition-colors duration-150 ${
                           forWhom === opt.id
-                            ? "border-[#006B60] bg-[#EAF5F2]"
-                            : "border-[#D6E5E1] bg-white hover:border-[#006B60]/50 hover:bg-[#F8FBFA]"
+                            ? "border-[#006B60] bg-[#EEF6F5]"
+                            : "border-[#E5E5E5] bg-white hover:border-[#006B60]/50 hover:bg-[#FAFAFA]"
                         }`}
                       >
-                        <div className="flex items-center gap-3.5">
-                          <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#D6E5E1] bg-white">
+                        <div className="flex items-center gap-4">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5E5E5] bg-white">
                             {opt.icon}
                           </span>
                           <div>
-                            <p className="text-sm font-bold text-[#173C38]">
+                            <p className="text-sm font-semibold text-[#171717]">
                               {isBn ? opt.titleBn : opt.titleEn}
                             </p>
-                            <p className="text-xs text-[#536C68]">
+                            <p className="text-xs text-[#525252]">
                               {isBn ? opt.subBn : opt.subEn}
                             </p>
                           </div>
@@ -785,12 +785,12 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => navigateTo("who")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
                       {isBn ? "পেছনে যান" : "Back"}
                     </button>
-                    <span className="rounded-full bg-[#EAF5F2] px-2.5 py-0.5 text-xs font-semibold text-[#006B60]">
+                    <span className="rounded-md bg-[#EEF6F5] px-2 py-1 text-xs font-semibold text-[#006B60]">
                       {forWhom === "child"
                         ? isBn
                           ? "শিশু (IMCI)"
@@ -805,13 +805,13 @@ export function PatientTriageApp() {
                     </span>
                   </div>
 
-                  <h2 className="mt-3 text-xl font-bold text-[#173C38]">
+                  <h2 className="mt-3 text-xl font-semibold text-[#171717]">
                     {isBn ? "কী ধরনের লক্ষণ দেখা যাচ্ছে?" : "What symptoms are present?"}
                   </h2>
-                  <p className="mt-1 text-sm text-[#536C68]">
+                  <p className="mt-1 text-sm text-[#525252]">
                     {isBn
                       ? "মুখে বলুন অথবা নিচ থেকে এক বা একাধিক লক্ষণ বেছে নিন"
-                      : "Speak symptoms or select one or more cards below."}
+                      : "Speak symptoms or select one or more cards below"}
                   </p>
 
                   {/* Voice Bar with Independent BN/EN Toggle */}
@@ -819,10 +819,10 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={handleVoiceToggle}
-                      className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold transition ${
+                      className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors duration-150 ${
                         isListening
                           ? "border-[#B3261E] bg-[#FCE9E7] text-[#B3261E]"
-                          : "border-[#006B60]/30 bg-[#EAF5F2] text-[#006B60] hover:bg-[#d8ede8]"
+                          : "border-[#006B60]/30 bg-[#EEF6F5] text-[#006B60] hover:bg-[#d8ede8]"
                       }`}
                     >
                       {isListening ? (
@@ -845,7 +845,7 @@ export function PatientTriageApp() {
                       onClick={() =>
                         setVoiceLang((prev) => (prev === "bn" ? "en" : "bn"))
                       }
-                      className="rounded-xl border border-[#D6E5E1] bg-white px-3 py-2.5 text-xs font-semibold text-[#006B60] hover:bg-[#F4F8F7]"
+                      className="rounded-xl border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#006B60] hover:bg-[#F4F4F5]"
                       title="Voice recognition language"
                     >
                       {voiceLang === "bn" ? "বাংলা" : "EN"}
@@ -853,13 +853,13 @@ export function PatientTriageApp() {
                   </div>
 
                   {(voiceNotice || voiceTranscript) && (
-                    <div className="mt-2.5 rounded-xl border border-[#825500]/20 bg-[#FFF8EB] px-3.5 py-2 text-xs text-[#825500]">
+                    <div className="mt-3 rounded-xl border border-[#825500]/20 bg-[#FFF8EB] px-3 py-2 text-xs text-[#825500]">
                       {voiceNotice || voiceTranscript}
                     </div>
                   )}
 
                   {/* 12 Symptom Cards with Unified Clinical Icons */}
-                  <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {SYMPTOM_OPTIONS.map((opt) => {
                       const selected = symptoms.includes(opt.id);
                       return (
@@ -867,16 +867,16 @@ export function PatientTriageApp() {
                           key={opt.id}
                           type="button"
                           onClick={() => toggleSymptom(opt.id)}
-                          className={`flex items-center gap-2.5 rounded-xl border p-3 text-left text-xs font-semibold transition ${
+                          className={`flex items-center gap-3 rounded-xl border p-3 text-left text-xs font-semibold transition-colors duration-150 ${
                             selected
-                              ? "border-[#006B60] bg-[#EAF5F2] text-[#006B60]"
-                              : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#006B60]/40"
+                              ? "border-[#006B60] bg-[#EEF6F5] text-[#006B60]"
+                              : "border-[#E5E5E5] bg-white text-[#171717] hover:border-[#006B60]/40"
                           }`}
                         >
                           <SymptomIcon
                             id={opt.id}
                             className={`h-4 w-4 shrink-0 ${
-                              selected ? "text-[#006B60]" : "text-[#536C68]"
+                              selected ? "text-[#006B60]" : "text-[#525252]"
                             }`}
                           />
                           <span className="leading-snug">
@@ -887,11 +887,11 @@ export function PatientTriageApp() {
                     })}
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#D6E5E1]/70 pt-4">
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#E5E5E5]/70 pt-4">
                     <button
                       type="button"
                       onClick={() => navigateTo("who")}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 py-2 text-sm font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-4 w-4" />
                       {isBn ? "আগের ধাপ" : "Previous"}
@@ -900,7 +900,7 @@ export function PatientTriageApp() {
                       type="button"
                       disabled={symptoms.length === 0}
                       onClick={() => navigateTo("followup", 0)}
-                      className="rounded-xl bg-[#006B60] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00584f] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-xl bg-[#006B60] px-5 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#00584f] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isBn ? "পরবর্তী ধাপ" : "Continue"}
                     </button>
@@ -921,21 +921,21 @@ export function PatientTriageApp() {
                           navigateTo("symptoms");
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
                       {isBn ? "পেছনে যান" : "Back"}
                     </button>
-                    <span className="text-xs font-semibold text-[#536C68]">
+                    <span className="text-xs font-semibold text-[#525252]">
                       {isBn
                         ? `ধাপ ${followUpStep + 1} / ৩`
                         : `Step ${followUpStep + 1} of 3`}
                     </span>
                   </div>
 
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#EAF5F2]">
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#EEF6F5]">
                     <div
-                      className="h-full rounded-full bg-[#006B60] transition-all"
+                      className="h-full rounded-full bg-[#006B60] transition-[width] duration-200"
                       style={{ width: `${((followUpStep + 1) / 3) * 100}%` }}
                     />
                   </div>
@@ -947,31 +947,31 @@ export function PatientTriageApp() {
                           className={`mb-5 rounded-xl border p-4 ${
                             isYoungInfant
                               ? "border-[#B3261E] bg-[#FCE9E7]/80"
-                              : "border-[#006B60]/30 bg-[#EAF5F2]"
+                              : "border-[#006B60]/30 bg-[#EEF6F5]"
                           }`}
                         >
                           <p
-                            className={`text-sm font-bold ${
-                              isYoungInfant ? "text-[#B3261E]" : "text-[#173C38]"
+                            className={`text-sm font-semibold ${
+                              isYoungInfant ? "text-[#B3261E]" : "text-[#171717]"
                             }`}
                           >
                             {isBn
                               ? "শিশুর বয়স কি ২ মাসের কম?"
                               : "Is the child under 2 months old?"}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#536C68]">
+                          <p className="mt-0.5 text-xs text-[#525252]">
                             {isBn
                               ? "নবজাতক বা ২ মাসের কম বয়সী শিশুর জন্য WHO IMCI বিশেষ সতর্কতা নিয়ম চালু হবে।"
-                              : "Activates WHO IMCI Young Infant (0–2 months) emergency protocol."}
+                              : "Activates WHO IMCI Young Infant (0–2 months) emergency protocol"}
                           </p>
                           <div className="mt-3 flex gap-2">
                             <button
                               type="button"
                               onClick={() => setIsYoungInfant(true)}
-                              className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                              className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
                                 isYoungInfant
                                   ? "border-[#B3261E] bg-[#B3261E] text-white"
-                                  : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#B3261E]"
+                                  : "border-[#E5E5E5] bg-white text-[#171717] hover:border-[#B3261E]"
                               }`}
                             >
                               {isBn ? "হ্যাঁ (< ২ মাস)" : "Yes (< 2 months)"}
@@ -979,10 +979,10 @@ export function PatientTriageApp() {
                             <button
                               type="button"
                               onClick={() => setIsYoungInfant(false)}
-                              className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                              className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
                                 !isYoungInfant
                                   ? "border-[#006B60] bg-[#006B60] text-white"
-                                  : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#006B60]"
+                                  : "border-[#E5E5E5] bg-white text-[#171717] hover:border-[#006B60]"
                               }`}
                             >
                               {isBn ? "না (২ মাস+)" : "No (2m+)"}
@@ -991,12 +991,12 @@ export function PatientTriageApp() {
                         </div>
                       )}
 
-                      <h2 className="text-xl font-bold text-[#173C38]">
+                      <h2 className="text-xl font-semibold text-[#171717]">
                         {isBn
                           ? "কতদিন ধরে এই সমস্যা হচ্ছে?"
                           : "How long has this been happening?"}
                       </h2>
-                      <div className="mt-4 space-y-2.5">
+                      <div className="mt-4 space-y-3">
                         {(
                           [
                             { id: "today", bn: "আজই শুরু হয়েছে", en: "Started today (< 24 hours)" },
@@ -1011,10 +1011,10 @@ export function PatientTriageApp() {
                               setDuration(opt.id);
                               setFollowUpStep(1);
                             }}
-                            className={`flex w-full items-center justify-between rounded-xl border p-4 text-left text-sm font-semibold transition ${
+                            className={`flex w-full items-center justify-between rounded-xl border p-4 text-left text-sm font-semibold transition-colors duration-150 ${
                               duration === opt.id
-                                ? "border-[#006B60] bg-[#EAF5F2] text-[#006B60]"
-                                : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#006B60]/50"
+                                ? "border-[#006B60] bg-[#EEF6F5] text-[#006B60]"
+                                : "border-[#E5E5E5] bg-white text-[#171717] hover:border-[#006B60]/50"
                             }`}
                           >
                             <span>{isBn ? opt.bn : opt.en}</span>
@@ -1024,11 +1024,11 @@ export function PatientTriageApp() {
                           </button>
                         ))}
                       </div>
-                      <div className="mt-5 flex items-center justify-start border-t border-[#D6E5E1]/70 pt-4">
+                      <div className="mt-5 flex items-center justify-start border-t border-[#E5E5E5]/70 pt-4">
                         <button
                           type="button"
                           onClick={() => navigateTo("symptoms")}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                          className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 py-2 text-sm font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                         >
                           <IconChevronLeft className="h-4 w-4" />
                           {isBn ? "লক্ষণ পরিবর্তন করুন" : "Back to symptoms"}
@@ -1039,12 +1039,12 @@ export function PatientTriageApp() {
 
                   {followUpStep === 1 && (
                     <div className="mt-5">
-                      <h2 className="text-xl font-bold text-[#173C38]">
+                      <h2 className="text-xl font-semibold text-[#171717]">
                         {isBn
                           ? "লক্ষণের তীব্রতা কেমন?"
                           : "How severe are the symptoms?"}
                       </h2>
-                      <div className="mt-4 space-y-2.5">
+                      <div className="mt-4 space-y-3">
                         {(
                           [
                             {
@@ -1071,10 +1071,10 @@ export function PatientTriageApp() {
                               setSeverity(opt.id);
                               setFollowUpStep(2);
                             }}
-                            className={`flex w-full items-center justify-between rounded-xl border p-4 text-left text-sm font-semibold transition ${
+                            className={`flex w-full items-center justify-between rounded-xl border p-4 text-left text-sm font-semibold transition-colors duration-150 ${
                               severity === opt.id
-                                ? "border-[#006B60] bg-[#EAF5F2] text-[#006B60]"
-                                : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#006B60]/50"
+                                ? "border-[#006B60] bg-[#EEF6F5] text-[#006B60]"
+                                : "border-[#E5E5E5] bg-white text-[#171717] hover:border-[#006B60]/50"
                             }`}
                           >
                             <span>{isBn ? opt.bn : opt.en}</span>
@@ -1084,11 +1084,11 @@ export function PatientTriageApp() {
                           </button>
                         ))}
                       </div>
-                      <div className="mt-5 flex items-center justify-start border-t border-[#D6E5E1]/70 pt-4">
+                      <div className="mt-5 flex items-center justify-start border-t border-[#E5E5E5]/70 pt-4">
                         <button
                           type="button"
                           onClick={() => setFollowUpStep(0)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                          className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 py-2 text-sm font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                         >
                           <IconChevronLeft className="h-4 w-4" />
                           {isBn ? "আগের ধাপ" : "Previous step"}
@@ -1099,12 +1099,12 @@ export function PatientTriageApp() {
 
                   {followUpStep === 2 && (
                     <div className="mt-5">
-                      <h2 className="text-xl font-bold text-[#173C38]">
+                      <h2 className="text-xl font-semibold text-[#171717]">
                         {isBn
                           ? "এর কোনো জরুরি বিপদচিহ্ন কি আছে?"
                           : "Are any of these WHO danger signs present?"}
                       </h2>
-                      <p className="mt-1 text-xs text-[#536C68]">
+                      <p className="mt-1 text-xs text-[#525252]">
                         {isBn
                           ? "থাকলে টিক দিন। নিশ্চিত না হলে নিচের 'আমি নিশ্চিত নই' অপশনটি বেছে নিন।"
                           : "Select any that apply. If unsure, choose 'I am not sure' so Outpost escalates safely."}
@@ -1118,17 +1118,17 @@ export function PatientTriageApp() {
                               key={rule.id}
                               type="button"
                               onClick={() => toggleDangerSign(rule.id)}
-                              className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-xs font-medium transition ${
+                              className={`flex w-full items-start gap-3 rounded-xl border p-4 text-left text-xs font-medium transition-colors duration-150 ${
                                 checked
                                   ? "border-[#B3261E] bg-[#FCE9E7] text-[#B3261E]"
-                                  : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#B3261E]/40"
+                                  : "border-[#E5E5E5] bg-white text-[#171717] hover:border-[#B3261E]/40"
                               }`}
                             >
                               <span
                                 className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                                   checked
                                     ? "border-[#B3261E] bg-[#B3261E] text-white"
-                                    : "border-[#94ACA7] bg-white"
+                                    : "border-[#A3A3A3] bg-white"
                                 }`}
                               >
                                 {checked && <IconCheck className="h-3 w-3" />}
@@ -1144,17 +1144,17 @@ export function PatientTriageApp() {
                             setDangerSigns([]);
                             setUnsureDangerSigns((prev) => !prev);
                           }}
-                          className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left text-xs font-semibold transition ${
+                          className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left text-xs font-semibold transition-colors duration-150 ${
                             unsureDangerSigns
                               ? "border-[#825500] bg-[#FFF0D2] text-[#825500]"
-                              : "border-[#D6E5E1] bg-[#F8FBFA] text-[#536C68] hover:border-[#825500]/40"
+                              : "border-[#E5E5E5] bg-[#FAFAFA] text-[#525252] hover:border-[#825500]/40"
                           }`}
                         >
                           <span
                             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                               unsureDangerSigns
                                 ? "border-[#825500] bg-[#825500] text-white"
-                                : "border-[#94ACA7] bg-white"
+                                : "border-[#A3A3A3] bg-white"
                             }`}
                           >
                             {unsureDangerSigns && <IconCheck className="h-3 w-3" />}
@@ -1167,11 +1167,11 @@ export function PatientTriageApp() {
                         </button>
                       </div>
 
-                      <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#D6E5E1]/70 pt-4">
+                      <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#E5E5E5]/70 pt-4">
                         <button
                           type="button"
                           onClick={() => setFollowUpStep(1)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                          className="inline-flex items-center gap-2 rounded-xl border border-[#E5E5E5] bg-white px-4 py-2 text-sm font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                         >
                           <IconChevronLeft className="h-4 w-4" />
                           {isBn ? "আগের ধাপ" : "Previous step"}
@@ -1189,7 +1189,7 @@ export function PatientTriageApp() {
                               youngInfant: isYoungInfant,
                             })
                           }
-                          className="rounded-xl bg-[#006B60] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00584f]"
+                          className="rounded-xl bg-[#006B60] px-5 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#00584f]"
                         >
                           {isBn ? "ট্রায়াজ ফলাফল দেখুন" : "Evaluate triage"}
                         </button>
@@ -1206,7 +1206,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => navigateTo("followup", 2)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
                       {isBn ? "উত্তর পরিবর্তন করুন" : "Back to edit answers"}
@@ -1226,13 +1226,13 @@ export function PatientTriageApp() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <TriageBadge level={result.level} />
                       {result.ruleLocked && (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B3261E] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        <span className="inline-flex items-center gap-2 rounded-md bg-[#B3261E] px-2 py-1 text-xs font-semibold text-white">
                           <IconLock className="h-3 w-3" />
                           {isBn ? "জরুরি নিয়ম লকড" : "Emergency rule locked"}
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-3 text-xl font-bold text-[#173C38]">
+                    <h2 className="mt-3 text-xl font-semibold text-[#171717]">
                       {result.level === "emergency"
                         ? isBn
                           ? "জরুরি — এখনই হাসপাতালে যান"
@@ -1245,26 +1245,26 @@ export function PatientTriageApp() {
                             ? "বাড়িতে নিরাপদ পরিচর্যা"
                             : "Safe home care and monitoring"}
                     </h2>
-                    <p className="mt-2 text-sm leading-relaxed text-[#173C38]">
+                    <p className="mt-2 text-sm leading-relaxed text-[#171717]">
                       {isBn ? result.reasonBn : result.reasonEn}
                     </p>
                   </div>
 
                   {/* Vertical Stepped Clinical Care Plan (broken up from 3-card row) */}
-                  <div className="rounded-2xl border border-[#D6E5E1] bg-[#F8FBFA] p-4">
-                    <p className="text-xs font-semibold text-[#536C68]">
+                  <div className="rounded-2xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+                    <p className="text-xs font-semibold text-[#525252]">
                       {isBn ? "পরবর্তী করণীয় ধাপ" : "Recommended care sequence"}
                     </p>
-                    <ol className="mt-3 divide-y divide-[#D6E5E1]/70">
-                      <li className="flex items-start gap-3 py-2.5 first:pt-0">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#006B60] text-xs font-bold text-white">
+                    <ol className="mt-3 divide-y divide-[#E5E5E5]/70">
+                      <li className="flex items-start gap-3 py-2 first:pt-0">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#006B60] text-xs font-semibold text-white">
                           1
                         </span>
                         <div className="text-xs">
-                          <p className="font-semibold text-[#173C38]">
+                          <p className="font-semibold text-[#171717]">
                             {isBn ? "এখনই করণীয়" : "Immediate action"}
                           </p>
-                          <p className="mt-0.5 text-[#536C68]">
+                          <p className="mt-0.5 text-[#525252]">
                             {result.level === "emergency"
                               ? isBn
                                 ? "৯৯৯-এ কল করুন বা নিকটস্থ জরুরি বিভাগে রওনা দিন।"
@@ -1279,30 +1279,30 @@ export function PatientTriageApp() {
                           </p>
                         </div>
                       </li>
-                      <li className="flex items-start gap-3 py-2.5">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EAF5F2] text-xs font-bold text-[#006B60]">
+                      <li className="flex items-start gap-3 py-2">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EEF6F5] text-xs font-semibold text-[#006B60]">
                           2
                         </span>
                         <div className="text-xs">
-                          <p className="font-semibold text-[#173C38]">
+                          <p className="font-semibold text-[#171717]">
                             {isBn ? "ক্লিনিশিয়ান সিঙ্ক" : "Clinician review sync"}
                           </p>
-                          <p className="mt-0.5 text-[#536C68]">
+                          <p className="mt-0.5 text-[#525252]">
                             {isBn
                               ? "কেসটি ডিভাইসে সংরক্ষিত হয়েছে; অনলাইনে গেলে চিকিৎসকের রিভিউয়ের জন্য সিঙ্ক করুন।"
                               : "Saved on-device. Sync when online so a reviewing clinician can confirm or override urgency."}
                           </p>
                         </div>
                       </li>
-                      <li className="flex items-start gap-3 py-2.5 last:pb-0">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EAF5F2] text-xs font-bold text-[#006B60]">
+                      <li className="flex items-start gap-3 py-2 last:pb-0">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EEF6F5] text-xs font-semibold text-[#006B60]">
                           3
                         </span>
                         <div className="text-xs">
-                          <p className="font-semibold text-[#173C38]">
+                          <p className="font-semibold text-[#171717]">
                             {isBn ? "পুনরায় যাচাই" : "Escalation watch"}
                           </p>
-                          <p className="mt-0.5 text-[#536C68]">
+                          <p className="mt-0.5 text-[#525252]">
                             {isBn
                               ? "লক্ষণ বাড়লে বা নতুন বিপদচিহ্ন দেখা দিলে অবিলম্বে জরুরি সেবা নিন।"
                               : "If symptoms worsen or any new danger sign appears, escalate to emergency care immediately."}
@@ -1313,21 +1313,21 @@ export function PatientTriageApp() {
                   </div>
 
                   {/* WHO Citation */}
-                  <div className="rounded-xl border border-[#D6E5E1] bg-[#EAF5F2] p-4">
+                  <div className="rounded-xl border border-[#E5E5E5] bg-[#EEF6F5] p-4">
                     <p className="text-xs font-semibold text-[#006B60]">
                       {isBn ? "WHO নির্দেশিকা সূত্র" : "WHO guideline citation"}
                     </p>
-                    <p className="mt-1 text-xs font-medium text-[#173C38]">
+                    <p className="mt-1 text-xs font-medium text-[#171717]">
                       {result.guidelineSource} — {result.sectionCitation}
                     </p>
                   </div>
 
                   {/* Expandable Safety Audit */}
-                  <div className="rounded-xl border border-[#D6E5E1] bg-white">
+                  <div className="rounded-xl border border-[#E5E5E5] bg-white">
                     <button
                       type="button"
                       onClick={() => setAuditOpen((prev) => !prev)}
-                      className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-[#173C38]"
+                      className="flex w-full items-center justify-between px-4 py-3 text-left text-xs font-semibold text-[#171717]"
                     >
                       <span className="inline-flex items-center gap-2">
                         <IconShield className="h-4 w-4 text-[#006B60]" />
@@ -1342,8 +1342,8 @@ export function PatientTriageApp() {
                       />
                     </button>
                     {auditOpen && (
-                      <ul className="space-y-1.5 border-t border-[#D6E5E1] px-4 py-3 text-xs text-[#536C68]">
-                        <li className="font-medium text-[#173C38]">
+                      <ul className="space-y-2 border-t border-[#E5E5E5] px-4 py-3 text-xs text-[#525252]">
+                        <li className="font-medium text-[#171717]">
                           {result.ruleLocked
                             ? "Emergency rule locked — AI cannot downgrade this result."
                             : "Evaluated by deterministic WHO rules (0% under-triage across 60/60 vignettes)."}
@@ -1358,7 +1358,7 @@ export function PatientTriageApp() {
                         </li>
                         <li>
                           Clinician review flag:{" "}
-                          <span className="font-semibold text-[#173C38]">
+                          <span className="font-semibold text-[#171717]">
                             {result.needsClinicianReview ? "Flagged" : "Standard"}
                           </span>
                         </li>
@@ -1368,7 +1368,7 @@ export function PatientTriageApp() {
 
                   {/* Sync Feedback */}
                   {syncMessage && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#006B60]/25 bg-[#EAF5F2] px-4 py-2.5 text-xs font-semibold text-[#006B60]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#006B60]/25 bg-[#EEF6F5] px-4 py-2 text-xs font-semibold text-[#006B60]">
                       <span>{syncMessage}</span>
                       <Link href="/portal" className="underline">
                         Open clinician portal
@@ -1377,12 +1377,12 @@ export function PatientTriageApp() {
                   )}
 
                   {/* Primary Action Buttons */}
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {result.level === "emergency" && (
                       <button
                         type="button"
                         onClick={() => setCall999Open(true)}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#B3261E] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#911e18]"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#B3261E] px-4 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#911e18]"
                       >
                         <IconPhone className="h-4 w-4" />
                         {isBn ? "জরুরি ৯৯৯ কল করুন" : "Call 999 emergency"}
@@ -1392,7 +1392,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => openSecondaryScreen("facilities")}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#006B60] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#00584f]"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#006B60] px-4 py-3 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#00584f]"
                     >
                       <IconHospital className="h-4 w-4" />
                       {isBn ? "নিকটস্থ হাসপাতাল দেখুন" : "Find nearest facility"}
@@ -1401,7 +1401,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={handleSyncNow}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#006B60] bg-white px-4 py-3 text-sm font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#006B60] bg-white px-4 py-3 text-sm font-semibold text-[#006B60] transition-colors duration-150 hover:bg-[#EEF6F5]"
                     >
                       <IconSync className="h-4 w-4" />
                       {activeCaseSynced
@@ -1416,7 +1416,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => resetAssessment("who")}
-                      className="rounded-xl border border-[#D6E5E1] bg-[#F4F8F7] px-4 py-3 text-sm font-semibold text-[#173C38] transition hover:bg-[#EAF5F2]"
+                      className="rounded-xl border border-[#E5E5E5] bg-[#F4F4F5] px-4 py-3 text-sm font-semibold text-[#171717] transition-colors duration-150 hover:bg-[#EEF6F5]"
                     >
                       {isBn ? "নতুন যাচাই শুরু করুন" : "New assessment"}
                     </button>
@@ -1431,7 +1431,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => navigateTo(returnScreen)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
                       {returnScreen === "splash"
@@ -1446,10 +1446,10 @@ export function PatientTriageApp() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-xl font-bold text-[#173C38]">
+                      <h2 className="text-xl font-semibold text-[#171717]">
                         {isBn ? "নিকটস্থ স্বাস্থ্যকেন্দ্র" : "Nearest health facilities"}
                       </h2>
-                      <p className="text-xs text-[#536C68]">
+                      <p className="text-xs text-[#525252]">
                         {isBn ? origin.labelBn : origin.labelEn}
                         {offlineMode
                           ? isBn
@@ -1466,7 +1466,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={handleUseMyGps}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#006B60] bg-[#EAF5F2] px-3 py-2 text-xs font-semibold text-[#006B60] hover:bg-[#d7ebe6]"
+                      className="inline-flex items-center gap-2 rounded-xl border border-[#006B60] bg-[#EEF6F5] px-3 py-2 text-xs font-semibold text-[#006B60] hover:bg-[#d7ebe6]"
                     >
                       <IconPin className="h-3.5 w-3.5" />
                       {isBn ? "আমার GPS ব্যবহার করুন" : "Use my GPS"}
@@ -1474,19 +1474,19 @@ export function PatientTriageApp() {
                   </div>
 
                   {gpsStatus && (
-                    <div className="rounded-xl border border-[#825500]/25 bg-[#FFF0D2] px-3.5 py-2 text-xs text-[#825500]">
+                    <div className="rounded-xl border border-[#825500]/25 bg-[#FFF0D2] px-3 py-2 text-xs text-[#825500]">
                       {gpsStatus}
                     </div>
                   )}
 
                   {/* Quick District Selector */}
                   <div>
-                    <p className="mb-1.5 text-xs font-medium text-[#536C68]">
+                    <p className="mb-2 text-xs font-medium text-[#525252]">
                       {isBn
                         ? "অথবা বাংলাদেশের জেলা নির্বাচন করুন:"
                         : "Or select a Bangladesh district:"}
                     </p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-wrap gap-2">
                       {TEST_LOCATIONS.map((loc) => (
                         <button
                           key={loc.id}
@@ -1501,7 +1501,7 @@ export function PatientTriageApp() {
                               isGps: false,
                             });
                           }}
-                          className="rounded-full border border-[#D6E5E1] bg-[#F4F8F7] px-3 py-1 text-xs font-medium text-[#173C38] hover:border-[#006B60] hover:bg-[#EAF5F2]"
+                          className="rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1 text-xs font-medium text-[#171717] hover:border-[#006B60] hover:bg-[#EEF6F5]"
                         >
                           {isBn ? loc.labelBn : loc.labelEn}
                         </button>
@@ -1523,10 +1523,10 @@ export function PatientTriageApp() {
                         key={tab.id}
                         type="button"
                         onClick={() => setFacilityFilter(tab.id)}
-                        className={`rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                        className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors duration-150 ${
                           facilityFilter === tab.id
                             ? "bg-[#006B60] text-white"
-                            : "border border-[#D6E5E1] bg-white text-[#536C68] hover:bg-[#EAF5F2]"
+                            : "border border-[#E5E5E5] bg-white text-[#525252] hover:bg-[#EEF6F5]"
                         }`}
                       >
                         {isBn ? tab.bn : tab.en}
@@ -1535,34 +1535,34 @@ export function PatientTriageApp() {
                   </div>
 
                   {loadingFacilities && (
-                    <p className="text-xs text-[#536C68]">
+                    <p className="text-xs text-[#525252]">
                       {isBn
                         ? "OpenStreetMap থেকে কাছাকাছি হাসপাতাল ও ফার্মেসি খোঁজা হচ্ছে..."
                         : "Fetching live nearby hospitals, clinics, and pharmacies from OpenStreetMap..."}
                     </p>
                   )}
 
-                  <div className="max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
+                  <div className="max-h-[420px] space-y-3 overflow-y-auto pr-1">
                     {nearbyFacilities.slice(0, 15).map((f) => (
                       <div
                         key={f.id}
-                        className="rounded-xl border border-[#D6E5E1] bg-[#F8FBFA] p-4"
+                        className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-[#EAF5F2] px-2 py-0.5 text-[11px] font-semibold capitalize text-[#006B60]">
+                              <span className="rounded-md bg-[#EEF6F5] px-2 py-0.5 text-xs font-semibold capitalize text-[#006B60]">
                                 {f.type}
                               </span>
-                              <span className="font-mono text-xs font-semibold text-[#006B60]">
+                              <span className="font-mono text-xs font-medium tabular-nums text-[#006B60]">
                                 {f.distanceKm.toFixed(1)} km · ~{f.travelTimeMin} min
                               </span>
                             </div>
-                            <p className="mt-1 text-sm font-bold text-[#173C38]">
+                            <p className="mt-1 text-sm font-semibold text-[#171717]">
                               {isBn ? f.nameBn : f.nameEn}
                             </p>
                             {f.address && (
-                              <p className="text-xs text-[#536C68]">
+                              <p className="text-xs text-[#525252]">
                                 {f.address}
                               </p>
                             )}
@@ -1572,7 +1572,7 @@ export function PatientTriageApp() {
                             {f.phone && (
                               <a
                                 href={`tel:${f.phone}`}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#173C38] hover:bg-[#EAF5F2]"
+                                className="inline-flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#171717] hover:bg-[#EEF6F5]"
                               >
                                 <IconPhone className="h-3.5 w-3.5" />
                                 {isBn ? "কল" : "Call"}
@@ -1582,7 +1582,7 @@ export function PatientTriageApp() {
                               href={`https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lon}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="rounded-lg bg-[#006B60] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#00584f]"
+                              className="rounded-lg bg-[#006B60] px-3 py-2 text-xs font-semibold text-white hover:bg-[#00584f]"
                             >
                               {isBn ? "দিকনির্দেশনা" : "Directions"}
                             </a>
@@ -1601,7 +1601,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => navigateTo(returnScreen)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-semibold text-[#171717] transition-colors duration-150 hover:border-[#006B60] hover:bg-[#EEF6F5] hover:text-[#006B60]"
                     >
                       <IconChevronLeft className="h-3.5 w-3.5" />
                       {returnScreen === "splash"
@@ -1616,10 +1616,10 @@ export function PatientTriageApp() {
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="text-xl font-bold text-[#173C38]">
+                      <h2 className="text-xl font-semibold text-[#171717]">
                         {isBn ? "কেস ইতিহাস ও সিঙ্ক" : "Case history and sync"}
                       </h2>
-                      <p className="text-xs text-[#536C68]">
+                      <p className="text-xs text-[#525252]">
                         {pendingCount > 0
                           ? isBn
                             ? `${pendingCount}টি কেস সিঙ্কের অপেক্ষায় আছে`
@@ -1632,7 +1632,7 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={handleSyncNow}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#006B60] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00584f]"
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#006B60] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00584f]"
                     >
                       <IconSync className="h-3.5 w-3.5" />
                       {isBn ? "এখনই সিঙ্ক করুন" : "Sync now"}
@@ -1640,7 +1640,7 @@ export function PatientTriageApp() {
                   </div>
 
                   {syncMessage && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#006B60]/25 bg-[#EAF5F2] px-3.5 py-2.5 text-xs font-semibold text-[#006B60]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#006B60]/25 bg-[#EEF6F5] px-3 py-2 text-xs font-semibold text-[#006B60]">
                       <span>{syncMessage}</span>
                       <Link href="/portal" className="underline">
                         Open clinician portal
@@ -1652,13 +1652,13 @@ export function PatientTriageApp() {
                     {historyCases.map((item) => (
                       <div
                         key={item.id}
-                        className="rounded-xl border border-[#D6E5E1] bg-[#F8FBFA] p-4"
+                        className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
                             <TriageBadge level={item.level} />
                             <span
-                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              className={`rounded-md px-2 py-1 text-xs font-medium ${
                                 item.sync_status === "synced"
                                   ? "bg-[#E7F4E9] text-[#226C39]"
                                   : "bg-[#FFF0D2] text-[#825500]"
@@ -1673,22 +1673,22 @@ export function PatientTriageApp() {
                                   : "Pending sync"}
                             </span>
                           </div>
-                          <span className="font-mono text-[11px] text-[#536C68]">
+                          <span className="font-mono text-xs tabular-nums text-[#737373]">
                             {new Date(item.created_at).toLocaleString()}
                           </span>
                         </div>
 
-                        <p className="mt-2 text-xs leading-relaxed text-[#173C38]">
+                        <p className="mt-2 text-xs leading-relaxed text-[#171717]">
                           {item.reason}
                         </p>
 
                         {item.clinician_decision && (
-                          <div className="mt-2.5 rounded-lg border border-[#226C39]/25 bg-[#E7F4E9] p-3 text-xs text-[#173C38]">
+                          <div className="mt-3 rounded-lg border border-[#226C39]/25 bg-[#E7F4E9] p-3 text-xs text-[#171717]">
                             <p className="font-semibold capitalize text-[#226C39]">
                               Clinician decision: {item.clinician_decision}
                             </p>
                             {item.clinician_note && (
-                              <p className="mt-1 text-[#173C38]">
+                              <p className="mt-1 text-[#171717]">
                                 Note: {item.clinician_note}
                               </p>
                             )}
@@ -1696,7 +1696,7 @@ export function PatientTriageApp() {
                         )}
 
                         {item.sync_status === "synced" && (
-                          <div className="mt-2.5 flex justify-end">
+                          <div className="mt-3 flex justify-end">
                             <Link
                               href={`/case?id=${encodeURIComponent(item.id)}`}
                               className="text-xs font-semibold text-[#006B60] hover:underline"
@@ -1716,25 +1716,25 @@ export function PatientTriageApp() {
 
         {/* Right Sidebar: Clinical Test Presets & Round-Trip Guide */}
         <aside className="space-y-4 lg:col-span-4">
-          <div className="rounded-2xl border border-[#D6E5E1] bg-white p-5">
-            <h3 className="text-sm font-bold text-[#173C38]">
+          <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
+            <h3 className="text-sm font-semibold text-[#171717]">
               Sample WHO clinical cases
             </h3>
-            <p className="mt-1 text-xs text-[#536C68]">
+            <p className="mt-1 text-xs text-[#525252]">
               Run a pre-filled WHO vignette immediately or complete the intake
               manually on the left.
             </p>
 
-            <div className="mt-3.5 space-y-2.5">
+            <div className="mt-4 space-y-3">
               <button
                 type="button"
                 onClick={() => runPresetDemo("emergency")}
-                className="w-full rounded-xl border border-[#B3261E]/25 bg-[#FCE9E7]/70 p-3 text-left transition hover:bg-[#FCE9E7]"
+                className="w-full rounded-xl border border-[#B3261E]/25 bg-[#FCE9E7]/70 p-3 text-left transition-colors duration-150 hover:bg-[#FCE9E7]"
               >
-                <p className="text-xs font-bold text-[#B3261E]">
+                <p className="text-xs font-semibold text-[#B3261E]">
                   Emergency · IMCI child danger sign
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#536C68]">
+                <p className="mt-0.5 text-xs text-[#525252]">
                   Fever + unable to drink or breastfeed · Rule locked
                 </p>
               </button>
@@ -1742,12 +1742,12 @@ export function PatientTriageApp() {
               <button
                 type="button"
                 onClick={() => runPresetDemo("maternal")}
-                className="w-full rounded-xl border border-[#825500]/25 bg-[#FFF0D2]/70 p-3 text-left transition hover:bg-[#FFF0D2]"
+                className="w-full rounded-xl border border-[#825500]/25 bg-[#FFF0D2]/70 p-3 text-left transition-colors duration-150 hover:bg-[#FFF0D2]"
               >
-                <p className="text-xs font-bold text-[#825500]">
+                <p className="text-xs font-semibold text-[#825500]">
                   Maternal · Uncertainty escalation
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#536C68]">
+                <p className="mt-0.5 text-xs text-[#525252]">
                   Pregnant + headache + unsure danger signs · Flagged
                 </p>
               </button>
@@ -1755,32 +1755,32 @@ export function PatientTriageApp() {
               <button
                 type="button"
                 onClick={() => runPresetDemo("homecare")}
-                className="w-full rounded-xl border border-[#226C39]/25 bg-[#E7F4E9]/70 p-3 text-left transition hover:bg-[#E7F4E9]"
+                className="w-full rounded-xl border border-[#226C39]/25 bg-[#E7F4E9]/70 p-3 text-left transition-colors duration-150 hover:bg-[#E7F4E9]"
               >
-                <p className="text-xs font-bold text-[#226C39]">
+                <p className="text-xs font-semibold text-[#226C39]">
                   Home care · Mild adult fever
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#536C68]">
+                <p className="mt-0.5 text-xs text-[#525252]">
                   Mild fever and cough started today, zero red flags
                 </p>
               </button>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D6E5E1] bg-white p-5">
-            <h3 className="text-sm font-bold text-[#173C38]">
+          <div className="rounded-2xl border border-[#E5E5E5] bg-white p-5">
+            <h3 className="text-sm font-semibold text-[#171717]">
               Verify offline-to-clinician sync
             </h3>
-            <ol className="mt-2.5 space-y-2 text-xs text-[#536C68]">
+            <ol className="mt-3 space-y-2 text-xs text-[#525252]">
               <li>
                 <span className="font-semibold text-[#006B60]">1.</span> Toggle{" "}
-                <strong className="text-[#173C38]">Offline mode</strong> on and
+                <strong className="text-[#171717]">Offline mode</strong> on and
                 evaluate any case.
               </li>
               <li>
                 <span className="font-semibold text-[#006B60]">2.</span> Switch
                 back online and select{" "}
-                <strong className="text-[#173C38]">
+                <strong className="text-[#171717]">
                   Sync to clinician portal
                 </strong>
                 .
@@ -1794,20 +1794,20 @@ export function PatientTriageApp() {
                   Clinician Portal
                 </Link>
                 , confirm or override with a note, then inspect{" "}
-                <strong className="text-[#173C38]">History</strong> here.
+                <strong className="text-[#171717]">History</strong> here.
               </li>
             </ol>
 
             <div className="mt-4 flex flex-col gap-2">
               <Link
                 href="/portal"
-                className="rounded-xl bg-[#006B60] px-4 py-2.5 text-center text-xs font-semibold text-white hover:bg-[#00584f]"
+                className="rounded-xl bg-[#006B60] px-4 py-2 text-center text-xs font-semibold text-white hover:bg-[#00584f]"
               >
                 Open clinician portal
               </Link>
               <Link
                 href="/eval"
-                className="rounded-xl border border-[#D6E5E1] bg-[#F4F8F7] px-4 py-2.5 text-center text-xs font-semibold text-[#173C38] hover:bg-[#EAF5F2]"
+                className="rounded-xl border border-[#E5E5E5] bg-[#F4F4F5] px-4 py-2 text-center text-xs font-semibold text-[#171717] hover:bg-[#EEF6F5]"
               >
                 View 60/60 safety evaluation
               </Link>
@@ -1823,18 +1823,18 @@ export function PatientTriageApp() {
             <p className="text-xs font-semibold text-[#B3261E]">
               Bangladesh National Emergency Service
             </p>
-            <h3 className="mt-1 text-xl font-bold text-[#173C38]">
+            <h3 className="mt-1 text-xl font-semibold text-[#171717]">
               {isBn ? "জরুরি অ্যাম্বুলেন্স: ৯৯৯" : "Emergency call: 999"}
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#536C68]">
+            <p className="mt-2 text-xs leading-relaxed text-[#525252]">
               {isBn
                 ? "মোবাইল ডিভাইস থেকে নিচের বাটনে ট্যাপ করলে সরাসরি ৯৯৯ ডায়ালার খুলবে।"
                 : "On a mobile device, tapping Dial 999 launches your phone dialer immediately."}
             </p>
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-5 flex gap-3">
               <a
                 href="tel:999"
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#B3261E] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#911e18]"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#B3261E] px-4 py-2 text-sm font-semibold text-white hover:bg-[#911e18]"
               >
                 <IconPhone className="h-4 w-4" />
                 Dial 999
@@ -1842,7 +1842,7 @@ export function PatientTriageApp() {
               <button
                 type="button"
                 onClick={() => setCall999Open(false)}
-                className="rounded-xl border border-[#D6E5E1] px-4 py-2.5 text-sm font-semibold text-[#173C38] hover:bg-[#F4F8F7]"
+                className="rounded-xl border border-[#E5E5E5] px-4 py-2 text-sm font-semibold text-[#171717] hover:bg-[#F4F4F5]"
               >
                 Close
               </button>

@@ -1,28 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  /* Outpost clinical design tokens — single source of truth */
+  /* Outpost neutral clinical ramp + single teal accent */
+  --outpost-bg: #fafafa;
+  --outpost-surface: #ffffff;
+  --outpost-raised: #f4f4f5;
+  --outpost-hairline: #e5e5e5;
+  --outpost-text-primary: #171717;
+  --outpost-text-secondary: #525252;
+  --outpost-text-muted: #737373;
+
+  /* Single brand accent */
   --outpost-primary-teal: #006b60;
   --outpost-primary-dark: #00584f;
-  --outpost-primary-light: #eaf5f2;
-  --outpost-text-primary: #173c38;
-  --outpost-text-secondary: #536c68;
+  --outpost-primary-light: #eef6f5;
+
+  /* Semantic WHO triage severity palette */
   --outpost-emergency-red: #b3261e;
   --outpost-emergency-red-light: #fce9e7;
   --outpost-clinician-amber: #825500;
   --outpost-clinician-amber-light: #fff0d2;
   --outpost-home-green: #226c39;
   --outpost-home-green-light: #e7f4e9;
-  --outpost-surface-page: #f4f8f7;
-  --outpost-surface-card: #f8fbfa;
-  --outpost-outline-border: #d6e5e1;
 
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-sans: var(--font-jakarta), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-ibm-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
-  background-color: var(--outpost-surface-page);
+  background-color: var(--outpost-bg);
   color: var(--outpost-text-primary);
   font-family: var(--font-sans);
 }
@@ -30,4 +38,17 @@ body {
 code,
 .font-mono {
   font-family: var(--font-mono);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  transition-timing-function: var(--ease-unslop);
+}
+
+:focus-visible {
+  outline: 2px solid var(--outpost-primary-teal);
+  outline-offset: 2px;
 }

@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { IconChevronLeft } from "@/components/icons";
 import { TopNav } from "@/components/top-nav";
 import { TriageBadge } from "@/components/triage-badge";
 import {
@@ -62,7 +63,7 @@ function CaseDetailContent() {
 
   const loadCase = useCallback(async () => {
     if (!caseId) {
-      setError("No case ID provided in URL.");
+      setError("No case ID provided in URL");
       setLoading(false);
       return;
     }
@@ -83,7 +84,7 @@ function CaseDetailContent() {
       }
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not load case details."
+        err instanceof Error ? err.message : "Could not load case details"
       );
     } finally {
       setLoading(false);
@@ -113,13 +114,13 @@ function CaseDetailContent() {
       setFeedback({
         type: "success",
         message:
-          "Triage urgency confirmed. Decision is now synced back to Patient Case History.",
+          "Triage urgency confirmed. Decision is now synced back to Patient case history.",
       });
     } catch (err) {
       setFeedback({
         type: "error",
         message:
-          err instanceof Error ? err.message : "Failed to confirm triage.",
+          err instanceof Error ? err.message : "Failed to confirm triage",
       });
     } finally {
       setSubmitting(false);
@@ -133,7 +134,7 @@ function CaseDetailContent() {
     if (!clinicianNote.trim()) {
       setFeedback({
         type: "error",
-        message: "A clinician note is required when overriding triage urgency.",
+        message: "A clinician note is required when overriding triage urgency",
       });
       return;
     }
@@ -150,13 +151,13 @@ function CaseDetailContent() {
       setFeedback({
         type: "success",
         message:
-          "Triage urgency overridden and saved. Decision is now synced back to Patient Case History.",
+          "Triage urgency overridden and saved. Decision is now synced back to Patient case history.",
       });
     } catch (err) {
       setFeedback({
         type: "error",
         message:
-          err instanceof Error ? err.message : "Failed to submit override.",
+          err instanceof Error ? err.message : "Failed to submit override",
       });
     } finally {
       setSubmitting(false);
@@ -172,130 +173,125 @@ function CaseDetailContent() {
   const answers = caseItem ? parseAnswersJson(caseItem.answers_json) : {};
 
   return (
-    <div className="min-h-screen bg-[#F2F8F6]">
+    <div className="min-h-screen bg-[#FAFAFA]">
       <TopNav session={session} />
 
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/portal"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#006B60] hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717]"
           >
-            Back to Flagged Queue
+            <IconChevronLeft className="h-4 w-4" />
+            Back to flagged queue
           </Link>
           <Link
             href="/"
-            className="text-xs font-semibold text-[#536C68] hover:text-[#006B60] hover:underline"
+            className="text-xs font-medium text-[#525252] transition-colors duration-150 hover:text-[#171717]"
           >
-            View Patient App History
+            View patient app history
           </Link>
         </div>
 
         {loading && (
-          <div className="mt-6 rounded-2xl border border-[#D6E5E1] bg-white p-8 text-center text-sm text-[#536C68]">
+          <div className="mt-6 rounded-xl border border-[#E5E5E5] bg-white p-8 text-center text-sm text-[#525252]">
             Loading case details...
           </div>
         )}
 
         {error && (
-          <div className="mt-6 rounded-2xl border border-[#B3261E]/25 bg-[#FCE9E7] p-5 text-sm text-[#B3261E]">
-            <p className="font-semibold">Unable to load case</p>
+          <div className="mt-6 rounded-xl border border-[#B3261E]/20 bg-[#FCE9E7] p-5 text-sm text-[#B3261E]">
+            <p className="font-medium">Unable to load case</p>
             <p className="mt-1 text-xs">{error}</p>
           </div>
         )}
 
         {!loading && !error && caseItem && (
-          <div className="mt-4 space-y-5">
-            <section className="rounded-2xl border border-[#D6E5E1] bg-white p-6">
+          <div className="mt-4 space-y-6">
+            <section className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <TriageBadge level={caseItem.level} />
                   {caseItem.clinician_decision === "overridden" &&
                     caseItem.original_level &&
                     caseItem.original_level !== caseItem.level && (
-                      <span className="rounded-full border border-[#825500]/30 bg-[#FFF0D2] px-2.5 py-1 text-xs font-semibold text-[#825500]">
+                      <span className="rounded-md border border-[#825500]/20 bg-[#FFF0D2] px-2 py-1 text-xs font-medium text-[#825500]">
                         Originally: {caseItem.original_level}
                       </span>
                     )}
-                  <span className="rounded-full bg-[#EAF5F2] px-3 py-1 text-xs font-semibold text-[#006B60]">
+                  <span className="rounded-md bg-[#F4F4F5] px-2 py-1 text-xs font-medium text-[#525252]">
                     {FOR_WHOM_LABELS[caseItem.for_whom] ?? caseItem.for_whom}
                   </span>
                   {caseItem.needs_review && (
-                    <span className="rounded-full bg-[#FFF0D2] px-3 py-1 text-xs font-semibold text-[#825500]">
-                      Needs Review
+                    <span className="rounded-md bg-[#FFF0D2] px-2 py-1 text-xs font-medium text-[#825500]">
+                      Needs review
                     </span>
                   )}
                 </div>
 
-                <span className="text-xs text-[#536C68]">
+                <span className="font-mono text-xs tabular-nums text-[#737373]">
                   {new Date(caseItem.created_at).toLocaleString()}
                 </span>
               </div>
 
-              <h1 className="mt-4 text-xl font-bold text-[#173C38]">
-                Case Assessment
+              <h1 className="mt-4 text-xl font-medium tracking-tight text-[#171717]">
+                Case assessment
               </h1>
-              <p className="mt-1 font-mono text-xs text-[#536C68]">
-                ID: {caseItem.id}
+              <p className="mt-1 font-mono text-xs text-[#737373]">
+                {caseItem.id}
               </p>
 
-              <div className="mt-4 rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-4">
-                <p className="text-xs font-semibold text-[#536C68]">
-                  Outpost Clinical Rationale
+              <div className="mt-4 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+                <p className="text-xs font-medium text-[#737373]">
+                  Outpost clinical rationale
                 </p>
-                <p className="mt-1.5 text-sm leading-relaxed text-[#173C38]">
+                <p className="mt-2 text-sm leading-relaxed text-[#171717]">
                   {caseItem.reason}
                 </p>
               </div>
 
-              <div className="mt-3 rounded-xl border border-[#D6E5E1] bg-[#EAF5F2] p-4">
-                <p className="text-xs font-semibold text-[#006B60]">
-                  WHO Guideline Citation
+              <div className="mt-3 rounded-xl border border-[#E5E5E5] bg-[#EEF6F5] p-4">
+                <p className="text-xs font-medium text-[#006B60]">
+                  WHO guideline citation
                 </p>
-                <p className="mt-1 text-sm font-medium text-[#173C38]">
+                <p className="mt-1 font-mono text-xs text-[#171717]">
                   {caseItem.citation}
                 </p>
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[#D6E5E1] bg-white p-6">
-              <h2 className="text-base font-bold text-[#173C38]">
-                Patient Intake Details
+            <section className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
+              <h2 className="text-base font-medium text-[#171717]">
+                Patient intake details
               </h2>
 
               <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-3.5">
-                  <p className="text-xs font-semibold text-[#536C68]">
-                    Duration
-                  </p>
-                  <p className="mt-1 text-sm font-semibold text-[#173C38]">
+                <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+                  <p className="text-xs text-[#737373]">Duration</p>
+                  <p className="mt-1 text-sm font-medium text-[#171717]">
                     {answers.duration ?? "Not specified"}
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-3.5">
-                  <p className="text-xs font-semibold text-[#536C68]">
-                    Reported Severity
-                  </p>
-                  <p className="mt-1 text-sm font-semibold capitalize text-[#173C38]">
+                <div className="rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] p-4">
+                  <p className="text-xs text-[#737373]">Reported severity</p>
+                  <p className="mt-1 text-sm font-medium capitalize text-[#171717]">
                     {answers.severity ?? "Not specified"}
                   </p>
                 </div>
               </div>
 
               <div className="mt-4">
-                <p className="text-xs font-semibold text-[#536C68]">
-                  Reported Symptoms
+                <p className="text-xs font-medium text-[#737373]">
+                  Reported symptoms
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {symptoms.length === 0 ? (
-                    <span className="text-xs text-[#536C68]">
-                      None recorded
-                    </span>
+                    <span className="text-xs text-[#737373]">None recorded</span>
                   ) : (
                     symptoms.map((symptom) => (
                       <span
                         key={symptom}
-                        className="rounded-lg border border-[#D6E5E1] bg-[#F2F8F6] px-3 py-1 text-xs font-medium text-[#173C38]"
+                        className="rounded-md border border-[#E5E5E5] bg-[#FAFAFA] px-3 py-1 text-xs text-[#171717]"
                       >
                         {symptom.replaceAll("_", " ")}
                       </span>
@@ -305,19 +301,19 @@ function CaseDetailContent() {
               </div>
 
               <div className="mt-4">
-                <p className="text-xs font-semibold text-[#536C68]">
-                  Triggered Red Flags / Danger Signs
+                <p className="text-xs font-medium text-[#737373]">
+                  Triggered red flags / danger signs
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {redFlags.length === 0 ? (
-                    <span className="text-xs text-[#536C68]">
+                    <span className="text-xs text-[#737373]">
                       No red flags triggered
                     </span>
                   ) : (
                     redFlags.map((flag) => (
                       <span
                         key={flag}
-                        className="rounded-lg border border-[#B3261E]/25 bg-[#FCE9E7] px-3 py-1 text-xs font-semibold text-[#B3261E]"
+                        className="rounded-md border border-[#B3261E]/20 bg-[#FCE9E7] px-3 py-1 text-xs font-medium text-[#B3261E]"
                       >
                         {flag.replaceAll("_", " ")}
                       </span>
@@ -327,16 +323,19 @@ function CaseDetailContent() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[#D6E5E1] bg-white p-6">
+            <section className="rounded-2xl border border-[#E5E5E5] bg-white p-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-bold text-[#173C38]">
-                  Clinician Review &amp; Decision
+                <h2 className="text-base font-medium text-[#171717]">
+                  Clinician review and decision
                 </h2>
                 {caseItem.clinician_decision && (
-                  <span className="rounded-full bg-[#E7F4E9] px-3 py-1 text-xs font-semibold text-[#226C39]">
-                    Current status: <span className="capitalize">{caseItem.clinician_decision}</span>
+                  <span className="rounded-md bg-[#E7F4E9] px-3 py-1 text-xs font-medium text-[#226C39]">
+                    Status:{" "}
+                    <span className="capitalize">
+                      {caseItem.clinician_decision}
+                    </span>
                     {caseItem.reviewed_by
-                      ? ` · Reviewed by: ${caseItem.reviewed_by}`
+                      ? ` · ${caseItem.reviewed_by}`
                       : ""}
                     {caseItem.reviewed_at
                       ? ` · ${new Date(caseItem.reviewed_at).toLocaleString()}`
@@ -347,10 +346,10 @@ function CaseDetailContent() {
 
               {feedback && (
                 <div
-                  className={`mt-4 rounded-xl border px-4 py-3 text-xs font-medium ${
+                  className={`mt-4 rounded-lg border px-4 py-3 text-xs font-medium ${
                     feedback.type === "success"
-                      ? "border-[#226C39]/25 bg-[#E7F4E9] text-[#226C39]"
-                      : "border-[#B3261E]/25 bg-[#FCE9E7] text-[#B3261E]"
+                      ? "border-[#226C39]/20 bg-[#E7F4E9] text-[#226C39]"
+                      : "border-[#B3261E]/20 bg-[#FCE9E7] text-[#B3261E]"
                   }`}
                 >
                   {feedback.message}
@@ -361,26 +360,26 @@ function CaseDetailContent() {
                 <div>
                   <label
                     htmlFor="clinician-note"
-                    className="block text-xs font-semibold text-[#536C68]"
+                    className="block text-xs font-medium text-[#525252]"
                   >
-                    Clinician Note (required for Override)
+                    Clinician note (required for override)
                   </label>
                   <textarea
                     id="clinician-note"
                     rows={3}
                     value={clinicianNote}
                     onChange={(e) => setClinicianNote(e.target.value)}
-                    placeholder="Add clinical reasoning, follow-up instructions, or escalation note..."
-                    className="mt-1.5 w-full rounded-xl border border-[#D6E5E1] bg-white px-3.5 py-2.5 text-sm text-[#173C38] outline-none focus:border-[#006B60] focus:ring-2 focus:ring-[#006B60]/15"
+                    placeholder="Add clinical reasoning or follow-up note"
+                    className="mt-2 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-sm text-[#171717] transition-colors duration-150 focus:border-[#006B60] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="override-level"
-                    className="block text-xs font-semibold text-[#536C68]"
+                    className="block text-xs font-medium text-[#525252]"
                   >
-                    Override Triage Urgency Level
+                    Override triage urgency level
                   </label>
                   <select
                     id="override-level"
@@ -388,7 +387,7 @@ function CaseDetailContent() {
                     onChange={(e) =>
                       setOverrideLevel(e.target.value as TriageLevel)
                     }
-                    className="mt-1.5 w-full rounded-xl border border-[#D6E5E1] bg-white px-3.5 py-2.5 text-sm text-[#173C38] outline-none focus:border-[#006B60] focus:ring-2 focus:ring-[#006B60]/15"
+                    className="mt-2 w-full rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-sm text-[#171717] transition-colors duration-150 focus:border-[#006B60] focus:outline-none"
                   >
                     {LEVEL_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -403,16 +402,16 @@ function CaseDetailContent() {
                     type="button"
                     disabled={submitting}
                     onClick={() => void handleConfirm()}
-                    className="flex-1 rounded-xl bg-[#226C39] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1b572e] disabled:opacity-60"
+                    className="flex-1 rounded-lg bg-[#226C39] px-4 py-3 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1b572e] disabled:opacity-60"
                   >
-                    {submitting ? "Saving..." : "Confirm Triage"}
+                    {submitting ? "Saving..." : "Confirm triage"}
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex-1 rounded-xl bg-[#006B60] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#00584f] disabled:opacity-60"
+                    className="flex-1 rounded-lg bg-[#006B60] px-4 py-3 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#00584f] disabled:opacity-60"
                   >
-                    {submitting ? "Saving..." : "Override Triage"}
+                    {submitting ? "Saving..." : "Override triage"}
                   </button>
                 </div>
               </form>
@@ -428,7 +427,7 @@ export default function CaseDetailPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F2F8F6] p-8 text-center text-sm text-[#536C68]">
+        <div className="min-h-screen bg-[#FAFAFA] p-8 text-center text-sm text-[#525252]">
           Loading case assessment...
         </div>
       }

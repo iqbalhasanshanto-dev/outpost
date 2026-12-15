@@ -53,17 +53,8 @@ class SymptomCard extends StatelessWidget {
             borderRadius: AppSpacing.cardBorderRadius,
             border: Border.all(
               color: isSelected ? AppColors.primaryTeal : AppColors.outlineBorder,
-              width: isSelected ? 2.0 : 1.0,
+              width: isSelected ? 1.5 : 1.0,
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: AppColors.primaryTeal.withValues(alpha: 0.12),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
           ),
           child: Stack(
             children: [
@@ -87,8 +78,8 @@ class SymptomCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontSize: 14,
                             fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.w600,
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: isSelected
                                 ? AppColors.primaryTeal
                                 : AppColors.textPrimary,

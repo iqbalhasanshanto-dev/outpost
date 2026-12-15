@@ -7,7 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../state/language_provider.dart';
 
-/// Reusable application bar matching the Outpost Figma design specifications.
+/// Reusable application bar with quiet neutral chrome.
 ///
 /// Features the brand wordmark "outpost", an optional back button, quick
 /// Case History and Settings shortcut buttons, and a "বাংলা / EN" toggle.
@@ -34,7 +34,7 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final String? title;
 
   @override
-  Size get preferredSize => const Size.fromHeight(60.0);
+  Size get preferredSize => const Size.fromHeight(56.0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,11 +46,17 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
       child: Container(
         height: preferredSize.height,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        decoration: const BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: AppColors.outlineBorder),
+          ),
+        ),
         child: Row(
           children: [
             if (showBackButton && Navigator.canPop(context)) ...[
               IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.primaryTeal),
+                icon:
+                    const Icon(Icons.arrow_back, color: AppColors.textPrimary),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
                 onPressed: () => Navigator.of(context).pop(),
@@ -62,7 +68,7 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 title ?? 'outpost',
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.primaryTeal,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
               ),
@@ -72,7 +78,8 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 tooltip: strings.navHistory,
                 icon: const Icon(
                   Icons.history_rounded,
-                  color: AppColors.primaryTeal,
+                  size: 20,
+                  color: AppColors.textSecondary,
                 ),
                 onPressed: () {
                   Navigator.of(context).pushNamed(AppRoutes.caseHistory);
@@ -83,14 +90,14 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 tooltip: strings.navSettings,
                 icon: const Icon(
                   Icons.settings_outlined,
-                  color: AppColors.primaryTeal,
+                  size: 20,
+                  color: AppColors.textSecondary,
                 ),
                 onPressed: () {
                   Navigator.of(context).pushNamed(AppRoutes.settings);
                 },
               ),
             const SizedBox(width: AppSpacing.xs),
-            // Language switch toggle button (বাংলা / EN)
             InkWell(
               borderRadius: AppSpacing.badgeBorderRadius,
               onTap: () {
@@ -101,14 +108,15 @@ class OutpostAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 height: 32.0,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
+                  color: AppColors.surfaceComponent,
                   borderRadius: AppSpacing.badgeBorderRadius,
+                  border: Border.all(color: AppColors.outlineBorder),
                 ),
                 child: Text(
                   currentLanguage == AppLanguage.bn ? 'English' : 'বাংলা',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppColors.primaryTeal,
-                        fontWeight: FontWeight.w600,
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w500,
                       ),
                 ),
               ),

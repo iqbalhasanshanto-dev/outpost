@@ -6,8 +6,8 @@ import 'app_spacing.dart';
 
 /// Central theme configuration for the Outpost application.
 ///
-/// Implements Material 3 with Noto Sans Bengali typography and design tokens
-/// derived directly from the Figma design system.
+/// Implements Material 3 with Noto Sans Bengali typography, neutral clinical
+/// surfaces, 400–600 weight hierarchy, and a single teal accent.
 abstract final class AppTheme {
   /// Builds the light [ThemeData] configured with Outpost brand colors,
   /// Material 3 styling, and Noto Sans Bengali typography.
@@ -16,16 +16,16 @@ abstract final class AppTheme {
 
     final customTextTheme = baseTextTheme.copyWith(
       displayLarge: GoogleFonts.notoSansBengali(
-        fontSize: 40,
-        fontWeight: FontWeight.w600,
-        color: AppColors.primaryTeal,
-        height: 54 / 40,
-      ),
-      displayMedium: GoogleFonts.notoSansBengali(
-        fontSize: 32,
+        fontSize: 36,
         fontWeight: FontWeight.w600,
         color: AppColors.textPrimary,
-        height: 38 / 32,
+        height: 44 / 36,
+      ),
+      displayMedium: GoogleFonts.notoSansBengali(
+        fontSize: 28,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textPrimary,
+        height: 36 / 28,
       ),
       headlineLarge: GoogleFonts.notoSansBengali(
         fontSize: 24,
@@ -35,51 +35,51 @@ abstract final class AppTheme {
       ),
       headlineMedium: GoogleFonts.notoSansBengali(
         fontSize: 20,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: AppColors.textPrimary,
         height: 28 / 20,
       ),
       titleLarge: GoogleFonts.notoSansBengali(
-        fontSize: 23,
+        fontSize: 20,
         fontWeight: FontWeight.w600,
-        color: AppColors.primaryTeal,
-        height: 32 / 23,
+        color: AppColors.textPrimary,
+        height: 28 / 20,
       ),
       titleMedium: GoogleFonts.notoSansBengali(
-        fontSize: 17,
-        fontWeight: FontWeight.w600,
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
         color: AppColors.textPrimary,
-        height: 24 / 17,
+        height: 24 / 16,
       ),
       bodyLarge: GoogleFonts.notoSansBengali(
-        fontSize: 16,
-        fontWeight: FontWeight.normal,
+        fontSize: 15,
+        fontWeight: FontWeight.w400,
         color: AppColors.textPrimary,
-        height: 22 / 16,
+        height: 22 / 15,
       ),
       bodyMedium: GoogleFonts.notoSansBengali(
         fontSize: 14,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w400,
         color: AppColors.textSecondary,
-        height: 19 / 14,
+        height: 20 / 14,
       ),
       bodySmall: GoogleFonts.notoSansBengali(
         fontSize: 12,
-        fontWeight: FontWeight.normal,
+        fontWeight: FontWeight.w400,
         color: AppColors.textSecondary,
-        height: 17 / 12,
+        height: 16 / 12,
       ),
       labelSmall: GoogleFonts.notoSansBengali(
-        fontSize: 10,
-        fontWeight: FontWeight.normal,
+        fontSize: 11,
+        fontWeight: FontWeight.w400,
         color: AppColors.textSecondary,
-        height: 14 / 10,
+        height: 16 / 11,
       ),
     );
 
     return ThemeData(
       useMaterial3: true,
-      colorScheme: ColorScheme.light(
+      colorScheme: const ColorScheme.light(
         primary: AppColors.primaryTeal,
         primaryContainer: AppColors.primaryLight,
         secondary: AppColors.primaryTeal,
@@ -95,14 +95,14 @@ abstract final class AppTheme {
       textTheme: customTextTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.surfaceWhite,
-        foregroundColor: AppColors.primaryTeal,
+        foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: GoogleFonts.notoSansBengali(
-          fontSize: 23,
+          fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.primaryTeal,
+          color: AppColors.textPrimary,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -115,7 +115,7 @@ abstract final class AppTheme {
           ),
           elevation: 0,
           textStyle: GoogleFonts.notoSansBengali(
-            fontSize: 20,
+            fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -130,8 +130,8 @@ abstract final class AppTheme {
             borderRadius: AppSpacing.cardBorderRadius,
           ),
           textStyle: GoogleFonts.notoSansBengali(
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),

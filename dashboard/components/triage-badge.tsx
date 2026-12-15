@@ -7,10 +7,10 @@ interface TriageBadgeProps {
 }
 
 /**
- * Displays a color-coded urgency pill matching Outpost's mobile palette:
+ * Displays a semantic urgency tag matching Outpost's WHO severity palette:
  * - Emergency: `#B3261E` on `#FCE9E7`
- * - See Clinician Today: `#825500` on `#FFF0D2`
- * - Home Care: `#226C39` on `#E7F4E9`
+ * - See clinician today: `#825500` on `#FFF0D2`
+ * - Home care: `#226C39` on `#E7F4E9`
  */
 export function TriageBadge({ level }: TriageBadgeProps) {
   const styles =
@@ -18,7 +18,7 @@ export function TriageBadge({ level }: TriageBadgeProps) {
       ? {
           bg: "bg-[#FCE9E7]",
           text: "text-[#B3261E]",
-          border: "border-[#B3261E]/25",
+          border: "border-[#B3261E]/20",
           dot: "bg-[#B3261E]",
           label: "Emergency",
         }
@@ -26,23 +26,23 @@ export function TriageBadge({ level }: TriageBadgeProps) {
         ? {
             bg: "bg-[#FFF0D2]",
             text: "text-[#825500]",
-            border: "border-[#825500]/25",
+            border: "border-[#825500]/20",
             dot: "bg-[#825500]",
-            label: "See Clinician Today",
+            label: "See clinician today",
           }
         : {
             bg: "bg-[#E7F4E9]",
             text: "text-[#226C39]",
-            border: "border-[#226C39]/25",
+            border: "border-[#226C39]/20",
             dot: "bg-[#226C39]",
-            label: "Home Care",
+            label: "Home care",
           };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${styles.bg} ${styles.text} ${styles.border}`}
+      className={`inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs font-medium ${styles.bg} ${styles.text} ${styles.border}`}
     >
-      <span className={`h-2 w-2 rounded-full ${styles.dot}`} />
+      <span className={`h-1.5 w-1.5 rounded-full ${styles.dot}`} />
       {styles.label}
     </span>
   );

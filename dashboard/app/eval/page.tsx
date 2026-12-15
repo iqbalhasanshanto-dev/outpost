@@ -45,7 +45,7 @@ export default function SafetyEvalPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Could not reach the Outpost backend."
+          : "Could not reach the Outpost backend"
       );
     } finally {
       setLoading(false);
@@ -90,94 +90,100 @@ export default function SafetyEvalPage() {
 
   const totalVignettes = evalSummary?.total_vignettes ?? 60;
   const breakdown = evalSummary?.breakdown ?? {
-    emergency: 15,
-    seeClinicianToday: 15,
+    emergency: 25,
+    seeClinicianToday: 20,
     homeCare: 15,
   };
 
   return (
-    <div className="min-h-screen bg-[#F2F8F6]">
+    <div className="min-h-screen bg-[#FAFAFA]">
       <TopNav session={session} />
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[#173C38]">
-              Safety Evaluation &amp; Clinician Audit
+            <h1 className="text-2xl font-medium tracking-tight text-[#171717]">
+              Safety evaluation and clinician audit
             </h1>
-            <p className="mt-1 text-sm text-[#536C68]">
+            <p className="mt-1 text-sm text-[#525252]">
               Live vignette safety metrics from{" "}
-              <code className="font-mono">eval/</code> and clinician override
-              disagreement tracking.
+              <code className="font-mono text-xs text-[#171717]">eval/</code>{" "}
+              and clinician override disagreement tracking
             </p>
           </div>
           <Link
             href="/portal"
-            className="inline-flex items-center justify-center rounded-xl border border-[#006B60] bg-white px-4 py-2 text-sm font-semibold text-[#006B60] transition hover:bg-[#EAF5F2]"
+            className="inline-flex items-center justify-center rounded-lg border border-[#E5E5E5] bg-white px-4 py-2 text-xs font-medium text-[#171717] transition-colors duration-150 hover:bg-[#F4F4F5]"
           >
-            Back to Queue
+            Back to queue
           </Link>
         </div>
 
         {/* Vignette disclaimer */}
-        <div className="mt-5 rounded-2xl border border-[#825500]/25 bg-[#FFF0D2] p-4 text-xs text-[#825500]">
-          <span className="font-bold">Evaluation Scope:</span> Metrics below are
-          loaded from {totalVignettes} synthetic clinical vignettes (
-          {breakdown.emergency} Emergency, {breakdown.seeClinicianToday}{" "}
-          See-a-Clinician-Today, {breakdown.homeCare} Home Care) in{" "}
+        <div className="mt-6 rounded-xl border border-[#825500]/20 bg-[#FFF0D2] p-4 text-xs leading-relaxed text-[#825500]">
+          <span className="font-medium">Evaluation scope:</span> Metrics below
+          are loaded from{" "}
+          <span className="font-mono tabular-nums">{totalVignettes}</span>{" "}
+          synthetic clinical vignettes (
+          <span className="font-mono tabular-nums">{breakdown.emergency}</span>{" "}
+          Emergency,{" "}
+          <span className="font-mono tabular-nums">
+            {breakdown.seeClinicianToday}
+          </span>{" "}
+          See clinician today,{" "}
+          <span className="font-mono tabular-nums">{breakdown.homeCare}</span>{" "}
+          Home care) in{" "}
           <code className="font-mono">eval/vignettes.json</code>. Vignette
           testing demonstrates rule-engine safety, not clinical validation.
         </div>
 
         {/* Live Vignette Safety Metrics */}
-        <h2 className="mt-6 text-base font-bold text-[#173C38]">
-          On-Device Triage &amp; Backend RAG Guardrail Metrics
+        <h2 className="mt-8 text-base font-medium text-[#171717]">
+          On-device triage and backend RAG guardrail metrics
         </h2>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
           {(evalSummary?.metrics ?? []).map((metric) => (
             <div
               key={metric.label}
-              className="rounded-2xl border border-[#D6E5E1] bg-white p-4"
+              className="rounded-xl border border-[#E5E5E5] bg-white p-5"
             >
-              <p className="text-xs font-medium text-[#536C68]">
-                {metric.label}
-              </p>
-              <p className="mt-1 text-2xl font-bold text-[#006B60]">
+              <p className="text-xs text-[#737373]">{metric.label}</p>
+              <p className="mt-2 font-mono text-2xl font-medium tabular-nums text-[#006B60]">
                 {metric.value}
               </p>
-              <p className="mt-1 text-xs text-[#536C68]">{metric.detail}</p>
+              <p className="mt-2 text-xs text-[#525252]">{metric.detail}</p>
             </div>
           ))}
         </div>
 
         {/* Live Clinician Override Audit */}
         <div className="mt-8 flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#173C38]">
-            Live Clinician Oversight &amp; Disagreement Audit
+          <h2 className="text-base font-medium text-[#171717]">
+            Live clinician oversight and disagreement audit
           </h2>
           <button
             type="button"
             onClick={() => void loadAuditData()}
             disabled={loading}
-            className="rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#006B60] transition hover:bg-[#EAF5F2] disabled:opacity-60"
+            className="rounded-lg border border-[#E5E5E5] bg-white px-3 py-2 text-xs font-medium text-[#171717] transition-colors duration-150 hover:bg-[#F4F4F5] disabled:opacity-60"
           >
             {loading ? "Refreshing..." : "Refresh"}
           </button>
         </div>
 
         {error && (
-          <div className="mt-3 rounded-2xl border border-[#B3261E]/25 bg-[#FCE9E7] p-4 text-xs text-[#B3261E]">
+          <div className="mt-4 rounded-xl border border-[#B3261E]/20 bg-[#FCE9E7] p-4 text-xs text-[#B3261E]">
             {error}
           </div>
         )}
 
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
           <AuditMetricCard
-            label="Total Synced Cases"
+            label="Total synced cases"
             value={String(auditStats.total)}
           />
           <AuditMetricCard
-            label="Reviewed Cases"
+            label="Reviewed cases"
             value={String(auditStats.reviewedCount)}
           />
           <AuditMetricCard
@@ -186,49 +192,49 @@ export default function SafetyEvalPage() {
             accent="text-[#226C39]"
           />
           <AuditMetricCard
-            label="Override Rate"
+            label="Override rate"
             value={`${auditStats.overrideRate}% (${auditStats.overriddenCount})`}
             accent="text-[#825500]"
           />
         </div>
 
         {/* Recent Overridden Cases with Original -> Final Triage Audit Trail */}
-        <div className="mt-5 rounded-2xl border border-[#D6E5E1] bg-white p-5">
-          <h3 className="text-sm font-bold text-[#173C38]">
-            Clinician Overrides for Rule Calibration
+        <div className="mt-6 rounded-xl border border-[#E5E5E5] bg-white p-5">
+          <h3 className="text-sm font-medium text-[#171717]">
+            Clinician overrides for rule calibration
           </h3>
           {auditStats.overriddenCases.length === 0 ? (
-            <p className="mt-2 text-xs text-[#536C68]">
+            <p className="mt-2 text-xs leading-relaxed text-[#525252]">
               No clinician overrides recorded yet. When a clinician overrides a
-              triage level in Case Detail, the original vs. final disagreement
+              triage level in Case detail, the original vs. final disagreement
               appears here for future rule calibration.
             </p>
           ) : (
-            <div className="mt-3 space-y-2.5">
+            <div className="mt-4 space-y-2">
               {auditStats.overriddenCases.map((item) => (
                 <Link
                   key={item.id}
                   href={`/case?id=${encodeURIComponent(item.id)}`}
-                  className="flex flex-col gap-2 rounded-xl border border-[#D6E5E1] bg-[#F2F8F6] p-3 transition hover:border-[#006B60] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2 rounded-lg border border-[#E5E5E5] bg-[#FAFAFA] p-3 transition-colors duration-150 hover:border-[#006B60] sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     {item.original_level && (
                       <>
-                        <span className="text-[11px] font-semibold text-[#536C68]">
+                        <span className="text-xs text-[#737373]">
                           Original:
                         </span>
                         <TriageBadge level={item.original_level} />
-                        <span className="text-xs font-medium text-[#536C68]">
+                        <span className="text-xs text-[#737373]">
                           updated to
                         </span>
                       </>
                     )}
                     <TriageBadge level={item.level} />
-                    <span className="text-xs font-medium text-[#173C38]">
+                    <span className="text-xs text-[#171717]">
                       {item.clinician_note || "No note provided"}
                     </span>
                   </div>
-                  <span className="text-xs font-semibold text-[#006B60]">
+                  <span className="text-xs font-medium text-[#006B60]">
                     Inspect case
                   </span>
                 </Link>
@@ -244,16 +250,20 @@ export default function SafetyEvalPage() {
 function AuditMetricCard({
   label,
   value,
-  accent = "text-[#173C38]",
+  accent = "text-[#171717]",
 }: {
   label: string;
   value: string;
   accent?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-[#D6E5E1] bg-white p-4">
-      <p className="text-xs font-medium text-[#536C68]">{label}</p>
-      <p className={`mt-1 text-xl font-bold ${accent}`}>{value}</p>
+    <div className="rounded-xl border border-[#E5E5E5] bg-white p-4">
+      <p className="text-xs text-[#737373]">{label}</p>
+      <p
+        className={`mt-2 font-mono text-xl font-medium tabular-nums ${accent}`}
+      >
+        {value}
+      </p>
     </div>
   );
 }
