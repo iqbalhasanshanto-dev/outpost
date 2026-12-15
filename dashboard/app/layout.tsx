@@ -1,31 +1,13 @@
 import type { Metadata } from "next";
-import {
-  IBM_Plex_Mono,
-  Noto_Sans_Bengali,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import "@fontsource/plus-jakarta-sans/400.css";
+import "@fontsource/plus-jakarta-sans/500.css";
+import "@fontsource/plus-jakarta-sans/600.css";
+import "@fontsource/noto-sans-bengali/400.css";
+import "@fontsource/noto-sans-bengali/500.css";
+import "@fontsource/noto-sans-bengali/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
-
-const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ["bengali"],
-  weight: ["400", "500", "600"],
-  variable: "--font-bengali",
-  display: "swap",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-ibm-mono",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Outpost — Offline WHO Clinical Triage & Clinician Portal",
@@ -42,10 +24,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${plusJakartaSans.variable} ${notoSansBengali.variable} ${ibmPlexMono.variable}`}
-    >
+    <html lang="en">
       <body className="min-h-screen bg-[#FAFAFA] text-[#171717] antialiased">
         {children}
       </body>

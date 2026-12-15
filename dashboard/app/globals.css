@@ -25,8 +25,8 @@
 
   --ease-unslop: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --font-sans: var(--font-jakarta), var(--font-bengali), -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: var(--font-ibm-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Bengali", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 body {
