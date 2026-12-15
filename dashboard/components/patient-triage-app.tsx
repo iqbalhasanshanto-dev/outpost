@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   IconCheck,
   IconChevronDown,
+  IconChevronLeft,
   IconChild,
   IconHospital,
   IconLock,
@@ -649,6 +650,17 @@ export function PatientTriageApp() {
               {/* 2. WHO NEEDS CARE */}
               {screen === "who" && (
                 <div>
+                  <div className="mb-3 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setScreen("splash")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                    >
+                      <IconChevronLeft className="h-3.5 w-3.5" />
+                      {isBn ? "শুরুতে ফিরুন" : "Back to start"}
+                    </button>
+                  </div>
+
                   <h2 className="text-xl font-bold text-[#173C38]">
                     {isBn ? "কার জন্য সাহায্য চান?" : "Who needs care?"}
                   </h2>
@@ -729,8 +741,9 @@ export function PatientTriageApp() {
                     <button
                       type="button"
                       onClick={() => setScreen("who")}
-                      className="text-xs font-semibold text-[#006B60] hover:underline"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
                     >
+                      <IconChevronLeft className="h-3.5 w-3.5" />
                       {isBn ? "পেছনে যান" : "Back"}
                     </button>
                     <span className="rounded-full bg-[#EAF5F2] px-2.5 py-0.5 text-xs font-semibold text-[#006B60]">
@@ -830,7 +843,15 @@ export function PatientTriageApp() {
                     })}
                   </div>
 
-                  <div className="mt-5 flex justify-end">
+                  <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#D6E5E1]/70 pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setScreen("who")}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                    >
+                      <IconChevronLeft className="h-4 w-4" />
+                      {isBn ? "আগের ধাপ" : "Previous"}
+                    </button>
                     <button
                       type="button"
                       disabled={symptoms.length === 0}
@@ -859,8 +880,9 @@ export function PatientTriageApp() {
                           setScreen("symptoms");
                         }
                       }}
-                      className="text-xs font-semibold text-[#006B60] hover:underline"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
                     >
+                      <IconChevronLeft className="h-3.5 w-3.5" />
                       {isBn ? "পেছনে যান" : "Back"}
                     </button>
                     <span className="text-xs font-semibold text-[#536C68]">
@@ -912,6 +934,16 @@ export function PatientTriageApp() {
                           </button>
                         ))}
                       </div>
+                      <div className="mt-5 flex items-center justify-start border-t border-[#D6E5E1]/70 pt-4">
+                        <button
+                          type="button"
+                          onClick={() => setScreen("symptoms")}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                        >
+                          <IconChevronLeft className="h-4 w-4" />
+                          {isBn ? "লক্ষণ পরিবর্তন করুন" : "Back to symptoms"}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -961,6 +993,16 @@ export function PatientTriageApp() {
                             </span>
                           </button>
                         ))}
+                      </div>
+                      <div className="mt-5 flex items-center justify-start border-t border-[#D6E5E1]/70 pt-4">
+                        <button
+                          type="button"
+                          onClick={() => setFollowUpStep(0)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                        >
+                          <IconChevronLeft className="h-4 w-4" />
+                          {isBn ? "আগের ধাপ" : "Previous step"}
+                        </button>
                       </div>
                     </div>
                   )}
@@ -1035,7 +1077,15 @@ export function PatientTriageApp() {
                         </button>
                       </div>
 
-                      <div className="mt-5 flex justify-end">
+                      <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#D6E5E1]/70 pt-4">
+                        <button
+                          type="button"
+                          onClick={() => setFollowUpStep(1)}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D6E5E1] bg-white px-4 py-2.5 text-sm font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                        >
+                          <IconChevronLeft className="h-4 w-4" />
+                          {isBn ? "আগের ধাপ" : "Previous step"}
+                        </button>
                         <button
                           type="button"
                           onClick={() =>
@@ -1061,6 +1111,20 @@ export function PatientTriageApp() {
               {/* 5. TRIAGE RESULT SCREEN */}
               {screen === "result" && result && (
                 <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFollowUpStep(2);
+                        setScreen("followup");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#D6E5E1] bg-white px-3 py-1.5 text-xs font-semibold text-[#173C38] transition hover:border-[#006B60] hover:bg-[#EAF5F2] hover:text-[#006B60]"
+                    >
+                      <IconChevronLeft className="h-3.5 w-3.5" />
+                      {isBn ? "উত্তর পরিবর্তন করুন" : "Back to edit answers"}
+                    </button>
+                  </div>
+
                   {/* Urgency Banner */}
                   <div
                     className={`rounded-2xl border p-5 ${
