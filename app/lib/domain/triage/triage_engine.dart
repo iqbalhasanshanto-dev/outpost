@@ -153,7 +153,7 @@ class TriageEngine {
         limit: 1,
       );
 
-      return retrieval.fold(
+      final enriched = retrieval.fold<TriageResult>(
         onSuccess: (chunks) {
           if (chunks.isEmpty) return baseEvaluated;
           final topChunk = chunks.first;
@@ -171,6 +171,7 @@ class TriageEngine {
         },
         onFailure: (_) => baseEvaluated,
       );
+      return enriched;
     } on Object catch (error, stackTrace) {
       if (kDebugMode) {
         debugPrint(

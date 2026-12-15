@@ -56,7 +56,7 @@ class GuidelineRepository {
       }
 
       final rawJson = await _assetBundle.loadString(assetPath);
-      return seedFromJsonString(rawJson);
+      return await seedFromJsonString(rawJson);
     } on Object catch (error, stackTrace) {
       _logDebugError('Failed to seed WHO guidelines', error, stackTrace);
       return Result<int, Failure>.failure(

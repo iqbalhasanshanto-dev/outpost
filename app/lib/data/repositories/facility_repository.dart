@@ -128,7 +128,7 @@ class FacilityRepository {
         return const Result<int, Failure>.success(0);
       }
 
-      return seedFromJsonString(rawJson);
+      return await seedFromJsonString(rawJson);
     } on Object catch (error, stackTrace) {
       _logDebugError('Failed to seed facilities', error, stackTrace);
       return Result<int, Failure>.failure(
