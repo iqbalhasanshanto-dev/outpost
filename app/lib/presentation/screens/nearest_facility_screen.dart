@@ -381,7 +381,7 @@ class _NearestFacilityScreenState extends ConsumerState<NearestFacilityScreen>
                       )
                     : ListView.separated(
                         itemCount: visibleFacilities.length,
-                        separatorBuilder: (_, _) =>
+                        separatorBuilder: (context, index) =>
                             const SizedBox(height: AppSpacing.mdCompact),
                         itemBuilder: (context, index) {
                           final item = visibleFacilities[index];
