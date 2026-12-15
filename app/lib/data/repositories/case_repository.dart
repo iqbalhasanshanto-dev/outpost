@@ -78,6 +78,7 @@ class CaseRepository {
         'duration': answers.duration.key,
         'severity': answers.severity.key,
         'dangerSigns': answers.dangerSigns.toList(),
+        'isYoungInfant': answers.isYoungInfant,
       };
 
       final companion = CasesCompanion.insert(

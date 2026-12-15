@@ -30,7 +30,9 @@ class SyncSummary {
 /// Store-and-forward synchronization service between Drift SQLite and FastAPI.
 ///
 /// Guarantees that a failed sync never deletes or corrupts local cases,
-/// records retry attempts with exponential backoff, and returns typed
+/// records retry attempts with exponential backoff, authenticates each device
+/// with a persistent `X-Device-Token`, chunks large sync payloads safely below
+/// backend Pydantic limits (50 cases / 100 IDs per request), and returns typed
 /// [Result<SyncSummary, Failure>] outcomes.
 class SyncService {
   /// Creates a [SyncService] with an injectable [Dio] client for testing.
@@ -42,6 +44,12 @@ class SyncService {
   })  : _db = database,
         _caseRepo = caseRepository,
         _dio = dio ?? createDefaultDio(baseUrl: baseUrl);
+
+  /// Max pending cases uploaded per `/sync` request (backend cap: 100).
+  static const int maxCasesPerBatch = 50;
+
+  /// Max synced case IDs polled per `/sync` request (backend cap: 200).
+  static const int maxSyncedIdsPerBatch = 100;
 
   final AppDatabase _db;
   final CaseRepository _caseRepo;
@@ -71,6 +79,17 @@ class SyncService {
     if (attempts <= 0) return Duration.zero;
     final seconds = math.min(300, 15 * (1 << math.min(attempts - 1, 4)));
     return Duration(seconds: seconds);
+  }
+
+  /// Splits [items] into consecutive chunks of at most [chunkSize] elements.
+  static List<List<T>> chunkList<T>(List<T> items, int chunkSize) {
+    if (items.isEmpty) return const [];
+    final chunks = <List<T>>[];
+    for (var i = 0; i < items.length; i += chunkSize) {
+      final end = math.min(i + chunkSize, items.length);
+      chunks.add(items.sublist(i, end));
+    }
+    return chunks;
   }
 
   /// Uploads pending cases and pulls updated clinician decisions via `POST /sync`.
@@ -122,66 +141,83 @@ class SyncService {
         );
       }
 
-      final requestBody = <String, Object?>{
-        'cases': eligiblePending
-            .map(
-              (c) => <String, Object?>{
-                'id': c.id,
-                'created_at': c.createdAt.toUtc().toIso8601String(),
-                'for_whom': c.forWhom,
-                'symptoms_json': c.symptomsJson,
-                'answers_json': c.answersJson,
-                'red_flags_json': c.redFlagsJson,
-                'level': c.level,
-                'reason': c.reason,
-                'citation': c.citation,
-                'needs_review': c.needsReview,
-              },
-            )
-            .toList(),
-        'synced_case_ids': syncedIdsToPoll,
-      };
+      final deviceToken = await _db.getOrCreateDeviceSyncToken();
+      final caseChunks = chunkList(eligiblePending, maxCasesPerBatch);
+      final idChunks = chunkList(syncedIdsToPoll, maxSyncedIdsPerBatch);
+      final batchCount = math.max(caseChunks.length, idChunks.length);
 
-      final response = await _dio.post<Map<String, dynamic>>(
-        ApiConfig.syncEndpoint,
-        data: requestBody,
-      );
-
-      final data = response.data;
-      if (data == null) {
-        throw const FormatException('Empty response body from /sync.');
-      }
-
-      final syncedRaw = data['synced_ids'] as List<dynamic>? ?? const <dynamic>[];
       var uploadedCount = 0;
-      for (final rawId in syncedRaw) {
-        if (rawId is String && rawId.isNotEmpty) {
-          final markRes = await _caseRepo.markCaseSynced(rawId);
-          if (markRes.isSuccess) {
-            uploadedCount++;
+      var decisionsCount = 0;
+
+      for (var i = 0; i < batchCount; i++) {
+        final casesBatch = i < caseChunks.length ? caseChunks[i] : const <Case>[];
+        final idsBatch = i < idChunks.length ? idChunks[i] : const <String>[];
+
+        final requestBody = <String, Object?>{
+          'cases': casesBatch
+              .map(
+                (c) => <String, Object?>{
+                  'id': c.id,
+                  'created_at': c.createdAt.toUtc().toIso8601String(),
+                  'for_whom': c.forWhom,
+                  'symptoms_json': c.symptomsJson,
+                  'answers_json': c.answersJson,
+                  'red_flags_json': c.redFlagsJson,
+                  'level': c.level,
+                  'reason': c.reason,
+                  'citation': c.citation,
+                  'needs_review': c.needsReview,
+                },
+              )
+              .toList(),
+          'synced_case_ids': idsBatch,
+        };
+
+        final response = await _dio.post<Map<String, dynamic>>(
+          ApiConfig.syncEndpoint,
+          data: requestBody,
+          options: Options(
+            headers: <String, String>{
+              'X-Device-Token': deviceToken,
+            },
+          ),
+        );
+
+        final data = response.data;
+        if (data == null) {
+          throw const FormatException('Empty response body from /sync.');
+        }
+
+        final syncedRaw =
+            data['synced_ids'] as List<dynamic>? ?? const <dynamic>[];
+        for (final rawId in syncedRaw) {
+          if (rawId is String && rawId.isNotEmpty) {
+            final markRes = await _caseRepo.markCaseSynced(rawId);
+            if (markRes.isSuccess) {
+              uploadedCount++;
+            }
           }
         }
-      }
 
-      final decisionsRaw =
-          data['decisions'] as List<dynamic>? ?? const <dynamic>[];
-      var decisionsCount = 0;
-      for (final rawDecision in decisionsRaw) {
-        if (rawDecision is! Map<String, dynamic>) continue;
-        final caseId = rawDecision['case_id'] as String?;
-        final decision = rawDecision['clinician_decision'] as String?;
-        final note = rawDecision['clinician_note'] as String?;
-        final level = rawDecision['level'] as String?;
+        final decisionsRaw =
+            data['decisions'] as List<dynamic>? ?? const <dynamic>[];
+        for (final rawDecision in decisionsRaw) {
+          if (rawDecision is! Map<String, dynamic>) continue;
+          final caseId = rawDecision['case_id'] as String?;
+          final decision = rawDecision['clinician_decision'] as String?;
+          final note = rawDecision['clinician_note'] as String?;
+          final level = rawDecision['level'] as String?;
 
-        if (caseId == null || decision == null) continue;
-        final applyRes = await _caseRepo.applyClinicianDecision(
-          caseId: caseId,
-          decision: decision,
-          note: note,
-          level: level,
-        );
-        if (applyRes.isSuccess) {
-          decisionsCount++;
+          if (caseId == null || decision == null) continue;
+          final applyRes = await _caseRepo.applyClinicianDecision(
+            caseId: caseId,
+            decision: decision,
+            note: note,
+            level: level,
+          );
+          if (applyRes.isSuccess) {
+            decisionsCount++;
+          }
         }
       }
 

@@ -16,7 +16,7 @@
     "type": "clinic",
     "lat": 24.7615,
     "lon": 88.6782,
-    "phone": "01800000102",
+    "phone": "",
     "address": "Kalikapur, Manda, Naogaon"
   },
   {
@@ -26,7 +26,7 @@
     "type": "clinic",
     "lat": 24.7492,
     "lon": 88.6974,
-    "phone": "01700000103",
+    "phone": "",
     "address": "Kusumba, Manda, Naogaon"
   },
   {
@@ -36,7 +36,7 @@
     "type": "clinic",
     "lat": 24.7845,
     "lon": 88.6621,
-    "phone": "01700000104",
+    "phone": "",
     "address": "Satihat, Manda, Naogaon"
   },
   {
@@ -46,7 +46,7 @@
     "type": "pharmacy",
     "lat": 24.7712,
     "lon": 88.6841,
-    "phone": "01900000105",
+    "phone": "",
     "address": "Manda Bazar, Naogaon"
   },
   {
@@ -56,7 +56,7 @@
     "type": "pharmacy",
     "lat": 24.7749,
     "lon": 88.6889,
-    "phone": "01700000106",
+    "phone": "",
     "address": "Prasadpur Bazar, Manda, Naogaon"
   },
   {
@@ -116,7 +116,7 @@
     "type": "clinic",
     "lat": 24.4018,
     "lon": 88.6095,
-    "phone": "01711000301",
+    "phone": "",
     "address": "Amchattar, Rajshahi"
   },
   {
@@ -126,7 +126,7 @@
     "type": "pharmacy",
     "lat": 24.3741,
     "lon": 88.5928,
-    "phone": "01711000302",
+    "phone": "",
     "address": "Laxmipur / Bhadra, Rajshahi"
   },
   {
@@ -136,7 +136,7 @@
     "type": "pharmacy",
     "lat": 24.4025,
     "lon": 88.6108,
-    "phone": "01711000303",
+    "phone": "",
     "address": "Amchattar More, Rajshahi"
   },
   {
@@ -186,7 +186,7 @@
     "type": "clinic",
     "lat": 23.7461,
     "lon": 90.3742,
-    "phone": "01711000201",
+    "phone": "",
     "address": "Dhanmondi, Dhaka"
   },
   {
@@ -196,7 +196,7 @@
     "type": "pharmacy",
     "lat": 23.7484,
     "lon": 90.3821,
-    "phone": "01711000202",
+    "phone": "",
     "address": "Kalabagan, Dhaka"
   },
   {

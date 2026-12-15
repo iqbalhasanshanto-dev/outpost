@@ -64,10 +64,10 @@ def get_case(
 def review_case(
     case_id: str,
     payload: CaseReviewIn,
-    _clinician: dict[str, str] = Depends(require_clinician),
+    clinician: dict[str, str] = Depends(require_clinician),
     db: sqlite3.Connection = Depends(get_db),
 ) -> CaseOut:
-    """Records a clinician Confirm or Override decision and note on a case."""
+    """Records a clinician Confirm or Override decision, note, and reviewer email."""
     existing = db.execute("SELECT * FROM cases WHERE id = ?", (case_id,)).fetchone()
     if existing is None:
         raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found.")
@@ -88,10 +88,18 @@ def review_case(
             clinician_decision = ?,
             clinician_note = ?,
             reviewed_at = ?,
+            reviewed_by = ?,
             needs_review = 0
         WHERE id = ?
         """,
-        (updated_level, payload.decision, cleaned_note, reviewed_at, case_id),
+        (
+            updated_level,
+            payload.decision,
+            cleaned_note,
+            reviewed_at,
+            clinician["email"],
+            case_id,
+        ),
     )
     db.commit()
 

@@ -9,17 +9,14 @@ import 'red_flag_engine.dart';
 /// Clinical triage engine combining deterministic red flags, FTS5 WHO retrieval,
 /// and uncertainty escalation.
 ///
-/// Implements the triage urgency pipeline specified in `Architecture.md`:
-/// 1. Safety layer: Runs [RedFlagEngine] first. Red flags immediately return
-///    [TriageLevel.emergency] and cannot be overridden.
-/// 2. Level assignment: Evaluates symptom duration, severity, and patient
-///    vulnerabilities (pediatric, pregnancy) to categorize urgency.
-/// 3. Uncertainty escalation: Unclear, incomplete, or "I am not sure" inputs
-///    escalate one level up and flag `needsClinicianReview = true`.
-/// 4. Guideline retrieval: Queries offline SQLite FTS5 WHO passages to attach
-///    grounded guideline citations.
-/// 5. Strict safety compliance: Never diagnoses, never advises medication
-///    names or doses per `rules.md`.
+/// Implements the canonical 4-layer triage pipeline (identical across Flutter,
+/// Web TypeScript, and Python eval):
+/// 1. Layer 1 — Deterministic Red Flags (always `emergency`, locked).
+/// 2. Layer 2 — Empty Symptom Fail-Safe (`seeClinicianToday`, review required).
+/// 3. Layer 3 — Base Urgency Level (`severe`/`moderate`/`3+ days`/`isYoungInfant`
+///    → `seeClinicianToday`, otherwise `homeCare`).
+/// 4. Layer 4 — Uncertainty Escalation (`homeCare` → `seeClinicianToday`,
+///    `seeClinicianToday` → `emergency`, `needsClinicianReview = true`).
 class TriageEngine {
   /// Creates a [TriageEngine] instance with an optional custom [RedFlagEngine].
   const TriageEngine({
@@ -38,7 +35,7 @@ class TriageEngine {
     required FollowUpAnswers answers,
   }) {
     try {
-      // 1. Safety Layer: Red-flag rules run first and cannot be downgraded.
+      // Layer 1: Red-flag rules run first and cannot be downgraded.
       final redFlagResult = redFlagEngine.evaluate(
         forWhom: forWhom,
         symptoms: symptoms,
@@ -48,7 +45,7 @@ class TriageEngine {
         return redFlagResult;
       }
 
-      // 2. Safety Layer: Empty symptom inputs fail safe to clinician today.
+      // Layer 2: Empty symptom inputs fail safe to clinician today.
       if (symptoms.isEmpty) {
         return const TriageResult(
           level: TriageLevel.seeClinicianToday,
@@ -63,13 +60,13 @@ class TriageEngine {
         );
       }
 
-      // 3. Base urgency evaluation from severity, duration, and vulnerability.
+      // Layer 3: Base urgency evaluation from severity, duration, and young infant status.
       final TriageResult baseResult = _evaluateBaseLevel(
         forWhom: forWhom,
         answers: answers,
       );
 
-      // 4. Uncertainty rule: unclear/unsure input escalates one level up.
+      // Layer 4: Uncertainty rule: unclear/unsure input escalates one level up.
       if (FollowUpFlow.isUncertainInput(symptoms: symptoms, answers: answers)) {
         final escalatedLevel = FollowUpFlow.escalateOneLevel(baseResult.level);
         return TriageResult(
@@ -102,9 +99,10 @@ class TriageEngine {
       return baseResult;
     } on Object catch (error, stackTrace) {
       if (kDebugMode) {
-        debugPrint('[TriageEngine.evaluate] Fail-safe triggered: $error\n$stackTrace');
+        debugPrint(
+          '[TriageEngine.evaluate] Fail-safe triggered: $error\n$stackTrace',
+        );
       }
-      // Fail-Safe Catch-All: Never crash, never default to home care.
       return const TriageResult(
         level: TriageLevel.seeClinicianToday,
         reasonBn:
@@ -129,7 +127,6 @@ class TriageEngine {
     GuidelineRepository? guidelineRepository,
   }) async {
     try {
-      // Always run deterministic safety + rule evaluation first.
       final redFlagResult = redFlagEngine.evaluate(
         forWhom: forWhom,
         symptoms: symptoms,
@@ -176,7 +173,9 @@ class TriageEngine {
       );
     } on Object catch (error, stackTrace) {
       if (kDebugMode) {
-        debugPrint('[TriageEngine.evaluateWithGuidelines] Fail-safe triggered: $error\n$stackTrace');
+        debugPrint(
+          '[TriageEngine.evaluateWithGuidelines] Fail-safe triggered: $error\n$stackTrace',
+        );
       }
       return const TriageResult(
         level: TriageLevel.seeClinicianToday,
@@ -196,37 +195,39 @@ class TriageEngine {
     required FollowUpAnswers answers,
   }) {
     final isSevere = answers.severity == SymptomSeverity.severe;
-    final isProlonged = answers.duration == SymptomDuration.threePlusDays;
     final isModerate = answers.severity == SymptomSeverity.moderate;
-    final isVulnerableGroup =
-        forWhom == ForWhom.pregnant || forWhom == ForWhom.child;
+    final isProlonged = answers.duration == SymptomDuration.threePlusDays;
+    final isYoungInfant = forWhom == ForWhom.child && answers.isYoungInfant;
 
-    if (isSevere ||
-        (isProlonged && isModerate) ||
-        (isVulnerableGroup && (isModerate || isProlonged)) ||
-        isProlonged) {
+    if (isSevere || isModerate || isProlonged || isYoungInfant) {
       return TriageResult(
         level: TriageLevel.seeClinicianToday,
-        reasonBn: forWhom == ForWhom.pregnant
-            ? 'গর্ভাবস্থায় মাঝারি বা দীর্ঘস্থায়ী শারীরিক সমস্যা দেখা দেওয়ায় আজই স্বাস্থ্যকেন্দ্রে ডাক্তার দেখানো আবশ্যক।'
-            : forWhom == ForWhom.child
-                ? 'শিশুর শারীরিক দুর্বলতা ও দীর্ঘস্থায়ী লক্ষণের জন্য আজই স্বাস্থ্যকেন্দ্রে পরীক্ষা করানো প্রয়োজন।'
-                : 'লক্ষণগুলো বেশ কিছুদিন ধরে স্থায়ী বা তীব্র হওয়ায় আজই একজন যোগ্য চিকিৎসকের পরামর্শ নেওয়া প্রয়োজন।',
-        reasonEn: forWhom == ForWhom.pregnant
-            ? 'Maternal symptoms with moderate severity or persistence require clinician evaluation today.'
-            : forWhom == ForWhom.child
-                ? 'Pediatric symptoms requiring clinical review today to prevent dehydration or complications.'
-                : 'Moderate or persistent symptoms (3+ days) require same-day clinical assessment.',
+        reasonBn: isYoungInfant
+            ? '২ মাসের কম বয়সী শিশুর যেকোনো লক্ষণের জন্য আজই চিকিৎসকের সরাসরি পরীক্ষা আবশ্যক।'
+            : forWhom == ForWhom.pregnant
+                ? 'গর্ভাবস্থায় মাঝারি, তীব্র বা দীর্ঘস্থায়ী শারীরিক সমস্যা দেখা দেওয়ায় আজই স্বাস্থ্যকেন্দ্রে ডাক্তার দেখানো আবশ্যক।'
+                : forWhom == ForWhom.child
+                    ? 'শিশুর মাঝারি, তীব্র বা দীর্ঘস্থায়ী লক্ষণের জন্য আজই স্বাস্থ্যকেন্দ্রে পরীক্ষা করানো প্রয়োজন।'
+                    : 'লক্ষণগুলো মাঝারি, তীব্র বা ৩ দিনের বেশি স্থায়ী হওয়ায় আজই একজন যোগ্য চিকিৎসকের পরামর্শ নেওয়া প্রয়োজন।',
+        reasonEn: isYoungInfant
+            ? 'Young infants under 2 months require same-day clinical evaluation even for minor symptoms.'
+            : forWhom == ForWhom.pregnant
+                ? 'Maternal symptoms with moderate/severe intensity or persistence require clinician evaluation today.'
+                : forWhom == ForWhom.child
+                    ? 'Pediatric symptoms with moderate/severe intensity or persistence require clinical review today.'
+                    : 'Moderate, severe, or persistent symptoms (3+ days) require same-day clinical assessment.',
         guidelineSource: forWhom == ForWhom.child
             ? 'WHO Pocket Book of Hospital Care for Children / IMCI'
             : forWhom == ForWhom.pregnant
                 ? 'WHO Managing Complications in Pregnancy and Childbirth (MCPC)'
                 : 'WHO Primary Health Care Guidelines (Clinical Urgency Assessment)',
-        sectionCitation: forWhom == ForWhom.child
-            ? 'Chapter 3: Assessment and Referral of Sick Child'
-            : forWhom == ForWhom.pregnant
-                ? 'Section S-2: Non-Emergency Maternal Referrals'
-                : 'Module 2: Secondary Risk Stratification in Primary Care',
+        sectionCitation: isYoungInfant
+            ? 'Young Infant Protocol (0–2 Months): Same-Day Clinical Assessment'
+            : forWhom == ForWhom.child
+                ? 'Chapter 3: Assessment and Referral of Sick Child'
+                : forWhom == ForWhom.pregnant
+                    ? 'Section S-2: Non-Emergency Maternal Referrals'
+                    : 'Module 2: Secondary Risk Stratification in Primary Care',
         selfCareSteps: const [
           'রোগীকে বিশ্রামে রাখুন এবং নিয়মিত পর্যবেক্ষণ করুন।',
           'পর্যাপ্ত নিরাপদ পানি ও তরল খাবার পান করান।',
@@ -241,42 +242,29 @@ class TriageEngine {
       );
     }
 
-    if (answers.severity == SymptomSeverity.mild && !isProlonged) {
-      return const TriageResult(
-        level: TriageLevel.homeCare,
-        reasonBn:
-            'লক্ষণগুলো মৃদু এবং কোনো বিপদচিহ্ন নেই। বাড়িতে পর্যাপ্ত বিশ্রাম ও তরল খাবার গ্রহণের মাধ্যমে যত্ন নেওয়া নিরাপদ।',
-        reasonEn:
-            'Symptoms are mild and short in duration with zero danger signs. Supportive home care and monitoring are appropriate.',
-        guidelineSource:
-            'WHO Integrated Primary Care Guidance / Home Care Principles',
-        sectionCitation:
-            'Section 6: Supportive Self-Care and Patient Monitoring',
-        selfCareSteps: [
-          'পর্যাপ্ত বিশুদ্ধ খাবার পানি, পুষ্টিকর তরল ও স্বাভাবিক খাবার গ্রহণ করুন।',
-          'পর্যাপ্ত বিশ্রাম নিন এবং শরীরকে চাপমুক্ত রাখুন।',
-          'শিশুর ক্ষেত্রে বুকের দুধ বা স্বাভাবিক খাবার নিয়মিত দেওয়া চালিয়ে যান।',
-          'যদি কোনো বিপদচিহ্ন (যেমন তীব্র শ্বাসকষ্ট, অতিরিক্ত দুর্বলতা বা জ্বর বৃদ্ধি) দেখা দেয়, তবে অবিলম্বে স্বাস্থ্যকেন্দ্রে যান।',
-        ],
-        selfCareStepsEn: [
-          'Drink plenty of clean water, safe fluids, and eat normal nutritious meals.',
-          'Get adequate rest and avoid physical exertion.',
-          'For children, continue breastfeeding or regular feeding.',
-          'Seek medical care immediately if any danger signs appear (such as trouble breathing, severe weakness, or rising fever).',
-        ],
-        needsClinicianReview: false,
-      );
-    }
-
     return const TriageResult(
-      level: TriageLevel.seeClinicianToday,
+      level: TriageLevel.homeCare,
       reasonBn:
-          'সতর্কতামূলক ব্যবস্থা হিসেবে আজই নিকটস্থ স্বাস্থ্যকেন্দ্রে স্বাস্থ্যকর্মীকে শারীরিক অবস্থা পর্যবেক্ষণ করান।',
+          'লক্ষণগুলো মৃদু এবং কোনো বিপদচিহ্ন নেই। বাড়িতে পর্যাপ্ত বিশ্রাম ও তরল খাবার গ্রহণের মাধ্যমে যত্ন নেওয়া নিরাপদ।',
       reasonEn:
-          'Precautionary clinical safety guidance: consult a healthcare provider today.',
-      guidelineSource: 'WHO Primary Care Safety Protocol',
-      sectionCitation: 'Section 1.1: General Urgency Assessment',
-      needsClinicianReview: true,
+          'Symptoms are mild and short in duration with zero danger signs. Supportive home care and monitoring are appropriate.',
+      guidelineSource:
+          'WHO Integrated Primary Care Guidance / Home Care Principles',
+      sectionCitation:
+          'Section 6: Supportive Self-Care and Patient Monitoring',
+      selfCareSteps: [
+        'পর্যাপ্ত বিশুদ্ধ খাবার পানি, পুষ্টিকর তরল ও স্বাভাবিক খাবার গ্রহণ করুন।',
+        'পর্যাপ্ত বিশ্রাম নিন এবং শরীরকে চাপমুক্ত রাখুন।',
+        'শিশুর ক্ষেত্রে বুকের দুধ বা স্বাভাবিক খাবার নিয়মিত দেওয়া চালিয়ে যান।',
+        'যদি কোনো বিপদচিহ্ন (যেমন তীব্র শ্বাসকষ্ট, অতিরিক্ত দুর্বলতা বা জ্বর বৃদ্ধি) দেখা দেয়, তবে অবিলম্বে স্বাস্থ্যকেন্দ্রে যান।',
+      ],
+      selfCareStepsEn: [
+        'Drink plenty of clean water, safe fluids, and eat normal nutritious meals.',
+        'Get adequate rest and avoid physical exertion.',
+        'For children, continue breastfeeding or regular feeding.',
+        'Seek medical care immediately if any danger signs appear (such as trouble breathing, severe weakness, or rising fever).',
+      ],
+      needsClinicianReview: false,
     );
   }
 }

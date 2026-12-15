@@ -1,14 +1,14 @@
 """FAISS-backed Retrieval-Augmented Generation (RAG) over curated WHO passages.
 
-Builds or loads a local `faiss.IndexFlatIP` index over L2-normalized TF-IDF
-vectors in `backend/app/data/`, enabling fast, deterministic, offline-capable
-retrieval with zero external embedding model downloads.
+Builds an in-memory `faiss.IndexFlatIP` index over L2-normalized TF-IDF
+vectors directly from `who_guidelines.json` on startup, enabling fast (<20ms),
+deterministic, offline-capable retrieval with zero external embedding downloads
+and zero insecure `pickle` deserialization.
 """
 
 from __future__ import annotations
 
 import json
-import pickle
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -19,9 +19,6 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 GUIDELINES_PATH = DATA_DIR / "who_guidelines.json"
-FAISS_INDEX_PATH = DATA_DIR / "who_faiss.index"
-VECTORIZER_PATH = DATA_DIR / "who_vectorizer.pkl"
-CHUNKS_META_PATH = DATA_DIR / "who_chunks_meta.json"
 
 # Maps UI symptom IDs to standardized MeSH-style query terms.
 SYMPTOM_MESH_MAP: dict[str, list[str]] = {
@@ -52,24 +49,22 @@ class RetrievedPassage:
     text: str
     tags: str
     score: float
+    text_bn: str = ""
 
 
 class GuidelineRAGIndex:
-    """Manages the local FAISS index and retrieval over `who_guidelines.json`."""
+    """Manages the in-memory FAISS index and retrieval over `who_guidelines.json`."""
 
     def __init__(self, data_dir: Optional[Path] = None) -> None:
         self.data_dir = data_dir or DATA_DIR
         self.guidelines_path = self.data_dir / "who_guidelines.json"
-        self.index_path = self.data_dir / "who_faiss.index"
-        self.vectorizer_path = self.data_dir / "who_vectorizer.pkl"
-        self.meta_path = self.data_dir / "who_chunks_meta.json"
 
         self._index: Optional[faiss.IndexFlatIP] = None
         self._vectorizer: Optional[TfidfVectorizer] = None
         self._chunks: list[dict[str, str]] = []
 
     def ensure_loaded(self, force_rebuild: bool = False) -> None:
-        """Loads persisted FAISS index + vectorizer, or builds them if missing."""
+        """Builds the in-memory TF-IDF + FAISS index from `who_guidelines.json`."""
         if (
             not force_rebuild
             and self._index is not None
@@ -78,24 +73,10 @@ class GuidelineRAGIndex:
         ):
             return
 
-        if (
-            not force_rebuild
-            and self.index_path.exists()
-            and self.vectorizer_path.exists()
-            and self.meta_path.exists()
-        ):
-            self._index = faiss.read_index(str(self.index_path))
-            with self.vectorizer_path.open("rb") as f:
-                self._vectorizer = pickle.load(f)
-            with self.meta_path.open("r", encoding="utf-8") as f:
-                self._chunks = json.load(f)
-            return
+        self._build_in_memory()
 
-        self._build_and_save()
-
-    def _build_and_save(self) -> None:
-        """Builds a normalized TF-IDF + FAISS IndexFlatIP index from JSON."""
-        self.data_dir.mkdir(parents=True, exist_ok=True)
+    def _build_in_memory(self) -> None:
+        """Builds a normalized TF-IDF + FAISS IndexFlatIP index directly in memory."""
         with self.guidelines_path.open("r", encoding="utf-8") as f:
             raw_chunks = json.load(f)
 
@@ -105,6 +86,7 @@ class GuidelineRAGIndex:
                 "source": str(c["source"]),
                 "section": str(c["section"]),
                 "text": str(c["text"]),
+                "text_bn": str(c.get("text_bn", "")),
                 "tags": str(c.get("tags", "")),
             }
             for c in raw_chunks
@@ -124,12 +106,6 @@ class GuidelineRAGIndex:
 
         index = faiss.IndexFlatIP(matrix.shape[1])
         index.add(matrix)
-
-        faiss.write_index(index, str(self.index_path))
-        with self.vectorizer_path.open("wb") as f:
-            pickle.dump(vectorizer, f)
-        with self.meta_path.open("w", encoding="utf-8") as f:
-            json.dump(self._chunks, f, ensure_ascii=False, indent=2)
 
         self._index = index
         self._vectorizer = vectorizer
@@ -188,6 +164,7 @@ class GuidelineRAGIndex:
                     source=chunk["source"],
                     section=chunk["section"],
                     text=chunk["text"],
+                    text_bn=chunk.get("text_bn", ""),
                     tags=chunk["tags"],
                     score=float(score),
                 )

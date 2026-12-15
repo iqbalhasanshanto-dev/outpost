@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
+from app.auth import require_device_or_clinician
 from app.schemas import ForWhomLiteral, TriageLevelLiteral
 from app.services.llm import generate_explanation
 from app.services.rag import rag_index
@@ -43,7 +44,10 @@ class ExplainResponse(BaseModel):
 
 
 @router.post("/explain", response_model=ExplainResponse)
-def explain_triage(payload: ExplainRequest) -> ExplainResponse:
+def explain_triage(
+    payload: ExplainRequest,
+    _actor: dict[str, str] = Depends(require_device_or_clinician),
+) -> ExplainResponse:
     """Retrieves WHO passages via FAISS and rewrites them with strict guardrails."""
     passages = rag_index.retrieve(
         symptoms=payload.symptoms,

@@ -35,6 +35,7 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
   late SymptomSeverity _severity;
   final Set<String> _selectedDangerSigns = <String>{};
   bool _isUnsure = false;
+  bool _isYoungInfant = false;
 
   @override
   void initState() {
@@ -42,6 +43,7 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
     final triageState = ref.read(triageProvider);
     _duration = triageState.followUpAnswers.duration;
     _severity = triageState.followUpAnswers.severity;
+    _isYoungInfant = triageState.followUpAnswers.isYoungInfant;
     _selectedDangerSigns.addAll(triageState.followUpAnswers.dangerSigns);
   }
 
@@ -53,6 +55,7 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
             dangerSigns: _isUnsure
                 ? {..._selectedDangerSigns, 'unsure_danger_signs'}
                 : _selectedDangerSigns,
+            isYoungInfant: _isYoungInfant,
           ),
         );
   }
@@ -147,7 +150,7 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     child: switch (_currentStep) {
-                      0 => _buildDurationStep(strings),
+                      0 => _buildDurationStep(strings, forWhom),
                       1 => _buildSeverityStep(strings),
                       _ => _buildDangerSignsStep(
                           strings, applicableRules, isBangla),
@@ -199,8 +202,8 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
     );
   }
 
-  // --- Step 1: Duration (Figma 04 · Duration) ---
-  Widget _buildDurationStep(AppStrings strings) {
+  // --- Step 1: Duration (Figma 04 · Duration) + Young Infant (< 2m) check ---
+  Widget _buildDurationStep(AppStrings strings, ForWhom forWhom) {
     final isBn = strings == AppStrings.bangla;
     final durationOptions = [
       (
@@ -226,6 +229,91 @@ class _FollowUpScreenState extends ConsumerState<FollowUpScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (forWhom == ForWhom.child) ...[
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              color: _isYoungInfant
+                  ? AppColors.emergencyRedLight
+                  : AppColors.primaryLight,
+              borderRadius: AppSpacing.cardBorderRadius,
+              border: Border.all(
+                color: _isYoungInfant
+                    ? AppColors.emergencyRed
+                    : AppColors.primaryTeal,
+                width: _isYoungInfant ? 2 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isBn
+                      ? 'শিশুর বয়স কি ২ মাসের কম?'
+                      : 'Is the child under 2 months old?',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: _isYoungInfant
+                            ? AppColors.emergencyRed
+                            : AppColors.textPrimary,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  isBn
+                      ? 'নবজাতক বা ২ মাসের কম বয়সী শিশুর জন্য WHO IMCI বিশেষ সতর্কতা নিয়ম চালু হবে।'
+                      : 'Activates WHO IMCI Young Infant (0–2 months) safety protocol.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _isYoungInfant = true),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: _isYoungInfant
+                              ? AppColors.emergencyRed
+                              : AppColors.surfaceWhite,
+                          foregroundColor: _isYoungInfant
+                              ? AppColors.surfaceWhite
+                              : AppColors.textPrimary,
+                          side: BorderSide(
+                            color: _isYoungInfant
+                                ? AppColors.emergencyRed
+                                : AppColors.outlineBorder,
+                          ),
+                        ),
+                        child: Text(isBn ? 'হ্যাঁ (< ২ মাস)' : 'Yes (< 2 months)'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => setState(() => _isYoungInfant = false),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: !_isYoungInfant
+                              ? AppColors.primaryTeal
+                              : AppColors.surfaceWhite,
+                          foregroundColor: !_isYoungInfant
+                              ? AppColors.surfaceWhite
+                              : AppColors.textPrimary,
+                          side: BorderSide(
+                            color: !_isYoungInfant
+                                ? AppColors.primaryTeal
+                                : AppColors.outlineBorder,
+                          ),
+                        ),
+                        child: Text(isBn ? 'না (২ মাস+)' : 'No (2m+)'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         Text(
           strings.howLongHappening,
           style: Theme.of(context).textTheme.headlineLarge,

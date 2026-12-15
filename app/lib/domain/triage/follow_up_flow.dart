@@ -35,10 +35,11 @@ abstract final class FollowUpFlow {
     return RedFlagEngine.rules
         .where(
           (rule) =>
-              rule.applicableForWhom == null ||
-              rule.applicableForWhom == forWhom ||
-              (includePregnancy &&
-                  rule.applicableForWhom == ForWhom.pregnant),
+              rule.showInChecklist &&
+              (rule.applicableForWhom == null ||
+                  rule.applicableForWhom == forWhom ||
+                  (includePregnancy &&
+                      rule.applicableForWhom == ForWhom.pregnant)),
         )
         .toList();
   }

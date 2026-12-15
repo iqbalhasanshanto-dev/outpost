@@ -333,8 +333,11 @@ function CaseDetailContent() {
                   Clinician Review &amp; Decision
                 </h2>
                 {caseItem.clinician_decision && (
-                  <span className="rounded-full bg-[#E7F4E9] px-3 py-1 text-xs font-semibold capitalize text-[#226C39]">
-                    Current status: {caseItem.clinician_decision}
+                  <span className="rounded-full bg-[#E7F4E9] px-3 py-1 text-xs font-semibold text-[#226C39]">
+                    Current status: <span className="capitalize">{caseItem.clinician_decision}</span>
+                    {caseItem.reviewed_by
+                      ? ` · Reviewed by: ${caseItem.reviewed_by}`
+                      : ""}
                     {caseItem.reviewed_at
                       ? ` · ${new Date(caseItem.reviewed_at).toLocaleString()}`
                       : ""}

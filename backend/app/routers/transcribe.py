@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
+from app.auth import require_device_or_clinician
 from app.services.whisper import WhisperNotConfiguredError, transcribe_audio
 
 router = APIRouter(tags=["transcribe"])
@@ -28,6 +29,7 @@ class TranscribeResponse(BaseModel):
 async def transcribe_voice(
     file: UploadFile = File(...),
     language: str = Form(default="bn"),
+    _actor: dict[str, str] = Depends(require_device_or_clinician),
 ) -> TranscribeResponse:
     """Accepts a short audio upload and returns transcript + extracted symptom IDs."""
     safe_filename = Path(file.filename or "audio.wav").name

@@ -84,8 +84,12 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 
 /// Provider supplying the [ExplainService] for online `/explain` requests.
 final explainServiceProvider = Provider<ExplainService>((ref) {
+  final db = ref.watch(appDatabaseProvider);
   final baseUrl = ref.watch(apiBaseUrlProvider);
-  return ExplainService(baseUrl: baseUrl);
+  return ExplainService(
+    baseUrl: baseUrl,
+    deviceTokenProvider: db.getOrCreateDeviceSyncToken,
+  );
 });
 
 /// UI state representing network connectivity and store-and-forward sync status.

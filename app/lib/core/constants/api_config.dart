@@ -16,15 +16,12 @@ abstract final class ApiConfig {
   /// Relative path for online retrieval-constrained WHO explanation.
   static const String explainEndpoint = '/explain';
 
-  /// Relative path for online Whisper Bangla audio transcription.
-  static const String transcribeEndpoint = '/transcribe';
-
   /// Short connection timeout so offline attempts fail fast and never hang UI.
   static const Duration connectTimeout = Duration(seconds: 5);
 
   /// Short receive timeout for fast store-and-forward `/sync` requests.
   static const Duration receiveTimeout = Duration(seconds: 8);
 
-  /// Extended receive timeout for `/explain` (LLM) and `/transcribe` (Whisper).
+  /// Extended receive timeout for `/explain` (LLM).
   static const Duration aiReceiveTimeout = Duration(seconds: 25);
 }

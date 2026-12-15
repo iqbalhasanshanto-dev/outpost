@@ -20,7 +20,11 @@ backend/**/__pycache__/
 backend/.venv/
 backend/venv/
 backend/*.db
+backend/*.db-shm
+backend/*.db-wal
 backend/*.sqlite3
+backend/app/data/*.pkl
+backend/app/data/*.index
 *.pyc
 
 # Next.js / Dashboard

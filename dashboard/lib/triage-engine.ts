@@ -21,6 +21,7 @@ export interface RedFlagRule {
   guidelineSource: string;
   sectionCitation: string;
   applicableForWhom?: ForWhom;
+  showInChecklist?: boolean;
 }
 
 export interface WebTriageResult {
@@ -57,7 +58,7 @@ export const DEFAULT_CENTER = {
   labelEn: "Manda, Naogaon • Offline Map Preview",
 } as const;
 
-/** Exact 9 WHO-aligned deterministic danger-sign rules from RedFlagEngine. */
+/** Canonical WHO-aligned deterministic danger-sign rules matching Flutter RedFlagEngine. */
 export const RED_FLAG_RULES: readonly RedFlagRule[] = [
   {
     id: "chest_pain_or_pressure",
@@ -133,6 +134,54 @@ export const RED_FLAG_RULES: readonly RedFlagRule[] = [
     guidelineSource: "WHO Primary Care Pocket Book of Severe Infections",
     sectionCitation: "Chapter 4: Acute Bacterial Meningitis & Encephalitis",
   },
+  {
+    id: "young_infant_danger",
+    titleBn:
+      "নবজাতক বা ২ মাসের কম বয়সী শিশুর জ্বর, শ্বাসকষ্ট, দুর্বলতা বা খাওয়ায় অনীহা",
+    titleEn:
+      "Young infant (< 2 months) with fever, breathing trouble, poor feeding, lethargy, or convulsions",
+    guidelineSource: "WHO Integrated Management of Childhood Illness (IMCI)",
+    sectionCitation:
+      "Young Infant Protocol (0–2 Months): Possible Serious Bacterial Infection",
+    applicableForWhom: "child",
+    showInChecklist: false,
+  },
+  {
+    id: "anaphylaxis_allergic_emergency",
+    titleBn:
+      "মুখ, ঠোঁট বা জিহ্বা ফুলে যাওয়া অথবা ফুসকুড়ির সাথে শ্বাসকষ্ট (তীব্র অ্যালার্জি)",
+    titleEn:
+      "Facial, lip, or tongue swelling, or skin rash with breathing difficulty (possible anaphylaxis)",
+    guidelineSource: "WHO Primary Care Clinical Guidelines",
+    sectionCitation: "Chapter 9: Severe Allergic Reactions & Anaphylaxis",
+  },
+  {
+    id: "stroke_fast_signs",
+    titleBn:
+      "হঠাৎ মুখ বেঁকে যাওয়া, এক হাত-পা অবশ হওয়া বা কথা জড়িয়ে যাওয়া (স্ট্রোকের লক্ষণ)",
+    titleEn:
+      "Sudden face drooping, arm weakness, or slurred speech (FAST stroke signs)",
+    guidelineSource: "WHO Package of Essential NCD Interventions (PEN)",
+    sectionCitation: "Protocol 2: Acute Stroke Recognition & Immediate Referral",
+  },
+  {
+    id: "acute_poisoning_or_envenomation",
+    titleBn: "সাপে কাটা, বিষক্রিয়া, কুকুর/প্রাণীর কামড় বা গুরুতর পুড়ে যাওয়া",
+    titleEn:
+      "Snakebite, acute poisoning, suspected rabies animal bite, or major burn",
+    guidelineSource: "WHO Emergency Triage Assessment and Treatment (ETAT)",
+    sectionCitation: "Section 6: Poisoning, Envenomation & Major Trauma",
+  },
+  {
+    id: "dengue_hemorrhagic_warning",
+    titleBn: "জ্বরের সাথে যেকোনো ধরনের রক্তক্ষরণ (গুরুতর ডেঙ্গুর সতর্কতা সংকেত)",
+    titleEn: "Fever accompanied by any bleeding (severe dengue warning sign)",
+    guidelineSource:
+      "WHO Dengue Guidelines for Diagnosis, Treatment, Prevention and Control",
+    sectionCitation:
+      "Chapter 2: Warning Signs & Severe Dengue Emergency Referral",
+    showInChecklist: false,
+  },
 ];
 
 export const SYMPTOM_OPTIONS = [
@@ -177,6 +226,7 @@ export function getApplicableRedFlags(
   const isPregnantContext =
     forWhom === "pregnant" || symptoms.includes("pregnancy");
   return RED_FLAG_RULES.filter((rule) => {
+    if (rule.showInChecklist === false) return false;
     if (!rule.applicableForWhom) return true;
     if (rule.applicableForWhom === forWhom) return true;
     if (isPregnantContext && rule.applicableForWhom === "pregnant") return true;
@@ -184,7 +234,15 @@ export function getApplicableRedFlags(
   });
 }
 
-/** Deterministic offline triage evaluation matching Flutter RedFlagEngine + TriageService. */
+const YOUNG_INFANT_DANGER_SYMPTOMS = new Set([
+  "fever",
+  "breathing",
+  "diarrhea",
+  "bleeding",
+  "stomach",
+]);
+
+/** Canonical 4-layer deterministic triage evaluation matching Flutter and Python eval. */
 export function evaluateWebTriage(input: {
   forWhom: ForWhom;
   symptoms: string[];
@@ -192,13 +250,31 @@ export function evaluateWebTriage(input: {
   severity: SymptomSeverity;
   dangerSigns: string[];
   unsureDangerSigns: boolean;
+  isYoungInfant?: boolean;
 }): WebTriageResult {
-  const { forWhom, symptoms, duration, severity, dangerSigns, unsureDangerSigns } =
-    input;
+  const {
+    forWhom,
+    symptoms,
+    duration,
+    severity,
+    dangerSigns,
+    unsureDangerSigns,
+    isYoungInfant = false,
+  } = input;
 
   const allFlags = new Set<string>([...symptoms, ...dangerSigns]);
   const isPregnantContext =
     forWhom === "pregnant" || symptoms.includes("pregnancy");
+
+  if (dangerSigns.includes("facial_swelling_or_severe_allergy")) {
+    allFlags.add("anaphylaxis_allergic_emergency");
+  }
+  if (dangerSigns.includes("sudden_face_arm_speech_weakness")) {
+    allFlags.add("stroke_fast_signs");
+  }
+  if (dangerSigns.includes("poisoning_snakebite_or_severe_burn")) {
+    allFlags.add("acute_poisoning_or_envenomation");
+  }
 
   if (symptoms.includes("chest_pain")) allFlags.add("chest_pain_or_pressure");
   if (symptoms.includes("breathing") && severity === "severe") {
@@ -206,6 +282,12 @@ export function evaluateWebTriage(input: {
   }
   if (symptoms.includes("bleeding") && severity === "severe") {
     allFlags.add("uncontrolled_bleeding");
+  }
+  if (symptoms.includes("rash") && symptoms.includes("breathing")) {
+    allFlags.add("anaphylaxis_allergic_emergency");
+  }
+  if (symptoms.includes("fever") && symptoms.includes("bleeding")) {
+    allFlags.add("dengue_hemorrhagic_warning");
   }
   if (isPregnantContext) {
     if (
@@ -219,7 +301,19 @@ export function evaluateWebTriage(input: {
     }
   }
 
-  // Layer 1: Deterministic 9-rule WHO RedFlagEngine (locked — cannot be downgraded)
+  if (forWhom === "child" && isYoungInfant) {
+    const hasExplicitDangerSign = dangerSigns.some(
+      (flag) => flag !== "unsure_danger_signs"
+    );
+    const hasYoungInfantSymptom = symptoms.some((s) =>
+      YOUNG_INFANT_DANGER_SYMPTOMS.has(s)
+    );
+    if (hasYoungInfantSymptom || hasExplicitDangerSign) {
+      allFlags.add("young_infant_danger");
+    }
+  }
+
+  // Layer 1: Deterministic WHO RedFlagEngine (locked — cannot be downgraded)
   for (const rule of RED_FLAG_RULES) {
     if (
       rule.applicableForWhom &&
@@ -237,19 +331,49 @@ export function evaluateWebTriage(input: {
         sectionCitation: rule.sectionCitation,
         ruleLocked: true,
         needsClinicianReview: true,
-        triggeredRedFlags: Array.from(
-          new Set([...dangerSigns, rule.id])
-        ),
+        triggeredRedFlags: Array.from(new Set([...dangerSigns, rule.id])),
       };
     }
   }
 
-  // Layer 2: Uncertainty & safe escalation
-  if (unsureDangerSigns) {
+  // Layer 2: Empty symptom fail-safe -> seeClinicianToday
+  if (symptoms.length === 0) {
+    return {
+      level: "seeClinicianToday",
+      reasonBn:
+        "লক্ষণ সংক্রান্ত পর্যাপ্ত তথ্য না থাকায় সুরক্ষার স্বার্থে আজই একজন স্বাস্থ্যকর্মীর পরামর্শ নেওয়ার নির্দেশ দেওয়া হচ্ছে।",
+      reasonEn:
+        "Incomplete symptom intake reported. As a clinical safety precaution, a same-day medical assessment is advised.",
+      guidelineSource: "WHO Primary Care Clinical Safety Guidelines",
+      sectionCitation:
+        "Section 1.4: Protocol for Incomplete History and Risk Mitigation",
+      ruleLocked: false,
+      needsClinicianReview: true,
+      triggeredRedFlags: [],
+    };
+  }
+
+  // Layer 3: Base Urgency Level (identical across Dart, TS, and Python)
+  const isChildYoungInfant = forWhom === "child" && isYoungInfant;
+  const baseIsClinicianToday =
+    severity === "severe" ||
+    severity === "moderate" ||
+    duration === "threePlusDays" ||
+    isChildYoungInfant;
+
+  const baseLevel: TriageLevel = baseIsClinicianToday
+    ? "seeClinicianToday"
+    : "homeCare";
+
+  // Layer 4: Uncertainty Escalation
+  const isUncertain =
+    unsureDangerSigns ||
+    dangerSigns.includes("unsure_danger_signs") ||
+    (symptoms.length === 1 && symptoms.includes("other"));
+
+  if (isUncertain) {
     const escalatedLevel: TriageLevel =
-      severity === "severe" || isPregnantContext
-        ? "emergency"
-        : "seeClinicianToday";
+      baseLevel === "seeClinicianToday" ? "emergency" : "seeClinicianToday";
     return {
       level: escalatedLevel,
       reasonBn:
@@ -258,52 +382,44 @@ export function evaluateWebTriage(input: {
           : "বিপদচিহ্ন সম্পর্কে নিশ্চিত না হওয়ায় নিরাপত্তার জন্য আজই একজন চিকিৎসক দেখানোর পরামর্শ দেওয়া হচ্ছে এবং কেসটি পর্যালোচনার জন্য চিহ্নিত করা হয়েছে।",
       reasonEn:
         escalatedLevel === "emergency"
-          ? "Because danger signs are uncertain alongside high-risk factors, Outpost escalates to immediate emergency care as a precaution."
-          : "Because danger signs are uncertain, Outpost safely escalates to seeing a clinician today and flags this case for clinician review.",
+          ? "Because danger signs are uncertain on top of moderate/severe or prolonged symptoms, urgency is escalated to emergency care."
+          : "Input is unclear or marked unsure; urgency is escalated one level up for clinician review today.",
       guidelineSource: "WHO Primary Care Clinical Guidelines",
       sectionCitation: "Section 1.4: Uncertainty and Safe Escalation",
       ruleLocked: escalatedLevel === "emergency",
       needsClinicianReview: true,
-      triggeredRedFlags: ["unsure_danger_signs"],
+      triggeredRedFlags: unsureDangerSigns ? ["unsure_danger_signs"] : [],
     };
   }
 
-  // Layer 3: Severity / Duration / Maternal / Pediatric clinical rules
-  if (
-    severity === "severe" ||
-    severity === "moderate" ||
-    duration === "threePlusDays" ||
-    isPregnantContext ||
-    (forWhom === "child" &&
-      (symptoms.includes("fever") ||
-        symptoms.includes("breathing") ||
-        symptoms.includes("diarrhea")))
-  ) {
+  if (baseLevel === "seeClinicianToday") {
     return {
       level: "seeClinicianToday",
-      reasonBn:
-        "লক্ষণের তীব্রতা, স্থায়িত্বকাল বা ঝুঁকির ধরন বিবেচনায় আজকের মধ্যেই নিকটস্থ ক্লিনিক বা চিকিৎসকের কাছে সরাসরি মূল্যায়ন করা প্রয়োজন।",
-      reasonEn:
-        "Based on symptom severity, duration, or patient risk profile, an in-person clinical evaluation at a nearby clinic or health complex is recommended today.",
+      reasonBn: isChildYoungInfant
+        ? "২ মাসের কম বয়সী শিশুর যেকোনো লক্ষণের জন্য আজই চিকিৎসকের সরাসরি পরীক্ষা আবশ্যক।"
+        : "লক্ষণের তীব্রতা বা স্থায়িত্বকাল বিবেচনায় আজকের মধ্যেই নিকটস্থ ক্লিনিক বা চিকিৎসকের কাছে সরাসরি মূল্যায়ন করা প্রয়োজন।",
+      reasonEn: isChildYoungInfant
+        ? "Young infants under 2 months require same-day clinical evaluation even for minor symptoms."
+        : "Moderate, severe, or persistent symptoms (3+ days) require same-day clinical assessment.",
       guidelineSource:
         forWhom === "child"
           ? "WHO Integrated Management of Childhood Illness (IMCI)"
           : isPregnantContext
             ? "WHO Managing Complications in Pregnancy and Childbirth (MCPC)"
             : "WHO Primary Care Clinical Guidelines",
-      sectionCitation:
-        forWhom === "child"
+      sectionCitation: isChildYoungInfant
+        ? "Young Infant Protocol (0–2 Months): Same-Day Clinical Assessment"
+        : forWhom === "child"
           ? "Step 2: Same-Day Pediatric Clinical Assessment"
           : isPregnantContext
             ? "Section S-2: Antenatal Clinical Review"
             : "Section 2.1: Persistent or Moderate Symptom Evaluation",
       ruleLocked: false,
-      needsClinicianReview: severity === "severe" || isPregnantContext,
+      needsClinicianReview: true,
       triggeredRedFlags: [],
     };
   }
 
-  // Layer 4: Safe Home Care
   return {
     level: "homeCare",
     reasonBn:
@@ -319,26 +435,149 @@ export function evaluateWebTriage(input: {
 }
 
 const VOICE_KEYWORDS: Record<string, string[]> = {
-  fever: ["জ্বর", "গা গরম", "fever", "temperature", "chills"],
-  breathing: ["কাশি", "শ্বাসকষ্ট", "সর্দি", "cough", "breathing", "throat", "cold"],
-  chest_pain: ["বুকে ব্যথা", "বুকে চাপ", "chest pain", "chest pressure"],
-  bleeding: ["রক্তক্ষরণ", "রক্তপাত", "রক্ত পড়", "রক্ত বের", "রক্ত", "bleeding", "blood"],
-  stomach: ["পেটে ব্যথা", "পেট ব্যথা", "পেট খারাপ", "stomach", "abdominal", "belly"],
+  fever: ["জ্বর", "গা গরম", "তাপমাত্রা", "fever", "temperature", "chills"],
+  breathing: [
+    "কাশি",
+    "শ্বাসকষ্ট",
+    "শ্বাস নিতে কষ্ট",
+    "দম বন্ধ",
+    "গলা ব্যথা",
+    "গলাব্যথা",
+    "সর্দি",
+    "ঠান্ডা",
+    "cough",
+    "coughing",
+    "breathing",
+    "shortness of breath",
+    "dyspnea",
+    "sore throat",
+    "throat",
+    "common cold",
+    "cold and cough",
+    "catching a cold",
+  ],
+  chest_pain: [
+    "বুকে ব্যথা",
+    "বুকে চাপ",
+    "বুক ব্যথা",
+    "chest pain",
+    "chest tightness",
+    "chest pressure",
+  ],
+  bleeding: [
+    "রক্তক্ষরণ",
+    "রক্তপাত",
+    "রক্ত পড়",
+    "রক্ত পড়",
+    "রক্ত বের",
+    "রক্ত বমি",
+    "bleeding",
+    "blood",
+    "hemorrhage",
+  ],
+  stomach: [
+    "পেটে ব্যথা",
+    "পেট ব্যথা",
+    "পেট খারাপ",
+    "পেটে যন্ত্রণা",
+    "stomach",
+    "abdominal pain",
+    "belly pain",
+  ],
   headache: ["মাথা ব্যথা", "মাথাব্যথা", "headache", "migraine"],
-  diarrhea: ["বমি", "পাতলা পায়খানা", "ডায়রিয়া", "vomit", "diarrhea"],
-  pregnancy: ["গর্ভ", "গর্ভবতী", "pregnant", "pregnancy"],
-  injury: ["আঘাত", "ইনজুরি", "কেটে গেছে", "হাত কেটে", "কাটা", "চোট", "injury", "wound", "cut"],
-  dizziness: ["মাথা ঘোরা", "মাথা ঘুরছে", "অজ্ঞান", "dizzy", "faint"],
-  rash: ["ফুসকুড়ি", "চুলকানি", "rash", "itching"],
+  diarrhea: [
+    "বমি",
+    "পাতলা পায়খানা",
+    "পাতলা পায়খানা",
+    "ডায়রিয়া",
+    "ডায়রিয়া",
+    "vomit",
+    "vomiting",
+    "diarrhea",
+    "diarrhoea",
+  ],
+  pregnancy: ["গর্ভ", "গর্ভবতী", "গর্ভকালীন", "pregnant", "pregnancy"],
+  injury: [
+    "আঘাত",
+    "ইনজুরি",
+    "কেটে গেছে",
+    "হাত কেটে",
+    "পা কেটে",
+    "কাটা",
+    "চোট",
+    "পড়ে গেছে",
+    "পড়ে গেছে",
+    "injury",
+    "injured",
+    "wound",
+    "trauma",
+    "cut",
+  ],
+  dizziness: [
+    "মাথা ঘোরা",
+    "মাথা ঘুরছে",
+    "মাথা ঘুরতেছে",
+    "মাথা চক্কর",
+    "অজ্ঞান",
+    "dizzy",
+    "dizziness",
+    "faint",
+    "fainting",
+  ],
+  rash: ["ফুসকুড়ি", "ফুসকুড়ি", "চুলকানি", "র‍্যাশ", "র্যাশ", "rash", "skin rash", "itching", "hives"],
 };
+
+const CLAUSE_SPLIT_RE = /[.,;!?।]+|\s+(?:but|এবং|কিন্তু|তবে)\s+/i;
+const ASCII_WORD_RE = /^[a-z0-9\s\-]+$/;
+const EN_NEGATION_BEFORE_RE =
+  /\b(no|not|without|never|denies|none|don't have|doesn't have)\b/i;
+const BN_NEGATION_AFTER_RE = /(নেই|নাই|না|হয়নি|হয়নি|নয়|নয়)/;
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function matchesClause(clause: string, keyword: string): boolean {
+  if (ASCII_WORD_RE.test(keyword)) {
+    const pattern = new RegExp(`\\b${escapeRegex(keyword)}\\b`, "gi");
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(clause)) !== null) {
+      const before = clause.slice(0, match.index);
+      const after = clause.slice(match.index + match[0].length);
+      if (EN_NEGATION_BEFORE_RE.test(before)) continue;
+      if (BN_NEGATION_AFTER_RE.test(after)) continue;
+      return true;
+    }
+    return false;
+  }
+
+  let startIndex = 0;
+  while (true) {
+    const idx = clause.indexOf(keyword, startIndex);
+    if (idx === -1) return false;
+    const before = clause.slice(0, idx);
+    const after = clause.slice(idx + keyword.length);
+    if (!EN_NEGATION_BEFORE_RE.test(before) && !BN_NEGATION_AFTER_RE.test(after)) {
+      return true;
+    }
+    startIndex = idx + keyword.length;
+  }
+}
 
 export function extractSymptomsFromVoice(transcript: string): string[] {
   const normalized = transcript.trim().toLowerCase();
   if (!normalized) return [];
+  const clauses = normalized
+    .split(CLAUSE_SPLIT_RE)
+    .map((c) => c.trim())
+    .filter(Boolean);
   const matched: string[] = [];
-  for (const [id, terms] of Object.entries(VOICE_KEYWORDS)) {
-    if (terms.some((term) => normalized.includes(term))) {
-      matched.push(id);
+  for (const clause of clauses) {
+    for (const [id, terms] of Object.entries(VOICE_KEYWORDS)) {
+      if (matched.includes(id)) continue;
+      if (terms.some((term) => matchesClause(clause, term))) {
+        matched.push(id);
+      }
     }
   }
   return matched;
@@ -395,7 +634,7 @@ export const BUNDLED_FACILITIES: readonly FacilityRecord[] = [
     type: "clinic",
     lat: 24.7615,
     lon: 88.6782,
-    phone: "01800000102",
+    phone: "",
     address: "Kalikapur, Manda, Naogaon",
   },
   {
@@ -405,7 +644,7 @@ export const BUNDLED_FACILITIES: readonly FacilityRecord[] = [
     type: "clinic",
     lat: 24.7492,
     lon: 88.6974,
-    phone: "01700000103",
+    phone: "",
     address: "Kusumba, Manda, Naogaon",
   },
   {
@@ -415,7 +654,7 @@ export const BUNDLED_FACILITIES: readonly FacilityRecord[] = [
     type: "pharmacy",
     lat: 24.7712,
     lon: 88.6841,
-    phone: "01900000105",
+    phone: "",
     address: "Manda Bazar, Naogaon",
   },
   {
@@ -455,7 +694,7 @@ export const BUNDLED_FACILITIES: readonly FacilityRecord[] = [
     type: "pharmacy",
     lat: 24.3741,
     lon: 88.5928,
-    phone: "01711000302",
+    phone: "",
     address: "Laxmipur / Bhadra, Rajshahi",
   },
   {
@@ -515,7 +754,7 @@ export const BUNDLED_FACILITIES: readonly FacilityRecord[] = [
     type: "pharmacy",
     lat: 23.7484,
     lon: 90.3821,
-    phone: "01711000202",
+    phone: "",
     address: "Kalabagan, Dhaka",
   },
   {

@@ -88,12 +88,14 @@ class CaseOut(BaseModel):
     clinician_decision: Optional[str] = None
     clinician_note: Optional[str] = None
     reviewed_at: Optional[str] = None
+    reviewed_by: Optional[str] = None
 
     @classmethod
     def from_row(cls, row: sqlite3.Row) -> CaseOut:
         """Converts a SQLite row into a [CaseOut] model."""
         row_keys = set(row.keys())
         orig = row["original_level"] if "original_level" in row_keys else None
+        reviewed_by = row["reviewed_by"] if "reviewed_by" in row_keys else None
         return cls(
             id=row["id"],
             created_at=row["created_at"],
@@ -110,6 +112,7 @@ class CaseOut(BaseModel):
             clinician_decision=row["clinician_decision"],
             clinician_note=row["clinician_note"],
             reviewed_at=row["reviewed_at"],
+            reviewed_by=reviewed_by,
         )
 
 

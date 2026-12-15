@@ -10,6 +10,7 @@ class RedFlagRule {
     required this.guidelineSource,
     required this.sectionCitation,
     this.applicableForWhom,
+    this.showInChecklist = true,
   });
 
   /// Unique identifier of the red flag.
@@ -29,19 +30,22 @@ class RedFlagRule {
 
   /// Target patient category, or null if applicable universally.
   final ForWhom? applicableForWhom;
+
+  /// Whether this rule appears as an explicit checkbox in the danger-sign step.
+  final bool showInChecklist;
 }
 
 /// Deterministic red-flag safety engine.
 ///
 /// Implements Safety Layer Rule 1 per Architecture.md and rules.md:
 /// - Runs first in the triage pipeline.
-/// - Evaluates 9 deterministic danger signs across adult, child, and pregnancy.
+/// - Evaluates deterministic WHO danger signs across adult, child/newborn, and pregnancy.
 /// - If any red flag triggers, returns [TriageLevel.emergency] immediately.
 /// - Nothing downstream may ever downgrade or override this emergency status.
 class RedFlagEngine {
   const RedFlagEngine();
 
-  /// The 9 hardcoded WHO-aligned danger sign rules.
+  /// Hardcoded WHO-aligned danger sign rules (9 core + 4 high-impact WHO/Bangladesh rules + dengue warning).
   static const List<RedFlagRule> rules = [
     // 1. Adult/General cardiovascular danger sign
     RedFlagRule(
@@ -127,9 +131,65 @@ class RedFlagEngine {
       guidelineSource: 'WHO Primary Care Pocket Book of Severe Infections',
       sectionCitation: 'Chapter 4: Acute Bacterial Meningitis & Encephalitis',
     ),
+
+    // 10. Young infant (< 2 months) severe illness danger sign
+    RedFlagRule(
+      id: 'young_infant_danger',
+      titleBn: 'নবজাতক বা ২ মাসের কম বয়সী শিশুর জ্বর, শ্বাসকষ্ট, দুর্বলতা বা খাওয়ায় অনীহা',
+      titleEn: 'Young infant (< 2 months) with fever, breathing trouble, poor feeding, lethargy, or convulsions',
+      guidelineSource: 'WHO Integrated Management of Childhood Illness (IMCI)',
+      sectionCitation: 'Young Infant Protocol (0–2 Months): Possible Serious Bacterial Infection',
+      applicableForWhom: ForWhom.child,
+      showInChecklist: false,
+    ),
+
+    // 11. Anaphylaxis / severe allergic emergency
+    RedFlagRule(
+      id: 'anaphylaxis_allergic_emergency',
+      titleBn: 'মুখ, ঠোঁট বা জিহ্বা ফুলে যাওয়া অথবা ফুসকুড়ির সাথে শ্বাসকষ্ট (তীব্র অ্যালার্জি)',
+      titleEn: 'Facial, lip, or tongue swelling, or skin rash with breathing difficulty (possible anaphylaxis)',
+      guidelineSource: 'WHO Primary Care Clinical Guidelines',
+      sectionCitation: 'Chapter 9: Severe Allergic Reactions & Anaphylaxis',
+    ),
+
+    // 12. Stroke FAST warning signs
+    RedFlagRule(
+      id: 'stroke_fast_signs',
+      titleBn: 'হঠাৎ মুখ বেঁকে যাওয়া, এক হাত-পা অবশ হওয়া বা কথা জড়িয়ে যাওয়া (স্ট্রোকের লক্ষণ)',
+      titleEn: 'Sudden face drooping, arm weakness, or slurred speech (FAST stroke signs)',
+      guidelineSource: 'WHO Package of Essential NCD Interventions (PEN)',
+      sectionCitation: 'Protocol 2: Acute Stroke Recognition & Immediate Referral',
+    ),
+
+    // 13. Acute poisoning, snakebite, rabies animal bite, or major burn
+    RedFlagRule(
+      id: 'acute_poisoning_or_envenomation',
+      titleBn: 'সাপে কাটা, বিষক্রিয়া, কুকুর/প্রাণীর কামড় বা গুরুতর পুড়ে যাওয়া',
+      titleEn: 'Snakebite, acute poisoning, suspected rabies animal bite, or major burn',
+      guidelineSource: 'WHO Emergency Triage Assessment and Treatment (ETAT)',
+      sectionCitation: 'Section 6: Poisoning, Envenomation & Major Trauma',
+    ),
+
+    // 14. Dengue hemorrhagic warning (inferred from fever + bleeding)
+    RedFlagRule(
+      id: 'dengue_hemorrhagic_warning',
+      titleBn: 'জ্বরের সাথে যেকোনো ধরনের রক্তক্ষরণ (গুরুতর ডেঙ্গুর সতর্কতা সংকেত)',
+      titleEn: 'Fever accompanied by any bleeding (severe dengue warning sign)',
+      guidelineSource: 'WHO Dengue Guidelines for Diagnosis, Treatment, Prevention and Control',
+      sectionCitation: 'Chapter 2: Warning Signs & Severe Dengue Emergency Referral',
+      showInChecklist: false,
+    ),
   ];
 
-  /// Evaluates patient data against all 9 red-flag rules.
+  static const Set<String> _youngInfantDangerSymptoms = {
+    'fever',
+    'breathing',
+    'diarrhea',
+    'bleeding',
+    'stomach',
+  };
+
+  /// Evaluates patient data against all deterministic red-flag rules.
   ///
   /// Returns a [TriageResult] with [TriageLevel.emergency] if any red flag
   /// matches, or `null` if no deterministic danger signs are identified.
@@ -138,37 +198,68 @@ class RedFlagEngine {
     required Set<String> symptoms,
     required FollowUpAnswers answers,
   }) {
-    // Combine symptom identifiers and explicit follow-up danger signs
     final allReportedFlags = <String>{
       ...symptoms,
       ...answers.dangerSigns,
     };
 
+    // Map explicit danger sign aliases to canonical rule IDs
+    if (answers.dangerSigns.contains('facial_swelling_or_severe_allergy')) {
+      allReportedFlags.add('anaphylaxis_allergic_emergency');
+    }
+    if (answers.dangerSigns.contains('sudden_face_arm_speech_weakness')) {
+      allReportedFlags.add('stroke_fast_signs');
+    }
+    if (answers.dangerSigns.contains('poisoning_snakebite_or_severe_burn')) {
+      allReportedFlags.add('acute_poisoning_or_envenomation');
+    }
+
     final isPregnantContext =
         forWhom == ForWhom.pregnant || symptoms.contains('pregnancy');
 
-    // Infer deterministic red flags from severe primary symptoms
+    // Inferred deterministic red flags (identical across Dart, TS, and Python)
     if (symptoms.contains('chest_pain')) {
       allReportedFlags.add('chest_pain_or_pressure');
     }
-    if (symptoms.contains('breathing') && answers.severity == SymptomSeverity.severe) {
+    if (symptoms.contains('breathing') &&
+        answers.severity == SymptomSeverity.severe) {
       allReportedFlags.add('severe_difficulty_breathing');
     }
-    if (symptoms.contains('bleeding') && answers.severity == SymptomSeverity.severe) {
+    if (symptoms.contains('bleeding') &&
+        answers.severity == SymptomSeverity.severe) {
       allReportedFlags.add('uncontrolled_bleeding');
     }
+    if (symptoms.contains('rash') && symptoms.contains('breathing')) {
+      allReportedFlags.add('anaphylaxis_allergic_emergency');
+    }
+    if (symptoms.contains('fever') && symptoms.contains('bleeding')) {
+      allReportedFlags.add('dengue_hemorrhagic_warning');
+    }
     if (isPregnantContext) {
-      if (symptoms.contains('bleeding') || (symptoms.contains('stomach') && answers.severity == SymptomSeverity.severe)) {
+      if (symptoms.contains('bleeding') ||
+          (symptoms.contains('stomach') &&
+              answers.severity == SymptomSeverity.severe)) {
         allReportedFlags.add('pregnancy_severe_abdominal_pain_or_bleeding');
       }
-      if (symptoms.contains('headache') && answers.severity == SymptomSeverity.severe) {
+      if (symptoms.contains('headache') &&
+          answers.severity == SymptomSeverity.severe) {
         allReportedFlags.add('pregnancy_headache_blurred_vision');
+      }
+    }
+
+    // Newborn / young infant (< 2 months) danger-sign inference
+    if (forWhom == ForWhom.child && answers.isYoungInfant) {
+      final hasExplicitDangerSign = answers.dangerSigns
+          .any((flag) => flag != 'unsure_danger_signs');
+      final hasYoungInfantSymptom =
+          symptoms.any(_youngInfantDangerSymptoms.contains);
+      if (hasYoungInfantSymptom || hasExplicitDangerSign) {
+        allReportedFlags.add('young_infant_danger');
       }
     }
 
     // Check against each registered danger sign rule
     for (final rule in rules) {
-      // Validate patient category applicability (include maternal rules when pregnancy symptom is selected)
       if (rule.applicableForWhom != null &&
           rule.applicableForWhom != forWhom &&
           !(isPregnantContext && rule.applicableForWhom == ForWhom.pregnant)) {
@@ -178,8 +269,10 @@ class RedFlagEngine {
       if (allReportedFlags.contains(rule.id)) {
         return TriageResult(
           level: TriageLevel.emergency,
-          reasonBn: 'রেড-ফ্ল্যাগ বিপদচিহ্ন পাওয়া গেছে: ${rule.titleBn}। অবিলম্বে জরুরি স্বাস্থ্যসেবা নিশ্চিত করুন।',
-          reasonEn: 'Critical danger sign identified: ${rule.titleEn}. Seek emergency medical care immediately.',
+          reasonBn:
+              'রেড-ফ্ল্যাগ বিপদচিহ্ন পাওয়া গেছে: ${rule.titleBn}। অবিলম্বে জরুরি স্বাস্থ্যসেবা নিশ্চিত করুন।',
+          reasonEn:
+              'Critical danger sign identified: ${rule.titleEn}. Seek emergency medical care immediately.',
           guidelineSource: rule.guidelineSource,
           sectionCitation: rule.sectionCitation,
           selfCareSteps: const [

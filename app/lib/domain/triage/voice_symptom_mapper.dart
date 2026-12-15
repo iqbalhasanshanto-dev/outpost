@@ -2,8 +2,9 @@ import '../entities/triage_models.dart';
 
 /// Maps spoken Bangla and English transcripts to standardized Outpost symptom IDs.
 ///
-/// Kept in `domain/triage/` so widgets remain free of clinical/matching logic
-/// per `rules.md`.
+/// Implements clause-level splitting, English/Bangla negation filtering, and
+/// word-boundary matching so negated symptoms ("No chest pain", "বুকে ব্যথা নেই")
+/// and unrelated substrings ("acute", "cold water", "রক্তচাপ") never false-trigger.
 abstract final class VoiceSymptomMapper {
   /// Keyword dictionary mapping symptom card IDs to spoken Bangla/English terms.
   static const Map<String, List<String>> _keywordMap = {
@@ -15,16 +16,18 @@ abstract final class VoiceSymptomMapper {
       'দম বন্ধ',
       'গলা ব্যথা',
       'গলাব্যথা',
-      'গলা',
       'সর্দি',
       'ঠান্ডা',
       'cough',
+      'coughing',
       'breathing',
       'shortness of breath',
       'dyspnea',
       'sore throat',
       'throat',
-      'cold',
+      'common cold',
+      'cold and cough',
+      'catching a cold',
     ],
     'chest_pain': [
       'বুকে ব্যথা',
@@ -38,8 +41,9 @@ abstract final class VoiceSymptomMapper {
       'রক্তক্ষরণ',
       'রক্তপাত',
       'রক্ত পড়',
+      'রক্ত পড়',
       'রক্ত বের',
-      'রক্ত',
+      'রক্ত বমি',
       'bleeding',
       'blood',
       'hemorrhage',
@@ -57,7 +61,9 @@ abstract final class VoiceSymptomMapper {
     'diarrhea': [
       'বমি',
       'পাতলা পায়খানা',
+      'পাতলা পায়খানা',
       'ডায়রিয়া',
+      'ডায়রিয়া',
       'vomit',
       'vomiting',
       'diarrhea',
@@ -79,7 +85,9 @@ abstract final class VoiceSymptomMapper {
       'কাটা',
       'চোট',
       'পড়ে গেছে',
+      'পড়ে গেছে',
       'পড়ে গেছি',
+      'পড়ে গেছি',
       'injury',
       'injured',
       'wound',
@@ -101,6 +109,7 @@ abstract final class VoiceSymptomMapper {
     ],
     'rash': [
       'ফুসকুড়ি',
+      'ফুসকুড়ি',
       'চুলকানি',
       'র‍্যাশ',
       'র্যাশ',
@@ -113,6 +122,7 @@ abstract final class VoiceSymptomMapper {
     'other': [
       'দুর্বলতা',
       'গায়ে ব্যথা',
+      'গায়ে ব্যথা',
       'অন্যান্য',
       'weakness',
       'body ache',
@@ -120,17 +130,72 @@ abstract final class VoiceSymptomMapper {
     ],
   };
 
-  /// Extracts matching symptom IDs from [transcript].
+  static final RegExp _clauseSplitPattern = RegExp(
+    r'[.,;!?।]+|\s+(?:but|এবং|কিন্তু|তবে)\s+',
+    caseSensitive: false,
+  );
+
+  static final RegExp _asciiWordPattern = RegExp(r'^[a-z0-9\s\-]+$');
+
+  static final RegExp _englishNegationBefore = RegExp(
+    r"\b(no|not|without|never|denies|none|don't have|doesn't have)\b",
+    caseSensitive: false,
+  );
+
+  static final RegExp _banglaNegationAfter = RegExp(
+    r'(নেই|নাই|না|হয়নি|হয়নি|নয়|নয়)',
+  );
+
+  static bool _matchesClause(String clause, String keyword) {
+    final bool isAscii = _asciiWordPattern.hasMatch(keyword);
+    if (isAscii) {
+      final escaped = RegExp.escape(keyword);
+      final pattern = RegExp(r'\b' + escaped + r'\b', caseSensitive: false);
+      for (final match in pattern.allMatches(clause)) {
+        final before = clause.substring(0, match.start);
+        final after = clause.substring(match.end);
+        if (_englishNegationBefore.hasMatch(before)) continue;
+        if (_banglaNegationAfter.hasMatch(after)) continue;
+        return true;
+      }
+      return false;
+    }
+
+    int startIndex = 0;
+    while (true) {
+      final idx = clause.indexOf(keyword, startIndex);
+      if (idx == -1) return false;
+      final before = clause.substring(0, idx);
+      final after = clause.substring(idx + keyword.length);
+      final negatedEn = _englishNegationBefore.hasMatch(before);
+      final negatedBn = _banglaNegationAfter.hasMatch(after);
+      if (!negatedEn && !negatedBn) {
+        return true;
+      }
+      startIndex = idx + keyword.length;
+    }
+  }
+
+  /// Extracts matching symptom IDs from [transcript] with negation and boundary safety.
   static Set<String> extractFromTranscript(String transcript) {
     final normalized = transcript.trim().toLowerCase();
     if (normalized.isEmpty) return const <String>{};
 
+    final clauses = normalized
+        .split(_clauseSplitPattern)
+        .map((c) => c.trim())
+        .where((c) => c.isNotEmpty)
+        .toList();
+
     final matched = <String>{};
-    for (final entry in _keywordMap.entries) {
-      for (final keyword in entry.value) {
-        if (normalized.contains(keyword)) {
-          matched.add(entry.key);
-          break;
+    for (final clause in clauses) {
+      for (final entry in _keywordMap.entries) {
+        if (matched.contains(entry.key)) continue;
+        for (final keyword in entry.value) {
+          if (_matchesClause(clause, keyword)) {
+            matched.add(entry.key);
+            break;
+          }
         }
       }
     }

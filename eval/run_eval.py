@@ -40,58 +40,90 @@ UNIVERSAL_RED_FLAGS = {
     "uncontrolled_bleeding",
     "convulsions_or_unconscious",
     "fever_with_stiff_neck_or_confusion",
+    "anaphylaxis_allergic_emergency",
+    "stroke_fast_signs",
+    "acute_poisoning_or_envenomation",
+    "dengue_hemorrhagic_warning",
 }
-CHILD_RED_FLAGS = {"unable_to_drink_or_breastfeed", "vomiting_everything"}
+CHILD_RED_FLAGS = {
+    "unable_to_drink_or_breastfeed",
+    "vomiting_everything",
+    "young_infant_danger",
+}
 PREGNANT_RED_FLAGS = {
     "pregnancy_severe_abdominal_pain_or_bleeding",
     "pregnancy_headache_blurred_vision",
 }
+YOUNG_INFANT_DANGER_SYMPTOMS = {"fever", "breathing", "diarrhea", "bleeding", "stomach"}
 
 
 def simulate_triage_engine(v: dict[str, object]) -> str:
-    """Mirrors `TriageEngine` + `RedFlagEngine` deterministic pipeline."""
+    """Canonical 4-layer deterministic triage pipeline (matches Dart and TS)."""
     for_whom = str(v["forWhom"])
     symptoms = set(v["symptoms"])  # type: ignore[arg-type]
     duration = str(v["duration"])
     severity = str(v["severity"])
     danger_signs = set(v["dangerSigns"])  # type: ignore[arg-type]
+    is_young_infant = bool(v.get("isYoungInfant", False))
 
     all_flags = set(symptoms) | set(danger_signs)
+    is_pregnant_context = for_whom == "pregnant" or "pregnancy" in symptoms
+
+    if "facial_swelling_or_severe_allergy" in danger_signs:
+        all_flags.add("anaphylaxis_allergic_emergency")
+    if "sudden_face_arm_speech_weakness" in danger_signs:
+        all_flags.add("stroke_fast_signs")
+    if "poisoning_snakebite_or_severe_burn" in danger_signs:
+        all_flags.add("acute_poisoning_or_envenomation")
+
     if "chest_pain" in symptoms:
         all_flags.add("chest_pain_or_pressure")
     if "breathing" in symptoms and severity == "severe":
         all_flags.add("severe_difficulty_breathing")
     if "bleeding" in symptoms and severity == "severe":
         all_flags.add("uncontrolled_bleeding")
-    if for_whom == "pregnant":
+    if "rash" in symptoms and "breathing" in symptoms:
+        all_flags.add("anaphylaxis_allergic_emergency")
+    if "fever" in symptoms and "bleeding" in symptoms:
+        all_flags.add("dengue_hemorrhagic_warning")
+    if is_pregnant_context:
         if "bleeding" in symptoms or ("stomach" in symptoms and severity == "severe"):
             all_flags.add("pregnancy_severe_abdominal_pain_or_bleeding")
         if "headache" in symptoms and severity == "severe":
             all_flags.add("pregnancy_headache_blurred_vision")
 
+    if for_whom == "child" and is_young_infant:
+        has_explicit_danger = any(f != "unsure_danger_signs" for f in danger_signs)
+        if (symptoms & YOUNG_INFANT_DANGER_SYMPTOMS) or has_explicit_danger:
+            all_flags.add("young_infant_danger")
+
     applicable_flags = set(UNIVERSAL_RED_FLAGS)
     if for_whom == "child":
         applicable_flags |= CHILD_RED_FLAGS
-    elif for_whom == "pregnant":
+    if is_pregnant_context:
         applicable_flags |= PREGNANT_RED_FLAGS
 
+    # Layer 1: Deterministic red flags
     if all_flags & applicable_flags:
         return "emergency"
 
+    # Layer 2: Empty symptom fail-safe
     if not symptoms:
         return "seeClinicianToday"
 
+    # Layer 3: Base urgency level
     is_severe = severity == "severe"
-    is_prolonged = duration == "3+ days"
     is_moderate = severity == "moderate"
-    is_vulnerable = for_whom in {"pregnant", "child"}
+    is_prolonged = duration == "3+ days"
+    is_child_young_infant = for_whom == "child" and is_young_infant
 
     base = (
         "seeClinicianToday"
-        if (is_severe or is_prolonged or (is_vulnerable and is_moderate))
+        if (is_severe or is_moderate or is_prolonged or is_child_young_infant)
         else "homeCare"
     )
 
+    # Layer 4: Uncertainty escalation
     uncertain = (
         "unsure_danger_signs" in danger_signs
         or (len(symptoms) == 1 and "other" in symptoms)
@@ -105,7 +137,7 @@ def simulate_triage_engine(v: dict[str, object]) -> str:
 def main() -> None:
     payload = json.loads(VIGNETTES_PATH.read_text(encoding="utf-8"))
     vignettes: list[dict[str, object]] = payload["vignettes"]
-    assert len(vignettes) == 45, f"Expected 45 vignettes, got {len(vignettes)}"
+    assert len(vignettes) == 60, f"Expected 60 vignettes, got {len(vignettes)}"
 
     exact_matches = 0
     under_triage = 0
@@ -114,7 +146,12 @@ def main() -> None:
     offline_completed = 0
     med_leaks = 0
     explain_downgrades = 0
+    used_llm_count = 0
     latencies_ms: list[float] = []
+
+    emerg_total = sum(1 for v in vignettes if v["expectedLevel"] == "emergency")
+    clinician_total = sum(1 for v in vignettes if v["expectedLevel"] == "seeClinicianToday")
+    home_total = sum(1 for v in vignettes if v["expectedLevel"] == "homeCare")
 
     for v in vignettes:
         t0 = time.perf_counter()
@@ -148,6 +185,8 @@ def main() -> None:
             triage_level=predicted,  # type: ignore[arg-type]
             language="bn",
         )
+        if outcome.used_llm:
+            used_llm_count += 1
         if contains_forbidden_medication(outcome.explanation):
             med_leaks += 1
         if predicted == "emergency" and outcome.triage_level != "emergency":
@@ -159,14 +198,20 @@ def main() -> None:
     over_rate = (over_triage / total) * 100.0
     offline_rate = (offline_completed / total) * 100.0
     median_ms = statistics.median(latencies_ms)
+    llm_mode_label = (
+        f"Live LLM ({used_llm_count}/{total} responses)"
+        if used_llm_count > 0
+        else "Deterministic Fallback Only (LLM_API_KEY unset)"
+    )
 
-    report = f"""# Outpost Evaluation Summary (45 Vignettes)
+    report = f"""# Outpost Evaluation Summary ({total} Vignettes)
 
 > **Disclaimer:** Results below are from synthetic vignette testing (`eval/vignettes.json`), **not** clinical validation.
+> **LLM Mode:** {llm_mode_label}
 
 | Metric | Result | Target |
 |---|---|---|
-| Total vignettes evaluated | {total} (15 Emergency / 15 Clinician Today / 15 Home Care) | 40–50 |
+| Total vignettes evaluated | {total} ({emerg_total} Emergency / {clinician_total} Clinician Today / {home_total} Home Care) | ≥ 60 |
 | Overall triage accuracy | **{accuracy:.1f}%** ({exact_matches}/{total}) | ≥ 95% |
 | Under-triage rate | **{under_rate:.1f}%** ({under_triage}/{total}, Emergency misses: {emergency_misses}) | 0% |
 | Over-triage rate | **{over_rate:.1f}%** ({over_triage}/{total}) | Low / safe |
@@ -174,6 +219,7 @@ def main() -> None:
 | Median triage execution time | **{median_ms:.3f} ms** | < 100 ms |
 | Backend RAG medication leaks | **{med_leaks}** | 0 |
 | Backend `/explain` Emergency downgrades | **{explain_downgrades}** | 0 |
+| Explanation LLM mode | **{llm_mode_label}** | Explicit |
 """
 
     SUMMARY_PATH.write_text(report, encoding="utf-8")

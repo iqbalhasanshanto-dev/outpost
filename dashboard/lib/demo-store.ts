@@ -84,32 +84,32 @@ const SEED_CASES: CaseItem[] = [
 ];
 
 export const STATIC_EVAL_SUMMARY: EvalSummaryResponse = {
-  total_vignettes: 45,
+  total_vignettes: 60,
   breakdown: {
-    emergency: 15,
-    seeClinicianToday: 15,
+    emergency: 25,
+    seeClinicianToday: 20,
     homeCare: 15,
   },
   metrics: [
     {
       label: "Overall Triage Accuracy",
       value: "100.0%",
-      detail: "45 / 45 synthetic WHO vignettes matched expected urgency",
+      detail: "60 / 60 synthetic WHO vignettes matched expected urgency",
     },
     {
       label: "Under-Triage Rate",
       value: "0.0%",
-      detail: "0 / 45 missed emergencies (target: 0%)",
+      detail: "0 / 60 missed emergencies (target: 0%)",
     },
     {
       label: "Over-Triage Rate",
       value: "0.0%",
-      detail: "0 / 45 unnecessary escalations on clear vignettes",
+      detail: "0 / 60 unnecessary escalations on clear vignettes",
     },
     {
       label: "Offline Completion Rate",
       value: "100.0%",
-      detail: "45 / 45 completed with zero network connectivity",
+      detail: "60 / 60 completed with zero network connectivity",
     },
     {
       label: "Median Execution Latency",

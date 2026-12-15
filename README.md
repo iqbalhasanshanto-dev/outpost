@@ -42,22 +42,22 @@
 | Component | Stack & Key Capabilities |
 |---|---|
 | **`app/`** | **Flutter (Android), Riverpod, Material 3, Noto Sans Bengali.** Local **Drift SQLite + FTS5** search over **28 WHO** IMCI, MCPC, PEN, ETAT, and Primary Care chunks; deterministic 9-rule **`RedFlagEngine`**; **`flutter_map`** + Haversine distance sorting over bundled OpenStreetMap clinics; **`speech_to_text`** Bangla voice input with icon-picker fallback; **`WorkManager`** background retry + manual **Sync Now** button. |
-| **`backend/`** | **FastAPI + SQLite.** Store-and-forward **`/sync`** and **`/cases`** endpoints; **FAISS RAG `/explain`** endpoint constrained to retrieved WHO passages with regex medication-leak and non-downgrade guardrails; **Whisper `/transcribe`** endpoint for online Bangla speech-to-text. |
+| **`backend/`** | **FastAPI + SQLite.** Device-token-authenticated store-and-forward **`/sync`** and clinician-authenticated **`/cases`** endpoints (with `reviewed_by` audit trail); **in-memory FAISS RAG `/explain`** endpoint constrained to retrieved WHO passages with medication-leak, diagnosis-claim, and non-downgrade guardrails plus pure Bangla fallback; **`POST /transcribe`** backend API endpoint (Whisper-backed Bangla speech-to-text, available as a server API for external/future audio integrations). |
 | **`dashboard/`** | **Next.js 15 Clinician Portal.** Authenticated clinician **Login**, **Flagged Triage Queue** prioritizing Emergency and uncertain cases, and **Case Detail** view to **Confirm** or **Override** triage levels with a clinician note synced back to the patient's device. |
 
 ---
 
-## 45-Vignette Evaluation Metrics
+## 60-Vignette Evaluation Metrics
 
-Evaluated on `eval/vignettes.json` (15 Emergency, 15 See-a-Clinician-Today, 15 Home Care) using `eval/run_eval.py` and `app/test/vignette_eval_test.dart` (from `eval/results_summary.md`):
+Evaluated on `eval/vignettes.json` (25 Emergency, 20 See-a-Clinician-Today, 15 Home Care) across Python (`eval/run_eval.py`), TypeScript (`dashboard/scripts/eval_parity.ts`), and Dart (`app/test/vignette_eval_test.dart`):
 
 | Metric | Result | Target |
 |---|---|---|
-| Total vignettes evaluated | **45** (15 Emergency / 15 Clinician Today / 15 Home Care) | 40–50 |
-| Overall triage accuracy | **100.0%** (45/45) | ≥ 95% |
-| Under-triage rate | **0.0%** (0/45, Emergency misses: **0**) | 0% |
-| Over-triage rate | **0.0%** (0/45) | Low / safe |
-| Offline completion rate | **100.0%** (45/45) | 100% |
+| Total vignettes evaluated | **60** (25 Emergency / 20 Clinician Today / 15 Home Care) | ≥ 60 |
+| Overall triage accuracy | **100.0%** (60/60) | ≥ 95% |
+| Under-triage rate | **0.0%** (0/60, Emergency misses: **0**) | 0% |
+| Over-triage rate | **0.0%** (0/60) | Low / safe |
+| Offline completion rate | **100.0%** (60/60) | 100% |
 | Median triage execution time | **0.002 ms** | < 100 ms |
 | Backend RAG medication leaks | **0** | 0 |
 | Backend `/explain` Emergency downgrades | **0** | 0 |

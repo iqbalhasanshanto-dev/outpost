@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:outpost/core/constants/triage_enums.dart';
 import 'package:outpost/core/errors/result.dart';
 import 'package:outpost/data/sync/explain_service.dart';
+import 'package:outpost/domain/entities/triage_models.dart';
+import 'package:outpost/domain/triage/triage_engine.dart';
 import 'package:outpost/domain/triage/voice_symptom_mapper.dart';
 
 class _MockExplainAdapter implements HttpClientAdapter {
@@ -45,6 +47,52 @@ void main() {
     test('returns empty set for empty or unmatched transcript', () {
       expect(VoiceSymptomMapper.extractFromTranscript('   '), isEmpty);
       expect(VoiceSymptomMapper.extractFromTranscript('hello world'), isEmpty);
+    });
+
+    test('filters English and Bangla negations and avoids substring false positives', () {
+      expect(VoiceSymptomMapper.extractFromTranscript('No chest pain'), isEmpty);
+      expect(VoiceSymptomMapper.extractFromTranscript('আমার বুকে ব্যথা নেই'), isEmpty);
+      expect(VoiceSymptomMapper.extractFromTranscript('আমার রক্তচাপ বেশি'), isEmpty);
+      expect(VoiceSymptomMapper.extractFromTranscript('I drank cold water'), isEmpty);
+      expect(
+        VoiceSymptomMapper.extractFromTranscript('acute headache'),
+        equals(<String>{'headache'}),
+      );
+      expect(
+        VoiceSymptomMapper.extractFromTranscript('Fever but no chest pain'),
+        equals(<String>{'fever'}),
+      );
+    });
+  });
+
+  group('Canonical TriageEngine Phase 1 safety rules', () {
+    test('newborn (< 2 months) with mild fever today escalates to emergency', () {
+      const engine = TriageEngine();
+      final res = engine.evaluate(
+        forWhom: ForWhom.child,
+        symptoms: const <String>{'fever'},
+        answers: const FollowUpAnswers(
+          duration: SymptomDuration.today,
+          severity: SymptomSeverity.mild,
+          isYoungInfant: true,
+        ),
+      );
+      expect(res.level, TriageLevel.emergency);
+      expect(res.needsClinicianReview, isTrue);
+    });
+
+    test('rash + breathing (mild, today) escalates to emergency (anaphylaxis)', () {
+      const engine = TriageEngine();
+      final res = engine.evaluate(
+        forWhom: ForWhom.myself,
+        symptoms: const <String>{'rash', 'breathing'},
+        answers: const FollowUpAnswers(
+          duration: SymptomDuration.today,
+          severity: SymptomSeverity.mild,
+        ),
+      );
+      expect(res.level, TriageLevel.emergency);
+      expect(res.needsClinicianReview, isTrue);
     });
   });
 

@@ -27,6 +27,16 @@ def test_whisper_extracts_canonical_flutter_symptom_ids() -> None:
     assert "cough" not in extracted
 
 
+def test_whisper_negation_and_boundary_safety() -> None:
+    """Negated symptoms and unrelated substrings must never false-trigger."""
+    assert extract_symptom_ids("No chest pain") == []
+    assert extract_symptom_ids("আমার বুকে ব্যথা নেই") == []
+    assert extract_symptom_ids("আমার রক্তচাপ বেশি") == []
+    assert extract_symptom_ids("I drank cold water") == []
+    assert extract_symptom_ids("acute headache") == ["headache"]
+    assert extract_symptom_ids("Fever but no chest pain") == ["fever"]
+
+
 def test_whisper_raises_when_api_key_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     """Unconfigured Whisper must raise instead of returning a fake 200 transcript."""
     monkeypatch.delenv("WHISPER_API_KEY", raising=False)
@@ -57,10 +67,10 @@ def test_eval_summary_parses_real_breakdown_and_fails_honestly_when_missing(
         ok_res = client.get("/eval/summary", headers=headers)
         assert ok_res.status_code == 200
         body = ok_res.json()
-        assert body["total_vignettes"] == 45
+        assert body["total_vignettes"] == 60
         assert body["breakdown"] == {
-            "emergency": 15,
-            "seeClinicianToday": 15,
+            "emergency": 25,
+            "seeClinicianToday": 20,
             "homeCare": 15,
         }
 

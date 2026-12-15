@@ -101,6 +101,7 @@ export function PatientTriageApp() {
   const [severity, setSeverity] = useState<SymptomSeverity>("mild");
   const [dangerSigns, setDangerSigns] = useState<string[]>([]);
   const [unsureDangerSigns, setUnsureDangerSigns] = useState(false);
+  const [isYoungInfant, setIsYoungInfant] = useState(false);
   const [result, setResult] = useState<WebTriageResult | null>(null);
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
   const [auditOpen, setAuditOpen] = useState(false);
@@ -194,6 +195,7 @@ export function PatientTriageApp() {
     setSeverity("mild");
     setDangerSigns([]);
     setUnsureDangerSigns(false);
+    setIsYoungInfant(false);
     setResult(null);
     setActiveCaseId(null);
     setAuditOpen(false);
@@ -210,6 +212,7 @@ export function PatientTriageApp() {
     sev: SymptomSeverity;
     flags: string[];
     unsure: boolean;
+    youngInfant?: boolean;
   }) {
     const evaluated = evaluateWebTriage({
       forWhom: params.who,
@@ -218,6 +221,7 @@ export function PatientTriageApp() {
       severity: params.sev,
       dangerSigns: params.flags,
       unsureDangerSigns: params.unsure,
+      isYoungInfant: params.youngInfant ?? false,
     });
 
     const newId = `case-web-${Date.now()}`;
@@ -237,6 +241,7 @@ export function PatientTriageApp() {
         duration: durationLabel,
         severity: params.sev,
         dangerSigns: evaluated.triggeredRedFlags,
+        isYoungInfant: params.youngInfant ?? false,
       }),
       red_flags_json: JSON.stringify(evaluated.triggeredRedFlags),
       original_level: evaluated.level,
@@ -640,7 +645,7 @@ export function PatientTriageApp() {
                       <p className="mt-1 leading-relaxed">
                         {isBn
                           ? "আউটপোস্ট কখনোই রোগ নির্ণয় বা ওষুধের নাম/মাত্রা বলে না। জরুরি বিপদচিহ্ন নির্ধারিত ৯টি WHO নিয়মে লক করা থাকে।"
-                          : "Outpost is a vignette-tested triage prototype (45/45 WHO vignettes, 0% under-triage). It never diagnoses conditions and never prescribes or names medications."}
+                          : "Outpost is a vignette-tested triage prototype (60/60 WHO vignettes, 0% under-triage). It never diagnoses conditions and never prescribes or names medications."}
                       </p>
                     </div>
                   </div>
@@ -901,6 +906,55 @@ export function PatientTriageApp() {
 
                   {followUpStep === 0 && (
                     <div className="mt-5">
+                      {forWhom === "child" && (
+                        <div
+                          className={`mb-5 rounded-xl border p-4 ${
+                            isYoungInfant
+                              ? "border-[#B3261E] bg-[#FCE9E7]/80"
+                              : "border-[#006B60]/30 bg-[#EAF5F2]"
+                          }`}
+                        >
+                          <p
+                            className={`text-sm font-bold ${
+                              isYoungInfant ? "text-[#B3261E]" : "text-[#173C38]"
+                            }`}
+                          >
+                            {isBn
+                              ? "শিশুর বয়স কি ২ মাসের কম?"
+                              : "Is the child under 2 months old?"}
+                          </p>
+                          <p className="mt-0.5 text-xs text-[#536C68]">
+                            {isBn
+                              ? "নবজাতক বা ২ মাসের কম বয়সী শিশুর জন্য WHO IMCI বিশেষ সতর্কতা নিয়ম চালু হবে।"
+                              : "Activates WHO IMCI Young Infant (0–2 months) emergency protocol."}
+                          </p>
+                          <div className="mt-3 flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setIsYoungInfant(true)}
+                              className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                                isYoungInfant
+                                  ? "border-[#B3261E] bg-[#B3261E] text-white"
+                                  : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#B3261E]"
+                              }`}
+                            >
+                              {isBn ? "হ্যাঁ (< ২ মাস)" : "Yes (< 2 months)"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setIsYoungInfant(false)}
+                              className={`flex-1 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+                                !isYoungInfant
+                                  ? "border-[#006B60] bg-[#006B60] text-white"
+                                  : "border-[#D6E5E1] bg-white text-[#173C38] hover:border-[#006B60]"
+                              }`}
+                            >
+                              {isBn ? "না (২ মাস+)" : "No (2m+)"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       <h2 className="text-xl font-bold text-[#173C38]">
                         {isBn
                           ? "কতদিন ধরে এই সমস্যা হচ্ছে?"
@@ -1096,6 +1150,7 @@ export function PatientTriageApp() {
                               sev: severity,
                               flags: dangerSigns,
                               unsure: unsureDangerSigns,
+                              youngInfant: isYoungInfant,
                             })
                           }
                           className="rounded-xl bg-[#006B60] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#00584f]"
@@ -1258,7 +1313,7 @@ export function PatientTriageApp() {
                         <li className="font-medium text-[#173C38]">
                           {result.ruleLocked
                             ? "Emergency rule locked — AI cannot downgrade this result."
-                            : "Evaluated by deterministic WHO rules (0% under-triage across 45/45 vignettes)."}
+                            : "Evaluated by deterministic WHO rules (0% under-triage across 60/60 vignettes)."}
                         </li>
                         <li>
                           No diagnoses generated; zero medication names or
@@ -1687,7 +1742,7 @@ export function PatientTriageApp() {
                 href="/eval"
                 className="rounded-xl border border-[#D6E5E1] bg-[#F4F8F7] px-4 py-2.5 text-center text-xs font-semibold text-[#173C38] hover:bg-[#EAF5F2]"
               >
-                View 45/45 safety evaluation
+                View 60/60 safety evaluation
               </Link>
             </div>
           </div>

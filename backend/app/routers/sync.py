@@ -6,6 +6,7 @@ import sqlite3
 
 from fastapi import APIRouter, Depends
 
+from app.auth import require_device_token
 from app.db.database import get_db
 from app.schemas import ClinicianDecisionOut, SyncRequest, SyncResponse
 
@@ -15,16 +16,30 @@ router = APIRouter(tags=["sync"])
 @router.post("/sync", response_model=SyncResponse)
 def sync_cases(
     payload: SyncRequest,
+    device_token_hash: str = Depends(require_device_token),
     db: sqlite3.Connection = Depends(get_db),
 ) -> SyncResponse:
     """Idempotently upserts pending mobile cases and returns clinician reviews.
 
-    Re-submitting the same `case.id` updates payload fields without overwriting
-    an existing clinician review decision or overridden urgency level.
+    Requires `X-Device-Token` (minimum 32 characters). Prevents cross-device
+    case poisoning on `case.id` collisions and scopes returned clinician
+    decisions strictly to the calling device's `device_token_hash`.
     """
     synced_ids: list[str] = []
 
     for item in payload.cases:
+        existing = db.execute(
+            "SELECT device_token_hash FROM cases WHERE id = ?",
+            (item.id,),
+        ).fetchone()
+        if (
+            existing is not None
+            and existing["device_token_hash"] is not None
+            and existing["device_token_hash"] != device_token_hash
+        ):
+            # Reject cross-device overwrite attempt without leaking case existence.
+            continue
+
         db.execute(
             """
             INSERT INTO cases (
@@ -39,9 +54,10 @@ def sync_cases(
                 reason,
                 citation,
                 needs_review,
-                sync_status
+                sync_status,
+                device_token_hash
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced')
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', ?)
             ON CONFLICT(id) DO UPDATE SET
                 created_at = excluded.created_at,
                 for_whom = excluded.for_whom,
@@ -59,7 +75,10 @@ def sync_cases(
                     WHEN cases.clinician_decision IS NULL THEN excluded.needs_review
                     ELSE cases.needs_review
                 END,
-                sync_status = 'synced'
+                sync_status = 'synced',
+                device_token_hash = COALESCE(cases.device_token_hash, excluded.device_token_hash)
+            WHERE cases.device_token_hash IS NULL
+               OR cases.device_token_hash = excluded.device_token_hash
             """,
             (
                 item.id,
@@ -73,13 +92,14 @@ def sync_cases(
                 item.reason,
                 item.citation,
                 1 if item.needs_review else 0,
+                device_token_hash,
             ),
         )
         synced_ids.append(item.id)
 
     db.commit()
 
-    # Pull updated clinician decisions for both newly synced and previously synced IDs.
+    # Pull updated clinician decisions strictly owned by this device.
     lookup_ids = list(dict.fromkeys([*synced_ids, *payload.synced_case_ids]))
     decisions: list[ClinicianDecisionOut] = []
 
@@ -90,9 +110,10 @@ def sync_cases(
             SELECT id, level, clinician_decision, clinician_note, reviewed_at
             FROM cases
             WHERE id IN ({placeholders})
+              AND device_token_hash = ?
               AND clinician_decision IS NOT NULL
             """,
-            lookup_ids,
+            [*lookup_ids, device_token_hash],
         ).fetchall()
 
         decisions = [

@@ -2,11 +2,12 @@
 
 Enforces all Outpost safety boundaries:
 1. Never diagnoses; only explains urgency and next steps.
-2. Never mentions medication names or dosages.
+2. Never mentions medication names or dosages (English or Bangla, including attached units like 500mg/10ml).
 3. Never downgrades `triage_level` (especially `emergency`).
 4. May ONLY rewrite retrieved WHO guideline passages; if retrieval is empty,
    returns an escalation notice instead of hallucinating.
-5. Falls back to a deterministic grounded summary when `LLM_API_KEY` is unset.
+5. Falls back to a deterministic grounded summary in pure Bangla or English when `LLM_API_KEY` is unset
+   or when LLM output violates any safety guardrail.
 """
 
 from __future__ import annotations
@@ -22,12 +23,20 @@ from app.services.rag import RetrievedPassage
 logger = logging.getLogger(__name__)
 
 # Medication / dosage patterns strictly forbidden in patient-facing output.
+# Includes attached numeric dosage units like "500mg", "10ml", "250mcg".
 FORBIDDEN_MEDICATION_PATTERN = re.compile(
-    r"\b("
+    r"(?:"
+    r"\b(?:"
     r"paracetamol|acetaminophen|ibuprofen|aspirin|amoxicillin|azithromycin|"
     r"antibiotic|antibiotics|penicillin|metronidazole|omeprazole|naproxen|"
-    r"napa|seclo|tablet|tablets|capsule|capsules|syrup|mg|ml|dose|dosage"
-    r")\b",
+    r"ciprofloxacin|cefixime|diclofenac|ketorolac|cetirizine|fexofenadine|"
+    r"histacin|pantoprazole|esomeprazole|salbutamol|montelukast|monas|"
+    r"insulin|metformin|amlodipine|losartan|steroid|dexamethasone|prednisolone|"
+    r"doxycycline|clotrimazole|napa|seclo|ace|tablet|tablets|capsule|capsules|"
+    r"syrup|injection|ointment|mg|ml|mcg|dose|dosage|prescribe|prescription"
+    r")\b"
+    r"|\b\d+(?:\.\d+)?\s*(?:mg|ml|mcg|g|iu)\b"
+    r")",
     re.IGNORECASE,
 )
 
@@ -36,10 +45,46 @@ FORBIDDEN_BANGLA_MEDICATION_PATTERN = re.compile(
     r"("
     r"প্যারাসিটামল|নাপা|এইস|অ্যাসপিরিন|আইবুপ্রোফেন|"
     r"অ্যান্টিবায়োটিক|অ্যান্টিবায়োটিক|অ্যামোক্সিসিলিন|অ্যাজিথ্রোমাইসিন|"
-    r"মেট্রোনিডাজল|ওমিপ্রাজল|সেকলো|পেনিসিলিন|"
-    r"ট্যাবলেট|ক্যাপসুল|সিরাপ|মি\.গ্রা\.|মিগ্রা|মি\.লি\.|মিলি|ডোজ|মাত্রা|"
+    r"সিপ্রোফ্লক্সাসিন|সেফিক্সিম|ডাইক্লোফেনাক|হিস্টাসিন|সেটিরিজিন|"
+    r"প্যান্টোপ্রাজল|ইসোমিপ্রাজল|সালবুটামল|মনাস|ইনসুলিন|মেটফরমিন|"
+    r"স্টেরয়েড|স্টেরয়েড|মেট্রোনিডাজল|ওমিপ্রাজল|সেকলো|পেনিসিলিন|"
+    r"ট্যাবলেট|ক্যাপসুল|সিরাপ|ইনজেকশন|মলম|"
+    r"মি\.গ্রা\.|মিগ্রা|মি\.লি\.|মিলি|ডোজ|মাত্রা|"
     r"ওষুধ খান|ঔষধ খান"
     r")"
+)
+
+# Patterns that attempt to downgrade an assigned Emergency triage level.
+EMERGENCY_DOWNGRADE_PATTERN = re.compile(
+    r"(?:"
+    r"\b(?:"
+    r"stay\s+home|rest\s+at\s+home|manage\s+at\s+home|treat\s+at\s+home|"
+    r"not\s+an\s+emergency|no\s+emergency|no\s+need\s+to\s+go\s+to\s+(?:the\s+)?hospital|"
+    r"wait\s+until\s+tomorrow|wait\s+a\s+few\s+days|self[- ]?care\s+is\s+enough|"
+    r"home\s+care\s+is\s+sufficient"
+    r")\b"
+    r"|(?:বাড়িতে\s+বিশ্রাম|বাড়িতে\s+বিশ্রাম|জরুরি\s+নয়|জরুরি\s+নয়|"
+    r"হাসপাতালে\s+যাওয়ার\s+দরকার\s+নেই|হাসপাতালে\s+যাওয়ার\s+দরকার\s+নেই|"
+    r"আগামীকাল\s+পর্যন্ত\s+অপেক্ষা)"
+    r")",
+    re.IGNORECASE,
+)
+
+# Patterns claiming a definitive medical diagnosis (strictly forbidden).
+DIAGNOSIS_CLAIM_PATTERN = re.compile(
+    r"(?:"
+    r"\b(?:"
+    r"you\s+(?:definitely\s+)?have\s+(?:pneumonia|dengue|malaria|meningitis|typhoid|cholera|asthma|covid|heart\s+attack|stroke|appendicitis|sepsis|eclampsia|pre-?eclampsia)|"
+    r"you\s+are\s+suffering\s+from|"
+    r"diagnosed\s+with|"
+    r"diagnosis\s+is|"
+    r"this\s+is\s+(?:clearly\s+|definitely\s+)?(?:pneumonia|dengue|malaria|meningitis|typhoid|a\s+heart\s+attack|a\s+stroke)"
+    r")\b"
+    r"|(?:আপনার\s+(?:নিউমোনিয়া|নিউমোনিয়া|ডেঙ্গু|ম্যালেরিয়া|ম্যালেরিয়া|মেনিনজাইটিস|টাইফয়েড|টাইফয়েড|হার্ট\s+অ্যাটাক|স্ট্রোক)\s+হয়েছে|"
+    r"আপনার\s+(?:নিউমোনিয়া|নিউমোনিয়া|ডেঙ্গু|ম্যালেরিয়া|ম্যালেরিয়া|মেনিনজাইটিস|টাইফয়েড|টাইফয়েড|হার্ট\s+অ্যাটাক|স্ট্রোক)\s+হয়েছে|"
+    r"নিশ্চিতভাবে\s+রোগ\s+নির্ণয়|নিশ্চিতভাবে\s+রোগ\s+নির্ণয়)"
+    r")",
+    re.IGNORECASE,
 )
 
 
@@ -60,6 +105,21 @@ def contains_forbidden_medication(text: str) -> bool:
         FORBIDDEN_MEDICATION_PATTERN.search(text)
         or FORBIDDEN_BANGLA_MEDICATION_PATTERN.search(text)
     )
+
+
+def contains_triage_downgrade(
+    text: str,
+    triage_level: Literal["emergency", "seeClinicianToday", "homeCare"],
+) -> bool:
+    """Returns `True` if an Emergency explanation attempts to downgrade urgency."""
+    if triage_level != "emergency":
+        return False
+    return bool(EMERGENCY_DOWNGRADE_PATTERN.search(text))
+
+
+def contains_diagnosis_claim(text: str) -> bool:
+    """Returns `True` if [text] asserts a definitive medical diagnosis."""
+    return bool(DIAGNOSIS_CLAIM_PATTERN.search(text))
 
 
 def _build_system_prompt(language: Literal["bn", "en"]) -> str:
@@ -89,12 +149,12 @@ def _deterministic_fallback(
             if triage_level == "emergency"
             else "আজই চিকিৎসকের পরামর্শ নিন।"
             if triage_level == "seeClinicianToday"
-            else "বাড়িতে বিশ্রাম ও নিরাপদ তরল গ্রহণ করুন।"
+            else "বাড়িতে বিশ্রাম ও নিরাপদ তরল গ্রহণ করুন।"
         )
-        return (
-            f"{prefix} ডব্লিউএইচও (WHO) নির্দেশিকা ({top.source} — {top.section}) "
-            f"অনুযায়ী: {top.text}"
+        body_bn = top.text_bn.strip() if top.text_bn and top.text_bn.strip() else (
+            "প্রাসঙ্গিক ডব্লিউএইচও নির্দেশিকা অনুযায়ী দ্রুত উপযুক্ত স্বাস্থ্যকেন্দ্রে পরামর্শ নিন।"
         )
+        return f"{prefix} {body_bn}"
 
     prefix = (
         "Urgent action: go to a hospital immediately."
@@ -205,11 +265,25 @@ def generate_explanation(
         )
         raw_output = None
 
-    # Enforce medication-free guardrail; discard unsafe LLM output if triggered.
+    # Enforce all safety guardrails: no medication/dosage, no emergency downgrade, no diagnosis claim.
     if raw_output:
         if contains_forbidden_medication(raw_output):
             logger.warning(
                 "Discarded LLM explanation violating medication guardrail "
+                "for triage_level=%s language=%s.",
+                triage_level,
+                language,
+            )
+        elif contains_triage_downgrade(raw_output, triage_level):
+            logger.warning(
+                "Discarded LLM explanation attempting to downgrade %s "
+                "for language=%s.",
+                triage_level,
+                language,
+            )
+        elif contains_diagnosis_claim(raw_output):
+            logger.warning(
+                "Discarded LLM explanation asserting a definitive diagnosis "
                 "for triage_level=%s language=%s.",
                 triage_level,
                 language,

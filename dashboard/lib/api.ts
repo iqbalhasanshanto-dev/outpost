@@ -35,6 +35,7 @@ export interface CaseItem {
   clinician_decision: ClinicianDecision | string | null;
   clinician_note: string | null;
   reviewed_at: string | null;
+  reviewed_by?: string | null;
 }
 
 /** Metric item returned by `GET /eval/summary`. */

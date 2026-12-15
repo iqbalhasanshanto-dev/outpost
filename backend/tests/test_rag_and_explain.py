@@ -71,12 +71,16 @@ def test_medication_guardrail_rejects_unsafe_llm_output() -> None:
     assert "Chapter 10" in outcome.explanation
 
 
+DEVICE_HEADERS = {"X-Device-Token": "e" * 64}
+
+
 def test_explain_endpoint_never_downgrades_emergency() -> None:
     """`POST /explain` must preserve `emergency` even if retrieved passages are mild."""
     app = create_app()
     with TestClient(app) as client:
         res = client.post(
             "/explain",
+            headers=DEVICE_HEADERS,
             json={
                 "for_whom": "myself",
                 "symptoms": ["headache"],
@@ -103,6 +107,7 @@ def test_transcribe_endpoint_and_bangla_symptom_extraction() -> None:
     with TestClient(app) as client:
         empty_res = client.post(
             "/transcribe",
+            headers=DEVICE_HEADERS,
             files={"file": ("empty.wav", b"", "audio/wav")},
             data={"language": "bn"},
         )
@@ -110,6 +115,7 @@ def test_transcribe_endpoint_and_bangla_symptom_extraction() -> None:
 
         unconfigured_res = client.post(
             "/transcribe",
+            headers=DEVICE_HEADERS,
             files={"file": ("sample.wav", b"RIFFfakewavbytes", "audio/wav")},
             data={"language": "bn"},
         )
@@ -147,3 +153,56 @@ def test_bangla_medication_guardrail_and_diarrhea_rag(tmp_path: Path) -> None:
     index = GuidelineRAGIndex(data_dir=tmp_path)
     results = index.retrieve(symptoms=["diarrhea"], for_whom="child", top_k=3)
     assert len(results) >= 1
+    assert all(r.text_bn.strip() != "" for r in results)
+
+
+def test_phase3_guardrails_block_attached_units_downgrades_diagnosis_and_english_leak() -> None:
+    """Verifies 500mg/10ml blocking, emergency downgrade blocking, diagnosis blocking, and pure Bangla fallback."""
+    from app.services.llm import contains_diagnosis_claim, contains_triage_downgrade
+
+    assert contains_forbidden_medication("Take 500mg after food") is True
+    assert contains_forbidden_medication("Give 10ml every 8 hours") is True
+    assert contains_triage_downgrade("This is not an emergency, just stay home.", "emergency") is True
+    assert contains_triage_downgrade("Rest at home.", "homeCare") is False
+    assert contains_diagnosis_claim("You have pneumonia and need rest.") is True
+    assert contains_diagnosis_claim("আপনার ডেঙ্গু হয়েছে, বিশ্রাম নিন।") is True
+
+    passage = RetrievedPassage(
+        id="pen_01",
+        source="WHO Package of Essential NCD Interventions (PEN)",
+        section="Protocol 1: Acute Chest Pain",
+        text="Sudden, severe chest pain requires immediate emergency referral.",
+        text_bn="হঠাৎ তীব্র বুকে ব্যথা হলে অবিলম্বে জরুরি হাসপাতালে যেতে হবে।",
+        tags="adult chest_pain emergency",
+        score=0.95,
+    )
+
+    # 1. Attached dosage unit (500mg) rejected -> falls back to pure Bangla
+    out_med = generate_explanation(
+        passages=[passage],
+        triage_level="emergency",
+        language="bn",
+        llm_caller=lambda _p, _s: "Take 500mg right away.",
+    )
+    assert out_med.used_llm is False
+    assert "অবিলম্বে" in out_med.explanation
+    assert "Sudden" not in out_med.explanation
+
+    # 2. Emergency downgrade attempt rejected
+    out_down = generate_explanation(
+        passages=[passage],
+        triage_level="emergency",
+        language="en",
+        llm_caller=lambda _p, _s: "No need to go to the hospital, just rest at home.",
+    )
+    assert out_down.used_llm is False
+    assert out_down.triage_level == "emergency"
+
+    # 3. Definitive diagnosis claim rejected
+    out_diag = generate_explanation(
+        passages=[passage],
+        triage_level="seeClinicianToday",
+        language="en",
+        llm_caller=lambda _p, _s: "You have pneumonia. Visit a clinic today.",
+    )
+    assert out_diag.used_llm is False

@@ -39,6 +39,7 @@ class ExplainService {
   ExplainService({
     Dio? dio,
     String baseUrl = ApiConfig.defaultBaseUrl,
+    this.deviceTokenProvider,
   }) : _dio = dio ??
             Dio(
               BaseOptions(
@@ -53,6 +54,7 @@ class ExplainService {
             );
 
   final Dio _dio;
+  final Future<String> Function()? deviceTokenProvider;
 
   /// Requests a grounded plain-language explanation from `POST /explain`.
   ///
@@ -66,8 +68,13 @@ class ExplainService {
     required AppLanguage language,
   }) async {
     try {
+      final tokenProvider = deviceTokenProvider;
+      final token = tokenProvider != null ? await tokenProvider() : null;
       final response = await _dio.post<Map<String, dynamic>>(
         ApiConfig.explainEndpoint,
+        options: token != null && token.isNotEmpty
+            ? Options(headers: <String, String>{'X-Device-Token': token})
+            : null,
         data: <String, Object?>{
           'for_whom': forWhom.name,
           'symptoms': symptoms.toList(),

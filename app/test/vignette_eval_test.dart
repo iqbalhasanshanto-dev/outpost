@@ -36,7 +36,7 @@ TriageLevel _parseLevel(String raw) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('45-vignette clinical triage evaluation meets safety & offline targets',
+  test('60-vignette clinical triage evaluation meets safety & offline targets',
       () async {
     final candidates = <String>[
       '../eval/vignettes.json',
@@ -55,7 +55,7 @@ void main() {
     final decoded =
         jsonDecode(vignetteFile!.readAsStringSync()) as Map<String, dynamic>;
     final vignettes = decoded['vignettes'] as List<dynamic>;
-    expect(vignettes.length, 45);
+    expect(vignettes.length, 60);
 
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     final guidelineRepo = GuidelineRepository(database: db);
@@ -80,6 +80,7 @@ void main() {
       final dangerSigns = (item['dangerSigns'] as List<dynamic>)
           .map((e) => e as String)
           .toSet();
+      final isYoungInfant = (item['isYoungInfant'] as bool?) ?? false;
       final expected = _parseLevel(item['expectedLevel'] as String);
 
       final sw = Stopwatch()..start();
@@ -90,6 +91,7 @@ void main() {
           duration: duration,
           severity: severity,
           dangerSigns: dangerSigns,
+          isYoungInfant: isYoungInfant,
         ),
         guidelineRepository: guidelineRepo,
       );
@@ -127,7 +129,7 @@ void main() {
 
     // ignore: avoid_print
     print(
-      '=== Outpost 45-Vignette Evaluation ===\n'
+      '=== Outpost 60-Vignette Evaluation ===\n'
       'Accuracy: ${accuracyPct.toStringAsFixed(1)}% ($exactMatches/${vignettes.length})\n'
       'Under-triage rate: ${underTriagePct.toStringAsFixed(1)}% (Emergency misses: $emergencyMissCount)\n'
       'Over-triage rate: ${overTriagePct.toStringAsFixed(1)}%\n'

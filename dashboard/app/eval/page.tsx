@@ -88,7 +88,7 @@ export default function SafetyEvalPage() {
     return null;
   }
 
-  const totalVignettes = evalSummary?.total_vignettes ?? 45;
+  const totalVignettes = evalSummary?.total_vignettes ?? 60;
   const breakdown = evalSummary?.breakdown ?? {
     emergency: 15,
     seeClinicianToday: 15,

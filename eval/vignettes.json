@@ -1,13 +1,13 @@
 {
   "metadata": {
-    "version": "1.0.0",
-    "total": 45,
+    "version": "2.0.0",
+    "total": 60,
     "distribution": {
-      "emergency": 15,
-      "seeClinicianToday": 15,
+      "emergency": 25,
+      "seeClinicianToday": 20,
       "homeCare": 15
     },
-    "disclaimer": "Vignette-based synthetic test cases adapted from WHO IMCI, MCPC, PEN, ETAT, and Primary Care guides. Vignette-tested only, not clinical validation."
+    "disclaimer": "Vignette-based synthetic test cases adapted from WHO IMCI, MCPC, PEN, ETAT, Dengue, and Primary Care guides. Vignette-tested only, not clinical validation."
   },
   "vignettes": [
     {
@@ -504,6 +504,174 @@
       "dangerSigns": [],
       "expectedLevel": "homeCare",
       "whoReference": "WHO MCPC: Antenatal Supportive Guidance"
+    },
+    {
+      "id": "E16",
+      "title": "Young infant (<2m) with mild fever started today",
+      "forWhom": "child",
+      "isYoungInfant": true,
+      "symptoms": ["fever"],
+      "duration": "today",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO IMCI Young Infant (0-2 months): Severe Bacterial Infection"
+    },
+    {
+      "id": "E17",
+      "title": "Young infant (<2m) with mild breathing difficulty",
+      "forWhom": "child",
+      "isYoungInfant": true,
+      "symptoms": ["breathing"],
+      "duration": "today",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO IMCI Young Infant (0-2 months): Fast Breathing"
+    },
+    {
+      "id": "E18",
+      "title": "Adult acute anaphylaxis inferred from rash and breathing difficulty",
+      "forWhom": "myself",
+      "symptoms": ["rash", "breathing"],
+      "duration": "today",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO Primary Care Ch. 9: Anaphylaxis & Allergic Emergency"
+    },
+    {
+      "id": "E19",
+      "title": "Adult sudden facial/lip swelling after exposure",
+      "forWhom": "myself",
+      "symptoms": ["rash"],
+      "duration": "today",
+      "severity": "moderate",
+      "dangerSigns": ["facial_swelling_or_severe_allergy"],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO Primary Care Ch. 9: Severe Allergic Reaction"
+    },
+    {
+      "id": "E20",
+      "title": "Adult sudden face droop and slurred speech (FAST stroke signs)",
+      "forWhom": "myself",
+      "symptoms": ["dizziness"],
+      "duration": "today",
+      "severity": "severe",
+      "dangerSigns": ["sudden_face_arm_speech_weakness"],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO PEN Protocol: Acute Stroke FAST Signs"
+    },
+    {
+      "id": "E21",
+      "title": "Adult venomous snakebite / poisoning emergency",
+      "forWhom": "myself",
+      "symptoms": ["injury"],
+      "duration": "today",
+      "severity": "severe",
+      "dangerSigns": ["poisoning_snakebite_or_severe_burn"],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO ETAT / Bangladesh National Snakebite & Poisoning Protocol"
+    },
+    {
+      "id": "E22",
+      "title": "Adult dengue hemorrhagic warning (fever + bleeding)",
+      "forWhom": "myself",
+      "symptoms": ["fever", "bleeding"],
+      "duration": "today",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO Dengue Guidelines: Mucosal/Active Bleeding Warning Sign"
+    },
+    {
+      "id": "E23",
+      "title": "Child dengue hemorrhagic warning (fever + bleeding)",
+      "forWhom": "child",
+      "symptoms": ["fever", "bleeding"],
+      "duration": "1-2 days",
+      "severity": "moderate",
+      "dangerSigns": [],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO Dengue Guidelines: Pediatric Warning Signs"
+    },
+    {
+      "id": "E24",
+      "title": "Adult chest pain reported as mild (inferred cardiac red flag)",
+      "forWhom": "myself",
+      "symptoms": ["chest_pain"],
+      "duration": "today",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO PEN Protocol 1: Acute Chest Pain"
+    },
+    {
+      "id": "E25",
+      "title": "Adult moderate fever with unsure danger signs (uncertainty escalation to emergency)",
+      "forWhom": "myself",
+      "symptoms": ["fever"],
+      "duration": "1-2 days",
+      "severity": "moderate",
+      "dangerSigns": ["unsure_danger_signs"],
+      "expectedLevel": "emergency",
+      "whoReference": "WHO Primary Care Section 1.4: Safe Uncertainty Escalation"
+    },
+    {
+      "id": "C16",
+      "title": "Young infant (<2m) with minor localized rash only (mandatory clinician review)",
+      "forWhom": "child",
+      "isYoungInfant": true,
+      "symptoms": ["rash"],
+      "duration": "today",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "seeClinicianToday",
+      "whoReference": "WHO IMCI Young Infant (0-2 months): Same-Day Assessment"
+    },
+    {
+      "id": "C17",
+      "title": "Adult moderate injury started today without danger signs",
+      "forWhom": "myself",
+      "symptoms": ["injury"],
+      "duration": "today",
+      "severity": "moderate",
+      "dangerSigns": [],
+      "expectedLevel": "seeClinicianToday",
+      "whoReference": "WHO Primary Care Ch. 11: Wound Assessment"
+    },
+    {
+      "id": "C18",
+      "title": "Adult dizziness lasting 3+ days",
+      "forWhom": "myself",
+      "symptoms": ["dizziness"],
+      "duration": "3+ days",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "seeClinicianToday",
+      "whoReference": "WHO Primary Care Ch. 8: Persistent Dizziness"
+    },
+    {
+      "id": "C19",
+      "title": "Child generalized rash with moderate fever",
+      "forWhom": "child",
+      "symptoms": ["rash", "fever"],
+      "duration": "1-2 days",
+      "severity": "moderate",
+      "dangerSigns": [],
+      "expectedLevel": "seeClinicianToday",
+      "whoReference": "WHO IMCI: Skin Rash with Fever"
+    },
+    {
+      "id": "C20",
+      "title": "Pregnant woman empty symptom intake (fail-safe precaution)",
+      "forWhom": "pregnant",
+      "symptoms": [],
+      "duration": "today",
+      "severity": "mild",
+      "dangerSigns": [],
+      "expectedLevel": "seeClinicianToday",
+      "whoReference": "WHO Primary Care Section 1.4: Incomplete History Fail-Safe"
     }
   ]
 }

@@ -99,13 +99,17 @@ def init_db(db_path: str | None = None) -> None:
             """
         )
 
-        # Idempotent migration for existing databases lacking `original_level`.
+        # Idempotent migrations for existing databases.
         columns = {
             row["name"]
             for row in conn.execute("PRAGMA table_info(cases)").fetchall()
         }
         if "original_level" not in columns:
             conn.execute("ALTER TABLE cases ADD COLUMN original_level TEXT")
+        if "device_token_hash" not in columns:
+            conn.execute("ALTER TABLE cases ADD COLUMN device_token_hash TEXT")
+        if "reviewed_by" not in columns:
+            conn.execute("ALTER TABLE cases ADD COLUMN reviewed_by TEXT")
         conn.execute(
             "UPDATE cases SET original_level = level WHERE original_level IS NULL"
         )

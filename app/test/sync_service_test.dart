@@ -209,5 +209,52 @@ void main() {
       expect(forced.valueOrNull!.uploadedCount, 1);
       expect(callCount, 2);
     });
+
+    test('sends X-Device-Token and chunks 250 synced case IDs across 3 /sync requests',
+        () async {
+      for (var i = 0; i < 250; i++) {
+        final saved = await createPendingCase();
+        await db.caseDao.updateSyncStatus(saved.id, SyncStatus.synced);
+        await db.syncQueueDao.removeItem(saved.id);
+      }
+
+      final requestIdCounts = <int>[];
+      final seenTokens = <String>{};
+
+      final dio = SyncService.createDefaultDio(baseUrl: 'http://localhost:8000');
+      dio.httpClientAdapter = _MockHttpClientAdapter((options) async {
+        final token = options.headers['X-Device-Token'] as String?;
+        expect(token, isNotNull);
+        expect(token!.length, greaterThanOrEqualTo(32));
+        seenTokens.add(token);
+
+        final body = options.data as Map<String, dynamic>;
+        final syncedIds = (body['synced_case_ids'] as List<dynamic>).cast<String>();
+        expect(syncedIds.length, lessThanOrEqualTo(100));
+        requestIdCounts.add(syncedIds.length);
+
+        return ResponseBody.fromString(
+          jsonEncode(<String, Object?>{
+            'synced_ids': <String>[],
+            'decisions': <Object>[],
+          }),
+          200,
+          headers: <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        );
+      });
+
+      final service = SyncService(
+        database: db,
+        caseRepository: caseRepo,
+        dio: dio,
+      );
+
+      final syncRes = await service.syncPendingCases(force: true);
+      expect(syncRes.isSuccess, isTrue);
+      expect(requestIdCounts, <int>[100, 100, 50]);
+      expect(seenTokens.length, 1);
+    });
   });
 }

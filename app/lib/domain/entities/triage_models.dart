@@ -88,6 +88,7 @@ class FollowUpAnswers {
     this.duration = SymptomDuration.today,
     this.severity = SymptomSeverity.mild,
     this.dangerSigns = const <String>{},
+    this.isYoungInfant = false,
   });
 
   /// How long the symptoms have persisted.
@@ -99,16 +100,21 @@ class FollowUpAnswers {
   /// Identifiers of any danger signs or red flags confirmed by the user.
   final Set<String> dangerSigns;
 
+  /// Whether the pediatric patient is a newborn / young infant (< 2 months).
+  final bool isYoungInfant;
+
   /// Returns a copy of this object with updated fields.
   FollowUpAnswers copyWith({
     SymptomDuration? duration,
     SymptomSeverity? severity,
     Set<String>? dangerSigns,
+    bool? isYoungInfant,
   }) {
     return FollowUpAnswers(
       duration: duration ?? this.duration,
       severity: severity ?? this.severity,
       dangerSigns: dangerSigns ?? this.dangerSigns,
+      isYoungInfant: isYoungInfant ?? this.isYoungInfant,
     );
   }
 

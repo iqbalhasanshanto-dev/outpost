@@ -16,7 +16,7 @@ import sqlite3
 import time
 from typing import Any, Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.db.database import get_db
@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 _TOKEN_TTL_SECONDS = 60 * 60 * 24  # 24 hours
+_MIN_DEVICE_TOKEN_LEN = 32
 _DEV_FALLBACK_SECRET = "outpost-dev-secret-local-only"
 _warned_dev_secret = False
 
@@ -188,3 +189,41 @@ def require_clinician(
             detail="Clinician account not found.",
         )
     return {"email": row["email"], "name": row["name"]}
+
+
+def hash_device_token(token: str) -> str:
+    """Computes the SHA-256 hex digest of a raw device sync token."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def require_device_token(
+    x_device_token: Optional[str] = Header(default=None, alias="X-Device-Token"),
+) -> str:
+    """Enforces a valid `X-Device-Token` header (>= 32 chars) and returns its SHA-256 hash."""
+    cleaned = (x_device_token or "").strip()
+    if len(cleaned) < _MIN_DEVICE_TOKEN_LEN:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing or invalid X-Device-Token header (minimum 32 characters).",
+        )
+    return hash_device_token(cleaned)
+
+
+def require_device_or_clinician(
+    x_device_token: Optional[str] = Header(default=None, alias="X-Device-Token"),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_bearer_scheme),
+    db: sqlite3.Connection = Depends(get_db),
+) -> dict[str, str]:
+    """Allows either a valid `X-Device-Token` (>= 32 chars) or a valid clinician Bearer token."""
+    cleaned = (x_device_token or "").strip()
+    if len(cleaned) >= _MIN_DEVICE_TOKEN_LEN:
+        return {"role": "device", "device_token_hash": hash_device_token(cleaned)}
+
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        clinician = require_clinician(credentials=credentials, db=db)
+        return {"role": "clinician", **clinician}
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required: provide X-Device-Token or clinician Bearer token.",
+    )

@@ -4,6 +4,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "General Danger Signs (2 months - 5 years)",
     "text": "Check all sick children for general danger signs: unable to drink or breastfeed, vomits everything, convulsions during this illness, or lethargic/unconscious. A child with any general danger sign needs urgent referral to hospital immediately.",
+    "text_bn": "অসুস্থ সব শিশুর ক্ষেত্রে সাধারণ বিপদচিহ্ন পরীক্ষা করুন: কিছু পান বা বুকের দুধ খেতে না পারা, সবকিছু বমি করে ফেলা, খিঁচুনি হওয়া বা নিস্তেজ ও অচেতন হয়ে পড়া। এর যেকোনো একটি লক্ষণ থাকলে শিশুকে অবিলম্বে হাসপাতালে নিতে হবে।",
     "tags": "child convulsions unconscious lethargic vomiting unable_to_drink danger_sign emergency"
   },
   {
@@ -11,6 +12,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Cough or Difficult Breathing — Pneumonia Assessment",
     "text": "Count breaths in one full minute when the child is calm. Fast breathing (50 or more breaths/min in age 2-11 months; 40 or more in age 12 months-5 years) or chest indrawing indicates urgent respiratory illness requiring same-day clinical assessment.",
+    "text_bn": "শিশু শান্ত থাকা অবস্থায় পূর্ণ এক মিনিটে শ্বাসের সংখ্যা গুনুন। দ্রুত শ্বাস নেওয়া (২-১১ মাস বয়সে মিনিটে ৫০ বার বা বেশি; ১২ মাস-৫ বছরে ৪০ বার বা বেশি) অথবা শ্বাস নেওয়ার সময় বুক দেবে যাওয়া জরুরি শ্বাসকষ্টের লক্ষণ এবং আজই চিকিৎসকের পরীক্ষা প্রয়োজন।",
     "tags": "child cough dyspnea breathing fast_breathing chest_indrawing pneumonia respiratory"
   },
   {
@@ -18,6 +20,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Cough or Cold — Supportive Home Care",
     "text": "If a child has cough or cold without fast breathing or chest indrawing, soothe the throat with safe warm fluids, continue breastfeeding or regular feeding, and advise the caregiver to return immediately if breathing becomes fast or difficult.",
+    "text_bn": "দ্রুত শ্বাস বা বুক দেবে যাওয়া ছাড়া সাধারণ কাশি বা সর্দি থাকলে শিশুকে নিরাপদ কুসুম গরম তরল দিন, নিয়মিত বুকের দুধ বা স্বাভাবিক খাবার চালু রাখুন এবং শ্বাস দ্রুত বা কষ্টকর হলে সাথে সাথে স্বাস্থ্যকেন্দ্রে নিয়ে যান।",
     "tags": "child cough cold home_care fluids feeding respiratory"
   },
   {
@@ -25,6 +28,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Diarrhoea — Severe Dehydration Signs",
     "text": "Assess a child with diarrhoea for lethargy, sunken eyes, inability to drink or drinking poorly, and skin pinch going back very slowly. Two or more of these signs indicate severe dehydration requiring urgent hospital fluid management.",
+    "text_bn": "ডায়রিয়ায় আক্রান্ত শিশুর মধ্যে নিস্তেজ ভাব, চোখ বসে যাওয়া, পান করতে না পারা এবং পেটের চামড়া টানলে খুব ধীরে স্বাভাবিক হওয়া লক্ষণগুলো পরীক্ষা করুন। এর দুটি বা বেশি লক্ষণ থাকলে তীব্র পানিশূন্যতার জন্য অবিলম্বে হাসপাতালে নিতে হবে।",
     "tags": "child diarrhea dehydration sunken_eyes lethargic unable_to_drink emergency"
   },
   {
@@ -32,6 +36,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Diarrhoea — No Dehydration Home Care",
     "text": "For a child with diarrhoea and no dehydration signs, give extra fluids (such as clean water, rice water, or oral rehydration solution), continue frequent breastfeeding and small nutritious meals, and watch for blood in stool or poor drinking.",
+    "text_bn": "পানিশূন্যতার লক্ষণ ছাড়া শিশুর ডায়রিয়া হলে বাড়তি তরল (বিশুদ্ধ পানি, ভাতের মাড় বা খাবার স্যালাইন) দিন, ঘন ঘন বুকের দুধ ও অল্প অল্প পুষ্টিকর খাবার চালিয়ে যান এবং পায়খানায় রক্ত বা পান করতে অসুবিধা হচ্ছে কি না লক্ষ্য রাখুন।",
     "tags": "child diarrhea vomiting dehydration home_care fluids breastfeeding"
   },
   {
@@ -39,6 +44,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Fever — Stiff Neck and Danger Signs",
     "text": "In any child with fever, check for stiff neck, bulging fontanelle in infants, lethargy, or persistent vomiting. Fever with stiff neck or altered consciousness is a severe febrile emergency requiring immediate hospital referral.",
+    "text_bn": "জ্বরে আক্রান্ত যেকোনো শিশুর ঘাড় শক্ত হওয়া, নবজাতকের মাথার তালু ফুলে ওঠা, নিস্তেজ ভাব বা অনবরত বমি হচ্ছে কি না দেখুন। জ্বরের সাথে ঘাড় শক্ত হওয়া বা চেতনার পরিবর্তন হলে তা গুরুতর জরুরি অবস্থা এবং অবিলম্বে হাসপাতালে নিতে হবে।",
     "tags": "child fever stiff_neck meningitis convulsions unconscious emergency"
   },
   {
@@ -46,6 +52,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Fever — Persistent Fever (3+ Days)",
     "text": "A child with fever lasting 3 days or more, or fever in a malaria-endemic area, must be evaluated by a clinician today. Keep the child lightly clothed, offer frequent fluids, and monitor for any danger signs.",
+    "text_bn": "শিশুর জ্বর ৩ দিন বা তার বেশি সময় ধরে থাকলে আজই চিকিৎসককে দেখাতে হবে। শিশুকে হালকা পোশাক পরান, ঘন ঘন তরল পান করান এবং কোনো বিপদচিহ্ন দেখা দেয় কি না সতর্কভাবে খেয়াল রাখুন।",
     "tags": "child fever prolonged three_plus_days clinician_today fluids"
   },
   {
@@ -53,6 +60,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Young Infant (0 - 2 months) — Severe Bacterial Infection",
     "text": "Young infants under 2 months with poor feeding, convulsions, fast breathing (60 or more/min), severe chest indrawing, fever, or low body temperature require immediate hospital referral.",
+    "text_bn": "২ মাসের কম বয়সী নবজাতক বা শিশুর খেতে না পারা, খিঁচুনি, দ্রুত শ্বাস (মিনিটে ৬০ বার বা বেশি), বুক দেবে যাওয়া, জ্বর বা শরীর অতিরিক্ত ঠান্ডা হয়ে গেলে অবিলম্বে হাসপাতালে নিতে হবে।",
     "tags": "child infant newborn fever dyspnea convulsions poor_feeding emergency"
   },
   {
@@ -60,6 +68,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Skin Rash with Fever",
     "text": "A child with generalized rash and fever, especially with red eyes, cough, or mouth sores, should be assessed by a clinician today. Keep the child hydrated and avoid scratching or unverified topical mixtures.",
+    "text_bn": "শিশুর জ্বরের সাথে সারা শরীরে র‍্যাশ বা ফুসকুড়ি থাকলে, বিশেষ করে চোখ লাল, কাশি বা মুখে ঘা হলে আজই চিকিৎসকের পরামর্শ নিন। শিশুকে পর্যাপ্ত তরল দিন এবং যাচাইবিহীন কোনো প্রলেপ ব্যবহার করবেন না।",
     "tags": "child rash fever cough clinician_today"
   },
   {
@@ -67,6 +76,7 @@
     "source": "WHO IMCI Chart Booklet",
     "section": "Caregiver Counseling — When to Return Immediately",
     "text": "Advise every caregiver to return immediately to the nearest health facility if the child becomes unable to drink or breastfeed, develops fast or difficult breathing, becomes sicker, or develops blood in stool.",
+    "text_bn": "শিশু যদি পান করতে বা বুকের দুধ খেতে না পারে, শ্বাস দ্রুত বা কষ্টকর হয়, আরও বেশি অসুস্থ হয়ে পড়ে বা পায়খানায় রক্ত দেখা দেয়, তবে অবিলম্বে নিকটস্থ স্বাস্থ্যকেন্দ্রে ফিরে আসুন।",
     "tags": "child counseling warning_signs home_care danger_sign"
   },
   {
@@ -74,6 +84,7 @@
     "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
     "section": "Section S-1: Vaginal Bleeding in Pregnancy",
     "text": "Any vaginal bleeding during pregnancy—whether light spotting or heavy haemorrhage—is an obstetric warning sign. Heavy bleeding, dizziness, or severe abdominal pain requires immediate emergency hospital transfer.",
+    "text_bn": "গর্ভাবস্থায় যেকোনো রক্তক্ষরণ—হালকা বা ভারী যাই হোক—গুরুত্বপূর্ণ বিপদচিহ্ন। অতিরিক্ত রক্তক্ষরণ, মাথা ঘোরা বা তীব্র পেট ব্যথা হলে অবিলম্বে জরুরি হাসপাতালে স্থানান্তর করতে হবে।",
     "tags": "pregnant pregnancy_bleeding bleeding abdominal_pain dizziness emergency"
   },
   {
@@ -81,6 +92,7 @@
     "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
     "section": "Section S-5: Severe Pre-eclampsia and Eclampsia",
     "text": "Severe headache, blurred vision, epigastric or upper abdominal pain, or convulsions during pregnancy or after childbirth are danger signs of severe pre-eclampsia/eclampsia. Refer immediately for emergency obstetric care.",
+    "text_bn": "গর্ভাবস্থায় বা প্রসবের পর তীব্র মাথাব্যথা, ঝাপসা দেখা, ওপরের পেটে ব্যথা বা খিঁচুনি অত্যন্ত গুরুতর বিপদচিহ্ন। অবিলম্বে জরুরি প্রসূতি চিকিৎসার জন্য হাসপাতালে যান।",
     "tags": "pregnant headache blurred_vision convulsions abdominal_pain preeclampsia emergency"
   },
   {
@@ -88,6 +100,7 @@
     "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
     "section": "Section S-7: Fever During Pregnancy or Postpartum",
     "text": "High fever, chills, foul-smelling discharge, or burning urination in a pregnant or postpartum woman requires same-day evaluation by a skilled clinician to rule out severe maternal infection.",
+    "text_bn": "গর্ভবতী বা সদ্য প্রসূতি নারীর উচ্চ জ্বর, কাঁপুনি, দুর্গন্ধযুক্ত স্রাব বা প্রস্রাবে জ্বালাপোড়া থাকলে আজই দক্ষ চিকিৎসকের মাধ্যমে পরীক্ষা করানো প্রয়োজন।",
     "tags": "pregnant fever infection clinician_today"
   },
   {
@@ -95,6 +108,7 @@
     "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
     "section": "Section S-2: Reduced Fetal Movement or Leaking Fluid",
     "text": "If a pregnant woman notices decreased fetal movements, watery fluid leaking before labour, or persistent painful contractions, she must be examined at a health facility today.",
+    "text_bn": "গর্ভাবস্থায় শিশুর নড়াচড়া কমে গেলে, প্রসবের আগে পানি ভাঙলে বা একটানা ব্যথাযুক্ত সংকোচন হলে আজই স্বাস্থ্যকেন্দ্রে পরীক্ষা করাতে হবে।",
     "tags": "pregnant pregnancy fetal_movement abdominal_pain clinician_today"
   },
   {
@@ -102,6 +116,7 @@
     "source": "WHO Managing Complications in Pregnancy and Childbirth (MCPC)",
     "section": "Antenatal Supportive Guidance",
     "text": "For mild, brief discomfort in pregnancy without any danger signs, encourage rest on the left side, adequate clean water intake, and small balanced meals, and advise prompt clinic review if symptoms persist.",
+    "text_bn": "কোনো বিপদচিহ্ন ছাড়া গর্ভাবস্থায় হালকা ও স্বল্পস্থায়ী অস্বস্তি হলে বাম কাত হয়ে বিশ্রাম নিন, পর্যাপ্ত বিশুদ্ধ পানি পান করুন, অল্প অল্প সুষম খাবার খান এবং লক্ষণ না কমলে দ্রুত ক্লিনিকে দেখান।",
     "tags": "pregnant home_care rest fluids mild"
   },
   {
@@ -109,6 +124,7 @@
     "source": "WHO Package of Essential NCD Interventions (PEN)",
     "section": "Protocol 1: Acute Chest Pain and Suspected Cardiac Emergency",
     "text": "Sudden, severe chest pain, pressure, or tightness—especially radiating to the arm, neck, jaw, or back, or accompanied by sweating, nausea, or shortness of breath—requires immediate emergency referral.",
+    "text_bn": "হঠাৎ তীব্র বুকে ব্যথা, চাপ বা চেপে ধরা অনুভূতি—বিশেষ করে যা বাহু, ঘাড়, চোয়াল বা পিঠে ছড়িয়ে পড়ে অথবা ঘাম, বমি ভাব বা শ্বাসকষ্টের সাথে থাকে—তা জরুরি অবস্থা এবং অবিলম্বে হাসপাতালে যেতে হবে।",
     "tags": "adult chest_pain dyspnea sweating dizziness emergency cardiac"
   },
   {
@@ -116,6 +132,7 @@
     "source": "WHO Emergency Triage Assessment and Treatment (ETAT)",
     "section": "Section 1: Airway and Severe Breathing Difficulty",
     "text": "Any patient with severe shortness of breath, inability to speak in full sentences, bluish lips, noisy breathing, or exhaustion requires immediate emergency airway and oxygen assessment.",
+    "text_bn": "যেকোনো রোগীর তীব্র শ্বাসকষ্ট, পূর্ণ বাক্যে কথা বলতে না পারা, ঠোঁট নীল হয়ে যাওয়া, শ্বাসের সাথে শব্দ হওয়া বা চরম ক্লান্তি দেখা দিলে অবিলম্বে জরুরি হাসপাতালে নেওয়া প্রয়োজন।",
     "tags": "adult child pregnant dyspnea breathing respiratory emergency"
   },
   {
@@ -123,6 +140,7 @@
     "source": "WHO Emergency Triage Assessment and Treatment (ETAT)",
     "section": "Section 2: Uncontrolled Bleeding and Shock",
     "text": "Active bleeding that does not stop with firm direct pressure, or bleeding accompanied by cold clammy skin, rapid pulse, or fainting, is a life-threatening emergency. Apply firm clean pressure and transfer immediately.",
+    "text_bn": "সরাসরি শক্ত চাপ দেওয়ার পরও রক্তক্ষরণ না থামলে, অথবা রক্তক্ষরণের সাথে শরীর ঠান্ডা হয়ে যাওয়া, দুর্বলতা বা অজ্ঞান ভাব থাকলে তা প্রাণঘাতী জরুরি অবস্থা। পরিষ্কার কাপড়ে শক্ত চাপ ধরে অবিলম্বে হাসপাতালে নিন।",
     "tags": "adult child pregnant bleeding uncontrolled_bleeding dizziness shock emergency"
   },
   {
@@ -130,6 +148,7 @@
     "source": "WHO Emergency Triage Assessment and Treatment (ETAT)",
     "section": "Section 3: Trauma and Severe Injury",
     "text": "Head injury with loss of consciousness, severe vomiting, unequal pupils, deep wounds, or suspected bone fracture requires urgent stabilization and immediate hospital transport.",
+    "text_bn": "মাথায় আঘাতের পর অজ্ঞান হয়ে যাওয়া, তীব্র বমি, গভীর ক্ষত বা হাড় ভাঙার আশঙ্কা থাকলে অবিলম্বে স্থির অবস্থায় জরুরি হাসপাতালে স্থানান্তর করতে হবে।",
     "tags": "adult child injury trauma unconscious vomiting bleeding emergency"
   },
   {
@@ -137,6 +156,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 4: Fever with Meningeal or Neurological Signs",
     "text": "High fever accompanied by stiff neck, severe light sensitivity, acute confusion, or seizures indicates possible central nervous system infection and requires immediate emergency hospital care.",
+    "text_bn": "উচ্চ জ্বরের সাথে ঘাড় শক্ত হওয়া, আলোতে তীব্র অস্বস্তি, হঠাৎ বিভ্রান্তি বা খিঁচুনি দেখা দিলে অবিলম্বে জরুরি হাসপাতালে চিকিৎসা নেওয়া প্রয়োজন।",
     "tags": "adult fever headache stiff_neck confusion convulsions meningitis emergency"
   },
   {
@@ -144,6 +164,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 5: Acute Abdominal Pain",
     "text": "Severe or worsening abdominal pain, rigid abdomen, persistent vomiting, or inability to pass stool or gas requires same-day surgical or clinical assessment. Avoid heavy meals until evaluated.",
+    "text_bn": "তীব্র বা ক্রমবর্ধমান পেট ব্যথা, পেট শক্ত হয়ে থাকা, অনবরত বমি বা পায়খানা-বাতাস বন্ধ থাকলে আজই চিকিৎসকের পরীক্ষা প্রয়োজন। পরীক্ষা না হওয়া পর্যন্ত ভারী খাবার এড়িয়ে চলুন।",
     "tags": "adult abdominal_pain stomach vomiting clinician_today"
   },
   {
@@ -151,6 +172,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 6: Adult Diarrhoea and Vomiting",
     "text": "Adults with frequent watery diarrhoea or vomiting should drink clean fluids and oral rehydration solution frequently. Seek care today if unable to keep fluids down, dizzy on standing, or stool contains blood.",
+    "text_bn": "প্রাপ্তবয়স্কদের ঘন ঘন পাতলা পায়খানা বা বমি হলে পর্যাপ্ত বিশুদ্ধ পানি ও খাবার স্যালাইন পান করুন। তরল ধরে রাখতে না পারলে, দাঁড়ালে মাথা ঘুরলে বা পায়খানায় রক্ত থাকলে আজই চিকিৎসককে দেখান।",
     "tags": "adult diarrhea vomiting dehydration dizziness clinician_today home_care"
   },
   {
@@ -158,6 +180,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 7: Persistent Cough and Respiratory Symptoms",
     "text": "A cough lasting more than 3 days, or accompanied by fever, chest discomfort, or shortness of breath, requires same-day clinical evaluation. Rest, stay hydrated, and cover coughs to protect household members.",
+    "text_bn": "৩ দিনের বেশি স্থায়ী কাশি, অথবা কাশির সাথে জ্বর, বুকে অস্বস্তি বা শ্বাসকষ্ট থাকলে আজই চিকিৎসকের মূল্যায়ন প্রয়োজন। বিশ্রাম নিন, পর্যাপ্ত তরল পান করুন এবং কাশির সময় মুখ ঢেকে রাখুন।",
     "tags": "adult cough dyspnea fever prolonged clinician_today"
   },
   {
@@ -165,6 +188,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 8: Dizziness and Fainting (Syncope)",
     "text": "Sudden dizziness, fainting, or loss of consciousness—especially with chest pain, palpitations, or dehydration—requires urgent clinical assessment. Help the person lie flat with legs slightly elevated if safe.",
+    "text_bn": "হঠাৎ মাথা ঘোরা, অজ্ঞান হয়ে যাওয়া বা চেতনা হারানো—বিশেষ করে বুকে ব্যথা, বুক ধড়ফড় বা পানিশূন্যতার সাথে থাকলে—জরুরি চিকিৎসা মূল্যায়ন প্রয়োজন। নিরাপদ হলে রোগীকে শুইয়ে পা সামান্য উঁচু করে রাখুন।",
     "tags": "adult dizziness fainting unconscious chest_pain clinician_today emergency"
   },
   {
@@ -172,6 +196,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 9: Skin Rash and Allergic Reactions",
     "text": "A sudden widespread rash with swelling of the face or lips, or difficulty breathing, is an acute emergency. Mild localized rashes without fever or breathing difficulty can be monitored with clean skin hygiene.",
+    "text_bn": "হঠাৎ সারা শরীরে র‍্যাশের সাথে মুখ বা ঠোঁট ফুলে যাওয়া অথবা শ্বাসকষ্ট হওয়া তীব্র জরুরি অবস্থা। জ্বর বা শ্বাসকষ্ট ছাড়া সামান্য স্থানীয় র‍্যাশ পরিষ্কার-পরিচ্ছন্ন রেখে পর্যবেক্ষণ করা যেতে পারে।",
     "tags": "adult rash dyspnea swelling home_care emergency"
   },
   {
@@ -179,6 +204,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 10: Mild Headache and Supportive Rest",
     "text": "Mild headache without fever, stiff neck, vision changes, or head injury can be managed with quiet rest, adequate hydration, and reduced screen or bright-light exposure. Seek care if it worsens or persists beyond 2 days.",
+    "text_bn": "জ্বর, ঘাড় শক্ত হওয়া, দৃষ্টিশক্তির পরিবর্তন বা মাথায় আঘাত ছাড়া হালকা মাথাব্যথা হলে শান্ত পরিবেশে বিশ্রাম নিন, পর্যাপ্ত পানি পান করুন এবং উজ্জ্বল আলো এড়িয়ে চলুন। ২ দিনের বেশি স্থায়ী হলে বা বাড়লে চিকিৎসককে দেখান।",
     "tags": "adult headache mild home_care rest fluids"
   },
   {
@@ -186,6 +212,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Chapter 11: Minor Injury and Wound Hygiene",
     "text": "Clean minor superficial scrapes gently with clean running water and cover with a clean dry cloth or bandage. Seek same-day clinical care for deep cuts, animal bites, burns, or signs of spreading redness.",
+    "text_bn": "সামান্য আঁচড় বা হালকা ক্ষত পরিষ্কার প্রবহমান পানি দিয়ে আলতো করে ধুয়ে পরিষ্কার শুকনো কাপড় বা ব্যান্ডেজ দিয়ে ঢেকে রাখুন। গভীর কাটা, প্রাণীর কামড়, পোড়া বা লালচে ভাব ছড়িয়ে পড়লে আজই চিকিৎসকের পরামর্শ নিন।",
     "tags": "adult child injury wound home_care clinician_today"
   },
   {
@@ -193,6 +220,7 @@
     "source": "WHO Primary Care Clinical Guidelines",
     "section": "Section 1.4: Uncertainty and Safe Escalation",
     "text": "Whenever symptom history is incomplete, unclear, or the patient or caregiver is uncertain about danger signs, escalate urgency to same-day clinician review and flag the case for follow-up.",
+    "text_bn": "লক্ষণের বিবরণ অসম্পূর্ণ বা অস্পষ্ট হলে অথবা বিপদচিহ্ন সম্পর্কে অনিশ্চয়তা থাকলে নিরাপত্তার স্বার্থে আজই চিকিৎসকের মূল্যায়নের জন্য অগ্রাধিকার দিন এবং ফলো-আপের জন্য চিহ্নিত করুন।",
     "tags": "uncertain unclear other needs_review safety clinician_today"
   }
 ]

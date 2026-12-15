@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -191,6 +193,23 @@ class AppDatabase extends _$AppDatabase {
       'ON CONFLICT(key) DO UPDATE SET value = excluded.value',
       [key, value],
     );
+  }
+
+  /// Returns the persistent 64-character hex device sync token for `X-Device-Token`,
+  /// generating and storing one on first use with `Random.secure()`.
+  Future<String> getOrCreateDeviceSyncToken() async {
+    const tokenKey = 'device_sync_token';
+    final existing = await getSetting(tokenKey);
+    if (existing != null && existing.trim().length >= 32) {
+      return existing.trim();
+    }
+    final rng = math.Random.secure();
+    final bytes = List<int>.generate(32, (_) => rng.nextInt(256));
+    final token = bytes
+        .map((b) => b.toRadixString(16).padLeft(2, '0'))
+        .join();
+    await setSetting(tokenKey, token);
+    return token;
   }
 
   /// Creates the external-content FTS5 virtual table and sync triggers for [GuidelineChunks].
